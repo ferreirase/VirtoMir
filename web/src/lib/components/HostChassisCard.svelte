@@ -197,9 +197,9 @@
     to { transform: rotate(1turn); }
   }
   @keyframes power-pulse {
-    0%, 28%, 60%, 100% { fill: var(--term-bright-white); }
+    0%, 8%, 24%, 32%, 48%, 100% { fill: var(--term-bright-yellow); }
     16%, 40% {
-      fill: var(--term-bright-yellow);
+      fill: var(--term-bright-white);
       transform: scale(1.2);
       filter: drop-shadow(0 0 3px var(--term-yellow));
     }
