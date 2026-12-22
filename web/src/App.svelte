@@ -45,6 +45,9 @@
   import BottomDrawer from './lib/components/BottomDrawer.svelte'
   import GlobalTopBar from './lib/components/GlobalTopBar.svelte'
   import { theme } from './lib/theme.svelte'
+  import { nav } from './lib/nav.svelte'
+  import { TEMPLATES } from './lib/shell'
+  import { t } from './lib/i18n.svelte'
 
   let version = $state('')
   onMount(() => {
@@ -55,7 +58,9 @@
       .catch(() => {})
 
     function onKey(e: KeyboardEvent) {
-      if (e.key.toLowerCase() === 't' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '')) {
+      if (e.key === 'Escape') nav.open = false
+      // Autofill sends keydown events without a key.
+      if (e.key?.toLowerCase() === 't' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '')) {
         theme.set(theme.resolved === 'dark' ? 'light' : 'dark')
       }
     }
@@ -100,6 +105,13 @@
 
   let route = $derived(router.route)
 
+  // Following a link closes the phone drawer.
+  $effect(() => {
+    void router.route
+    void router.host
+    nav.open = false
+  })
+
   // First run (ADR-0045): an admin opening a fresh host lands on the setup page once.
   let setupAsked = false
   $effect(() => {
@@ -121,13 +133,16 @@
 {:else if route.name === 'console'}
   <ConsolePage uuid={route.uuid} head={route.head} />
 {:else}
-  <div class="app" data-page={route.name}>
+  <div class="app-shell" data-page={route.name}>
     <Sidebar />
+    {#if nav.open}
+      <button class="scrim" aria-label={t('Close menu')} onclick={() => (nav.open = false)}></button>
+    {/if}
 
-    <div class="deck-workspace">
+    <div class="app-workspace" inert={nav.open}>
       <GlobalTopBar />
 
-      <main>
+      <main class="app-main" data-template={TEMPLATES[route.name]}>
         <ConnectionBanner />
 
         {#if route.name === 'overview'}
@@ -201,26 +216,10 @@
 <BottomDrawer />
 
 <style>
-  .app {
-    display: flex;
-    min-height: 100vh;
-  }
-  .deck-workspace {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    min-height: 100vh;
-  }
-  main {
-    flex: 1;
-    min-width: 0;
-    padding: 34px 36px 72px;
-  }
   .splash {
     display: grid;
     place-items: center;
-    min-height: 100vh;
+    min-height: 100dvh;
   }
   .splash img {
     animation: breathe 1.6s ease-in-out infinite;
@@ -228,16 +227,6 @@
   @keyframes breathe {
     50% {
       opacity: 0.4;
-    }
-  }
-  @media (max-width: 900px) {
-    .app {
-      flex-direction: column;
-    }
-  }
-  @media (max-width: 700px) {
-    main {
-      padding: 20px 16px 40px;
     }
   }
 </style>

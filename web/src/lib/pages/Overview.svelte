@@ -69,7 +69,7 @@
 <div class="ov-main">
 <HostChassisCard hostname={host?.hostname ?? ''} />
 
-<section class="stats">
+<section class="stats grid-kpi">
   <StatCard label={t('Host CPU')} icon={Cpu} value={formatPercent(snap?.host.cpuPercent ?? 0)} unit="%" sub={topology} {loading}>
     {#snippet chart()}<Sparkline data={live.hostCpu} tick={live.tick} height={72} />{/snippet}
   </StatCard>
@@ -195,7 +195,7 @@
     }
     .ov-side {
       position: sticky;
-      top: 16px;
+      top: calc(var(--topbar-h) + var(--space-4));
       margin-top: 0;
     }
   }
@@ -243,10 +243,7 @@
     }
   }
   .stats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    margin-bottom: 20px;
+    margin-bottom: var(--space-5);
   }
   .fleet {
     display: flex;

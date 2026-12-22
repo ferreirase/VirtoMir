@@ -112,27 +112,6 @@ a.chip {
   letter-spacing: var(--ls-wide);
 }
 
-/* Page header */
-
-.page-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-6);
-}
-.page-head h1 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--fs-page-title);
-  line-height: var(--lh-tight);
-  overflow-wrap: anywhere;
-}
-.page-head .lead {
-  margin: var(--space-1) 0 0;
-  max-width: 720px;
-  color: var(--text-2);
-}
 .chips {
   display: flex;
   flex-wrap: wrap;

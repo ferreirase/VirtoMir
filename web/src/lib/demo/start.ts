@@ -5,6 +5,9 @@ import { mount } from 'svelte'
 import DemoBanner from './DemoBanner.svelte'
 import './install'
 
-const strip = document.createElement('div')
-document.body.prepend(strip)
-mount(DemoBanner, { target: strip })
+// Only on the published demo: under the dev server the strip gets in the way of testing the UI.
+if (!import.meta.env.DEV) {
+  const strip = document.createElement('div')
+  document.body.prepend(strip)
+  mount(DemoBanner, { target: strip })
+}

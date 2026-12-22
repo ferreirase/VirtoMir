@@ -1137,7 +1137,7 @@
   }
   .summary {
     position: sticky;
-    top: 20px;
+    top: calc(var(--topbar-h) + var(--space-4));
     display: flex;
     flex-direction: column;
     gap: 14px;

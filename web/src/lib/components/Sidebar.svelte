@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { slide } from 'svelte/transition'
+  import { cubicOut } from 'svelte/easing'
   import { t, lang, LANGS, setLang } from '../i18n.svelte'
   import Server from '@lucide/svelte/icons/server'
   import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard'
@@ -29,6 +31,10 @@
   import ChevronRight from '@lucide/svelte/icons/chevron-right'
   import Settings from '@lucide/svelte/icons/settings'
   import MessageSquarePlus from '@lucide/svelte/icons/message-square-plus'
+  import PanelLeftClose from '@lucide/svelte/icons/panel-left-close'
+  import PanelLeftOpen from '@lucide/svelte/icons/panel-left-open'
+  import X from '@lucide/svelte/icons/x'
+  import { nav } from '../nav.svelte'
   import { cluster } from '../cluster.svelte'
   import { alerts } from '../alerts.svelte'
   import { session } from '../session.svelte'
@@ -63,23 +69,39 @@
   }
 
   type NavItem = { name: string; href: string; label: string; icon: typeof Server; role: 'viewer' | 'operator' | 'admin'; beta?: boolean }
-  // Daily single-host work stays at the top; everything else lives in groups that open on
-  // demand (P1: nothing is hidden for good, it is one click deeper).
-  const PRIMARY: NavItem[] = [
-    { name: 'overview', href: '/', label: t('Overview'), icon: LayoutDashboard, role: 'viewer' },
-    { name: 'machines', href: '/machines', label: t('Machines'), icon: Boxes, role: 'viewer' },
-    { name: 'storage', href: '/storage', label: t('Storage'), icon: HardDrive, role: 'viewer' },
-    { name: 'networks', href: '/networks', label: t('Networks'), icon: Network, role: 'viewer' },
-    { name: 'backups', href: '/backups', label: t('Backups'), icon: Archive, role: 'viewer' },
-    { name: 'alerts', href: '/alerts', label: t('Alerts'), icon: Bell, role: 'viewer' },
-    { name: 'hardware', href: '/hardware', label: t('Hardware'), icon: CircuitBoard, role: 'viewer' },
+  // Daily single-host work is always visible, under three headings; everything else lives in
+  // groups that open on demand (P1: nothing is hidden for good, it is one click deeper).
+  const SECTIONS: { label: string; items: NavItem[] }[] = [
+    {
+      label: t('General'),
+      items: [
+        { name: 'overview', href: '/', label: t('Overview'), icon: LayoutDashboard, role: 'viewer' },
+        { name: 'alerts', href: '/alerts', label: t('Alerts'), icon: Bell, role: 'viewer' },
+      ],
+    },
+    {
+      label: t('Compute'),
+      items: [
+        { name: 'machines', href: '/machines', label: t('Machines'), icon: Boxes, role: 'viewer' },
+        { name: 'hardware', href: '/hardware', label: t('Hardware'), icon: CircuitBoard, role: 'viewer' },
+      ],
+    },
+    {
+      label: t('Data and network'),
+      items: [
+        { name: 'storage', href: '/storage', label: t('Storage'), icon: HardDrive, role: 'viewer' },
+        { name: 'networks', href: '/networks', label: t('Networks'), icon: Network, role: 'viewer' },
+        { name: 'backups', href: '/backups', label: t('Backups'), icon: Archive, role: 'viewer' },
+      ],
+    },
   ]
-  type Group = { id: string; label: string; items: NavItem[] }
+  type Group = { id: string; label: string; icon: typeof Server; items: NavItem[] }
   let GROUPS = $derived<Group[]>(
     [
       {
         id: 'ops',
         label: t('Operations'),
+        icon: TrendingUp,
         items: [
           { name: 'insights', href: '/insights', label: t('Insights'), icon: TrendingUp, role: 'viewer' },
           { name: 'reports', href: '/reports', label: t('Reports'), icon: FileText, role: 'viewer' },
@@ -91,6 +113,7 @@
       {
         id: 'dc',
         label: t('Datacenter'),
+        icon: Server,
         items: [
           // Cluster: admins always (that is where hosts are added), others once there is one.
           ...(session.can('admin') || cluster.clustered ? [{ name: 'cluster', href: '/cluster', label: t('Cluster'), icon: Server, role: 'viewer' } as NavItem] : []),
@@ -104,6 +127,7 @@
       {
         id: 'tenancy',
         label: t('Self-service'),
+        icon: FolderKanban,
         items: [
           { name: 'projects', href: '/projects', label: t('Projects'), icon: FolderKanban, role: 'admin' },
           { name: 'catalog', href: '/catalog', label: t('Catalog'), icon: ShoppingBag, role: 'viewer' },
@@ -113,7 +137,21 @@
       .map((g) => ({ ...g, items: g.items.filter((n) => session.can(n.role)) }))
       .filter((g) => g.items.length > 0),
   )
-  let NAV = $derived(PRIMARY.filter((n) => session.can(n.role)))
+  let sections = $derived(
+    SECTIONS.map((g) => ({ ...g, items: g.items.filter((n) => session.can(n.role)) })).filter((g) => g.items.length > 0),
+  )
+
+  // Lists grow and shrink with the panel. Script transitions ignore the stylesheet's reduced-motion rule.
+  const unfold = { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280, easing: cubicOut }
+
+  // The phone drawer takes the focus while open and gives it back to its button.
+  let drawer = $state<HTMLElement>()
+  let wasOpen = false
+  $effect(() => {
+    if (nav.open) drawer?.focus()
+    else if (wasOpen) document.getElementById('nav-toggle')?.focus()
+    wasOpen = nav.open
+  })
 
   // Which groups are open: remembered per browser; a cluster opens Datacenter by default,
   // and the group of the page being shown is always open.
@@ -135,10 +173,19 @@
     }
   }
   const holdsRoute = (g: Group) => g.items.some((n) => n.name === router.route.name)
+  // The rail has no room for a group's items: its button opens the sidebar on that group.
+  function openGroup(id: string) {
+    if (nav.mode !== 'rail') return toggle(id)
+    nav.toggleCollapsed()
+    if (!isOpen(id)) toggle(id)
+  }
+  // A click anywhere else puts the full sidebar away.
+  function clickOutside(e: MouseEvent) {
+    if (nav.mode === 'full' && !nav.peeking && drawer && !e.composedPath().includes(drawer)) nav.toggleCollapsed()
+  }
   function isOpen(id: string): boolean {
     return opened[id] ?? (id === 'dc' && cluster.clustered)
   }
-  let mobileNav = $derived([...NAV, ...GROUPS.flatMap((g) => (isOpen(g.id) || holdsRoute(g) ? g.items : []))])
   let domains = $derived(live.snapshot?.domains ?? [])
   let vmFilter = $state('')
   let filteredDomains = $derived(
@@ -154,21 +201,34 @@
   ]
 </script>
 
-<header class="mobile">
-  <a class="m-brand" href="/" onclick={router.link}><img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="VirtoMir" width="22" height="22" /></a>
-  <nav class="m-nav" aria-label={t('Main')}>
-    {#each mobileNav as n (n.name)}
-      <a class:active={router.route.name === n.name} href={router.scoped(n.href)} onclick={router.link}>{n.label}</a>
-    {/each}
-    <a class:active={router.route.name === 'new'} href="/machines/new" onclick={router.link} aria-label={t('New machine')}><Plus size={16} /></a>
-  </nav>
-</header>
+<svelte:window onclickcapture={clickOutside} />
 
-<aside>
-  <a class="brand" href="/" onclick={router.link}>
-    <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width="26" height="26" />
-    <span class="wordmark">VirtoMir</span>
-  </a>
+<!-- Hover is a mouse shortcut; the button does the same for keyboard and touch. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<aside
+  class={nav.mode}
+  class:open={nav.open}
+  class:peek={nav.peeking}
+  bind:this={drawer}
+  tabindex="-1"
+  onpointerenter={(e) => e.pointerType === 'mouse' && nav.hover(true)}
+  onpointerleave={(e) => e.pointerType === 'mouse' && nav.hover(false)}
+>
+  <div class="brand">
+    <a class="logo" href="/" onclick={router.link} title="VirtoMir">
+      <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="VirtoMir" width="26" height="26" />
+      <span class="wordmark">VirtoMir</span>
+    </a>
+    {#if nav.mode === 'drawer'}
+      <button class="icon" title={t('Close menu')} aria-label={t('Close menu')} onclick={() => (nav.open = false)}><X size={16} /></button>
+    {:else}
+      {@const closed = nav.mode === 'rail' || nav.peeking}
+      {@const label = closed ? t('Expand sidebar') : t('Collapse sidebar')}
+      <button class="icon" title={label} aria-label={label} aria-expanded={!closed} onclick={() => nav.toggleCollapsed()}>
+        {#if closed}<PanelLeftOpen size={16} />{:else}<PanelLeftClose size={16} />{/if}
+      </button>
+    {/if}
+  </div>
 
   <div class="host">
     <span class="host-dot {status}" title={STATUS_TEXT[status]}></span>
@@ -177,8 +237,8 @@
       <span class="host-status">{status === 'up' ? (cluster.clustered ? t('{length} hosts in cluster', { length: cluster.members.length }) : t('Connected')) : STATUS_TEXT[status]}</span>
     </div>
   </div>
-  {#if cluster.clustered}
-    <div class="hosts" role="radiogroup" aria-label={t('Shown host')}>
+  {#if cluster.clustered && nav.mode !== 'rail'}
+    <div class="hosts" transition:slide={unfold} role="radiogroup" aria-label={t('Shown host')}>
       {#each cluster.members.filter((m) => m.id !== cluster.current?.id) as m (m.id)}
         <button
           class="item other-host"
@@ -196,12 +256,15 @@
   {/if}
 
   <nav aria-label={t('Main')}>
-    {#each NAV as n (n.name)}
+    {#each sections as section (section.label)}
+    <p class="section">{section.label}</p>
+    {#each section.items as n (n.name)}
       {@const Icon = n.icon}
       <a
         class="item"
-        class:active={router.route.name === n.name}
+        class:active={router.route.name === n.name || (nav.mode === 'rail' && n.name === 'machines' && (current !== null || router.route.name === 'new'))}
         href={router.scoped(n.href)}
+        title={nav.mode === 'rail' ? n.label : undefined}
         aria-current={router.route.name === n.name ? 'page' : undefined}
         onclick={router.link}
       >
@@ -213,8 +276,9 @@
           <span class="count alert" class:crit={alerts.critical} title={t('{open} unacknowledged', { open: alerts.open })}>{alerts.open}</span>
         {/if}
       </a>
-      {#if n.name === 'machines'}
+      {#if n.name === 'machines' && nav.mode !== 'rail'}
         <!-- The machines themselves, right under "Machines". -->
+        <div class="unfold" transition:slide={unfold}>
         {#if domains.length > 6}
           <input class="filter" type="search" bind:value={vmFilter} placeholder={t('Filter')} spellcheck="false" aria-label={t('Filter machines')} />
         {/if}
@@ -234,36 +298,47 @@
             </a>
           {/each}
           {#if session.canCreate}
-            <a class="item machine add" class:active={router.route.name === 'new'} href="/machines/new" onclick={router.link}>
+            <a class="item machine add" class:active={router.route.name === 'new'} href="/machines/new" aria-current={router.route.name === 'new' ? 'page' : undefined} onclick={router.link}>
               <Plus size={13} />
               <span class="mname">{t('New machine')}</span>
             </a>
           {/if}
         </div>
+        </div>
       {/if}
+    {/each}
     {/each}
     {#each GROUPS as g (g.id)}
       {@const open = isOpen(g.id) || holdsRoute(g)}
-      <button class="group" aria-expanded={open} onclick={() => toggle(g.id)} disabled={holdsRoute(g)}>
-        <ChevronRight size={13} class="chev" />
+      {@const rail = nav.mode === 'rail'}
+      <button class="group" class:active={rail && holdsRoute(g)} title={g.label} aria-label={g.label} aria-expanded={open && !rail} onclick={() => openGroup(g.id)} disabled={!rail && holdsRoute(g)}>
+        {#if rail}
+          {@const GroupIcon = g.icon}
+          <GroupIcon size={16} />
+        {:else}
+          <ChevronRight size={13} class="chev" />
+        {/if}
         <span class="label">{g.label}</span>
         {#if !open}<span class="gcount">{g.items.length}</span>{/if}
       </button>
-      {#if open}
+      {#if open && !rail}
+        <div class="unfold" transition:slide={unfold}>
         {#each g.items as n (n.name)}
           {@const Icon = n.icon}
           <a
             class="item sub"
             class:active={router.route.name === n.name}
             href={router.scoped(n.href)}
+            title={nav.mode === 'rail' ? n.label : undefined}
             aria-current={router.route.name === n.name ? 'page' : undefined}
             onclick={router.link}
           >
-            <Icon size={15} />
+            <Icon size={16} />
             <span class="label">{n.label}</span>
             {#if n.beta}<span class="tag" title={t('Experimental: tested on nested KVM, not yet on real hardware')}>{t('beta')}</span>{/if}
           </a>
         {/each}
+        </div>
       {/if}
     {/each}
   </nav>
@@ -282,7 +357,7 @@
         <button class="icon" title={t('Sign out')} aria-label={t('Sign out')} onclick={() => session.logout()}><LogOut size={15} /></button>
       {/if}
     {/if}
-    <a class="icon" href={fbHref} target="_blank" rel="noopener" title={t('Idea / Report a bug')} aria-label={t('Idea / Report a bug')}><MessageSquarePlus size={15} /></a>
+    <a class="icon feedback" href={fbHref} target="_blank" rel="noopener" title={t('Idea / Report a bug')} aria-label={t('Idea / Report a bug')}><MessageSquarePlus size={15} /></a>
     <div class="themes" role="radiogroup" aria-label={t('Theme')}>
       {#each THEMES as t (t.key)}
         {@const Icon = t.icon}
@@ -302,65 +377,106 @@
 <style>
   aside {
     position: sticky;
+    z-index: var(--z-dropdown);
     top: 0;
     display: flex;
-    flex-direction: column;
     flex: none;
+    flex-direction: column;
     width: var(--sidebar-w);
-    height: 100vh;
-    border-right: var(--frame) solid var(--ink);
-    background: var(--surface);
+    height: 100dvh;
     overflow: hidden;
+    border-right: var(--border-w) solid var(--border);
+    background: var(--surface);
+    transition:
+      width var(--dur-nav) var(--ease-nav),
+      margin var(--dur-nav) var(--ease-nav),
+      box-shadow var(--dur-nav) var(--ease-nav);
+  }
+  /* Opened by hover: wider, but still taking only the rail's room, so the page does not move. */
+  aside.peek {
+    width: var(--sidebar-w-full);
+    margin-right: calc(var(--sidebar-w-collapsed) - var(--sidebar-w-full));
+    box-shadow: var(--shadow-pop);
+  }
+  /* Full content keeps its width while the panel grows, and fades in instead of jumping. */
+  .full > .brand,
+  .full > nav,
+  .full > footer {
+    width: calc(var(--sidebar-w-full) - var(--border-w));
+  }
+  /* Text only fades: icons sit at the same place in both widths, so nothing jumps. */
+  .label,
+  .host-text,
+  .section,
+  .gcount,
+  .count {
+    transition: opacity var(--dur-nav) var(--ease-nav), color var(--dur-nav) var(--ease-nav);
+  }
+  .item > :global(svg),
+  .group > :global(svg) {
+    flex: none;
+  }
+  .host-text {
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .unfold {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--space-1);
   }
   .brand {
-    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: var(--topbar-h);
+    padding: 0 var(--space-3) 0 var(--space-4);
+  }
+  .logo {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 14px 14px 16px;
-    border-bottom: var(--frame) solid var(--ink);
-    background: #000;
-    color: #f4f1e8;
+    gap: var(--space-2);
+    min-width: 0;
+    color: var(--text);
     text-decoration: none;
-    isolation: isolate;
-    overflow: hidden;
-  }
-  .brand img {
-    border: 2px solid #f4f1e8;
   }
   .wordmark {
-    font-family: var(--font-display);
-    font-size: 24px;
-    font-stretch: 62%;
-    font-weight: 900;
-    line-height: 1;
-    letter-spacing: 0.01em;
+    font-size: var(--fs-card-title);
+    font-weight: var(--fw-semibold);
+    letter-spacing: var(--ls-tight);
   }
   .host {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 12px 10px 8px;
-    padding: 7px 9px;
-    border: var(--frame) solid var(--ink);
-    background: var(--bg-elev);
-    box-shadow: var(--bevel-in);
-  }
-  .host-dot {
     flex: none;
-    width: 10px;
-    height: 10px;
-    border: 1px solid var(--ink);
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0 var(--space-3) var(--space-2);
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  .host-dot,
+  .mdot {
+    flex: none;
+    width: var(--space-2);
+    height: var(--space-2);
+    border-radius: var(--radius-pill);
     background: var(--idle);
   }
-  .host-dot.up {
+  .host-dot.up,
+  .mdot.on {
     background: var(--ok);
   }
-  .host-dot.degraded {
-    background: var(--ochre);
+  .host-dot.degraded,
+  .mdot.paused {
+    background: var(--warn);
   }
-  .host-dot.down {
-    background: var(--cadmium);
+  .host-dot.down,
+  .mdot.crashed {
+    background: var(--danger);
   }
   .host-text {
     display: flex;
@@ -370,56 +486,65 @@
   .host-name {
     overflow: hidden;
     font-family: var(--font-mono);
-    font-size: 13px;
-    font-weight: 600;
+    font-size: var(--fs-small);
+    font-weight: var(--fw-semibold);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .host-status {
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--fs-micro);
   }
   .hosts {
     display: flex;
     flex-direction: column;
-    margin: 0 10px 8px;
+    margin: 0 var(--space-3) var(--space-2);
   }
   aside nav {
     display: flex;
     flex: 1;
     flex-direction: column;
+    gap: var(--space-1);
     min-height: 0;
-    padding: 2px 10px;
+    padding: 0 var(--space-3) var(--space-3);
+    overflow-x: hidden;
     overflow-y: auto;
   }
+  .section {
+    flex: none;
+    margin: var(--space-3) 0 0;
+    padding: 0 var(--space-2);
+    color: var(--text-3);
+    font-size: var(--fs-micro);
+    font-weight: var(--fw-medium);
+    letter-spacing: var(--ls-wide);
+    text-transform: uppercase;
+  }
   .item {
+    position: relative;
     display: flex;
+    flex: none;
     align-items: center;
-    gap: 10px;
-    min-height: 30px;
-    padding: 0 8px;
+    gap: var(--space-3);
+    min-height: var(--control-h);
+    padding: 0 var(--space-2) 0 var(--space-3);
     border: 0;
+    border-radius: var(--radius-sm);
     background: none;
-    color: var(--text);
-    font-family: var(--font-display);
-    font-size: 15px;
-    font-stretch: 80%;
-    font-weight: 600;
+    color: var(--text-2);
+    font-weight: var(--fw-medium);
     text-align: left;
     text-decoration: none;
     cursor: pointer;
   }
   .item:hover:not(:disabled) {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 3px;
+    background: var(--surface-hover);
+    color: var(--text);
   }
   .item.active {
-    background: var(--invert-bg);
-    color: var(--invert-fg);
-  }
-  .item.active:hover {
-    text-decoration: none;
+    background: var(--surface-selected);
+    color: var(--text);
+    font-weight: var(--fw-semibold);
   }
   .item:disabled {
     opacity: 0.5;
@@ -427,45 +552,53 @@
   }
   .label {
     flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .count {
-    min-width: 22px;
-    padding: 0 5px;
-    border: 1px solid currentColor;
+  .count,
+  .tag {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--idle-soft);
+    color: var(--text-2);
     font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
-    text-align: center;
+    font-size: var(--fs-micro);
+    font-weight: var(--fw-semibold);
   }
   .count.alert {
-    border-color: var(--ink);
-    background: var(--ochre);
-    color: #000;
+    background: var(--warn-soft);
+    color: var(--warn);
   }
   .count.alert.crit {
-    background: var(--cadmium);
-    color: #fff;
+    background: var(--danger-soft);
+    color: var(--danger);
   }
   .group {
     display: flex;
+    flex: none;
     align-items: center;
-    gap: 6px;
-    margin-top: 10px;
-    padding: 2px 8px 3px;
+    gap: var(--space-2);
+    min-height: var(--control-h-sm);
+    margin-top: var(--space-3);
+    padding: 0 var(--space-2) 0 var(--space-3);
     border: 0;
-    border-bottom: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
     background: none;
-    color: var(--text-2);
-    font-family: var(--font-display);
-    font-size: 12.5px;
-    font-stretch: 75%;
-    font-weight: 800;
+    color: var(--text-3);
+    font-size: var(--fs-micro);
+    font-weight: var(--fw-medium);
+    letter-spacing: var(--ls-wide);
     text-align: left;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
     cursor: pointer;
   }
   .group:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+  .group.active {
+    background: var(--surface-selected);
     color: var(--text);
   }
   .group:disabled {
@@ -480,62 +613,31 @@
   }
   .gcount {
     font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 600;
-    color: var(--text-3);
-  }
-  .item.sub {
-    min-height: 27px;
-    font-size: 14px;
-  }
-  .icon.active {
-    background: var(--invert-bg);
-    color: var(--invert-fg);
   }
   .filter {
-    margin: 2px 0 4px 22px;
-    height: 28px;
-    padding: 0 8px;
-    border: var(--frame) solid var(--ink);
+    flex: none;
+    height: var(--control-h-sm);
+    margin-left: var(--space-5);
+    padding: 0 var(--space-2);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--radius-sm);
     background: var(--bg-elev);
-    box-shadow: var(--bevel-in);
     color: var(--text);
-    font-size: 13px;
-    outline: none;
+    font-size: var(--fs-small);
   }
   .machines {
     display: flex;
     flex: none;
     flex-direction: column;
-    max-height: 40vh;
-    padding-left: 22px;
+    max-height: 32dvh;
+    padding-left: var(--space-5);
     overflow-y: auto;
   }
-  .machine.add {
-    color: var(--text-2);
-  }
   .machine {
-    min-height: 26px;
+    min-height: var(--control-h-sm);
     font-family: var(--font-mono);
-    font-size: 12.5px;
-    font-stretch: 100%;
-    font-weight: 500;
-  }
-  .mdot {
-    flex: none;
-    width: 8px;
-    height: 8px;
-    border: 1px solid var(--ink);
-    background: var(--bg-elev);
-  }
-  .mdot.on {
-    background: var(--ok);
-  }
-  .mdot.paused {
-    background: var(--ochre);
-  }
-  .mdot.crashed {
-    background: var(--cadmium);
+    font-size: var(--fs-label);
+    font-weight: var(--fw-regular);
   }
   .mname {
     flex: 1;
@@ -543,139 +645,173 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .tag {
-    padding: 0 4px;
-    border: 1px solid currentColor;
-    font-size: 10px;
-  }
   footer {
     display: flex;
+    flex: none;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    padding: 8px 10px;
-    border-top: var(--frame) solid var(--ink);
-    background: var(--surface-2);
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-top: var(--border-w) solid var(--border);
   }
   .who {
     display: flex;
     flex: 1;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     min-width: 120px; /* the theme and language switches wrap below instead of squeezing the name */
-    padding: 3px 4px;
+    padding: var(--space-1);
+    border-radius: var(--radius-sm);
     color: var(--text);
     text-decoration: none;
   }
   .who:hover,
   .who.active {
-    background: var(--invert-bg);
-    color: var(--invert-fg);
+    background: var(--surface-selected);
   }
   .avatar {
     display: grid;
     flex: none;
     place-items: center;
-    width: 26px;
-    height: 26px;
-    border: var(--frame) solid var(--ink);
-    background: var(--ochre);
-    color: #000;
+    width: var(--control-h-sm);
+    height: var(--control-h-sm);
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    color: var(--text-2);
   }
   .uname {
     display: flex;
     flex-direction: column;
     min-width: 0;
     overflow: hidden;
-    font-weight: 700;
-    font-size: 13px;
-    line-height: 1.15;
+    font-size: var(--fs-small);
+    font-weight: var(--fw-semibold);
+    line-height: var(--lh-tight);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .uname small {
-    font-weight: 400;
-    font-size: 11.5px;
-    opacity: 0.75;
+    color: var(--text-3);
+    font-weight: var(--fw-regular);
   }
   .icon {
     display: grid;
+    flex: none;
     place-items: center;
-    width: 28px;
-    height: 28px;
-    border: var(--frame) solid var(--ink);
-    background: var(--surface);
-    box-shadow: var(--bevel);
-    color: var(--text);
+    width: var(--control-h-sm);
+    height: var(--control-h-sm);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--text-2);
     cursor: pointer;
   }
-  .icon:active {
-    box-shadow: var(--bevel-in);
+  .icon:hover,
+  .icon.active {
+    background: var(--surface-selected);
+    color: var(--text);
   }
   .themes {
     display: flex;
-    border: var(--frame) solid var(--ink);
-    background: var(--bg-elev);
+    padding: 2px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
   }
   .themes button {
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: var(--space-6);
+    height: var(--space-6);
     border: 0;
+    border-radius: var(--radius-xs);
     background: none;
     color: var(--text-2);
     cursor: pointer;
+  }
+  .themes button.active {
+    background: var(--surface-raised);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
   }
   .langs {
     margin-left: auto;
   }
   .langs button {
-    width: 26px;
-    font: 600 10.5px var(--font-mono, monospace);
+    width: var(--space-7);
+    font-family: var(--font-mono);
+    font-size: var(--fs-micro);
+    font-weight: var(--fw-semibold);
   }
-  .themes button.active {
-    background: var(--invert-bg);
-    color: var(--invert-fg);
-  }
-  .mobile {
+
+  /* Rail: icons and dots only; every control keeps its name as a tooltip. */
+  .rail .wordmark,
+  .rail .logo,
+  .rail .uname {
     display: none;
   }
-  @media (max-width: 900px) {
-    aside {
-      display: none;
-    }
-    .mobile {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 12px;
-      border-bottom: var(--frame) solid var(--ink);
-      background: var(--surface);
-    }
-    .m-nav {
-      display: flex;
-      gap: 4px;
-      overflow-x: auto;
-    }
-    .m-nav a {
-      display: inline-flex;
-      align-items: center;
-      padding: 5px 9px;
-      color: var(--text);
-      font-family: var(--font-display);
-      font-size: 15px;
-      font-stretch: 80%;
-      font-weight: 600;
-      text-decoration: none;
-      white-space: nowrap;
-    }
-    .m-nav a.active {
-      background: var(--invert-bg);
-      color: var(--invert-fg);
-    }
+  .rail .label,
+  .rail .host-text,
+  .rail .gcount {
+    opacity: 0;
+  }
+  .rail .brand {
+    justify-content: center;
+    padding: 0;
+  }
+  .rail .who {
+    justify-content: center;
+  }
+  /* The heading keeps its height and turns into a divider. */
+  .rail .section {
+    overflow: hidden;
+    background: linear-gradient(var(--border), var(--border)) center / calc(100% - var(--space-4)) var(--border-w) no-repeat;
+    color: transparent;
+    white-space: nowrap;
+  }
+  /* A scrollbar would take a sixth of the rail and push the icons off centre; it still scrolls. */
+  .rail nav {
+    scrollbar-width: none;
+  }
+  .rail .count {
+    position: absolute;
+    /* Sits on the top right corner of the icon, not of the button. */
+    top: var(--space-1);
+    left: calc(var(--space-3) + var(--space-2));
+    min-width: var(--space-3);
+    padding: 0 2px;
+    font-size: var(--fs-badge);
+    line-height: var(--space-3);
+    text-align: center;
+  }
+  .rail footer {
+    flex-direction: column;
+  }
+  .rail .themes,
+  .rail .feedback {
+    display: none;
+  }
+  .rail .who {
+    flex: none;
+    min-width: 0;
+  }
+
+  /* Phone: off canvas until the top bar's button opens it. */
+  aside.drawer {
+    position: fixed;
+    z-index: var(--z-modal);
+    inset: 0 auto 0 0;
+    width: min(var(--drawer-w), 85vw);
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition:
+      transform var(--dur) var(--ease-out),
+      visibility var(--dur);
+  }
+  aside.drawer.open {
+    visibility: visible;
+    transform: none;
+    box-shadow: var(--shadow-pop);
+    /* Visible from the first frame: a hidden element cannot take the focus. */
+    transition: transform var(--dur) var(--ease-out);
   }
 </style>

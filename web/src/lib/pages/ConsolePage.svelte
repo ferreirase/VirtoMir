@@ -22,7 +22,7 @@
   .msg {
     display: grid;
     place-items: center;
-    height: 100vh;
+    height: 100dvh;
     margin: 0;
     color: var(--text-3);
   }

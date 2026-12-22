@@ -15,6 +15,8 @@
   import Bell from '@lucide/svelte/icons/bell'
   import ArrowUpCircle from '@lucide/svelte/icons/circle-arrow-up'
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert'
+  import Menu from '@lucide/svelte/icons/menu'
+  import { nav } from '../nav.svelte'
 
   let newer = $state('')
   let quorum = $state<{ votes: number; total: number; ok: boolean } | null>(null)
@@ -57,6 +59,9 @@
     overview: t('Overview'), machines: t('Machines'), new: t('New machine'), import: t('Import'), storage: t('Storage'),
     networks: t('Networks'), backups: t('Backups'), alerts: t('Alerts'), activity: t('Activity'), account: t('Account'),
     hardware: t('Hardware'), reports: t('Reports'), insights: t('Insights'), cluster: t('Cluster'), setup: t('Setup'),
+    library: t('Content Library'), sdn: t('SDN'), ceph: t('Ceph'), physnet: t('Physical network'), k8s: t('Kubernetes'),
+    baremetal: t('Bare metal'), projects: t('Projects'), catalog: t('Catalog'), settings: t('Host settings'),
+    compliance: t('Compliance'), 'vmware-import': t('Import'),
   }
   let hostName = $derived((cluster.clustered ? cluster.current?.name : null) ?? live.host?.hostname?.split('.')[0] ?? '')
   let machineName = $derived(
@@ -70,8 +75,11 @@
 </script>
 
 <header class="bar">
+  {#if nav.mode === 'drawer'}
+    <button id="nav-toggle" class="icon-btn" title={t('Open menu')} aria-label={t('Open menu')} aria-expanded={nav.open} onclick={() => (nav.open = true)}><Menu size={18} /></button>
+  {/if}
   <nav class="crumbs" aria-label={t('Location')}>
-    {#if hostName}<span class="host">{hostName}</span><span class="sep">/</span>{/if}
+    {#if hostName}<span class="host">{hostName}</span>{#if pageName}<span class="sep">/</span>{/if}{/if}
     {#if machineName}
       <a href="/machines" onclick={router.link}>{pageName}</a><span class="sep">/</span><span class="here">{machineName}</span>
     {:else}
@@ -87,13 +95,13 @@
 
   <div class="right">
     {#if newer}
-      <a class="signal accent" href="/settings" onclick={router.link} title={t('A newer VirtoMir release is available')}><ArrowUpCircle size={14} /> {newer}</a>
+      <a class="signal accent" href="/settings" onclick={router.link} title={t('A newer VirtoMir release is available')}><ArrowUpCircle size={14} /> <span class="text">{newer}</span></a>
     {/if}
     {#if quorum && !quorum.ok}
-      <a class="signal danger" href="/cluster" onclick={router.link} title={t('High availability: this host sees {votes} of {total} votes', { votes: quorum.votes, total: quorum.total })}><TriangleAlert size={14} /> {t('No quorum')}</a>
+      <a class="signal danger" href="/cluster" onclick={router.link} title={t('High availability: this host sees {votes} of {total} votes', { votes: quorum.votes, total: quorum.total })}><TriangleAlert size={14} /> <span class="text">{t('No quorum')}</span></a>
     {/if}
     {#if storageIssue}
-      <a class="signal warn" href="/storage" onclick={router.link}><TriangleAlert size={14} /> {storageIssue}</a>
+      <a class="signal warn" href="/storage" onclick={router.link} title={storageIssue}><TriangleAlert size={14} /> <span class="text">{storageIssue}</span></a>
     {/if}
     {#if alerts.open > 0}
       <a class="signal" class:danger={alerts.critical} class:warn={!alerts.critical} href="/alerts" onclick={router.link} title={t('Unacknowledged alerts')}><Bell size={14} /> {alerts.open}</a>
@@ -103,7 +111,7 @@
       {#if running}<span class="dot-count">{running}</span>{/if}
     </button>
     {#if session.canCreate}
-      <a class="ui-btn primary sm" href="/machines/new" onclick={router.link}><Plus size={14} /> {t('New machine')}</a>
+      <a class="ui-btn primary sm" href="/machines/new" onclick={router.link} title={t('New machine')}><Plus size={14} /> <span class="text">{t('New machine')}</span></a>
     {/if}
   </div>
 </header>
@@ -111,61 +119,61 @@
 <style>
   .bar {
     position: sticky;
+    z-index: var(--z-header);
     top: 0;
-    z-index: 15;
     display: flex;
     align-items: center;
-    gap: 14px;
-    height: 50px;
-    padding: 0 20px;
-    border-bottom: var(--frame) solid var(--ink);
+    gap: var(--space-3);
+    height: var(--topbar-h);
+    padding: 0 var(--space-5);
+    border-bottom: var(--border-w) solid var(--border);
     background: var(--surface);
   }
   .crumbs {
     display: flex;
     flex: 1 1 0;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     min-width: 0;
     overflow: hidden;
-    font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: var(--fs-small);
     white-space: nowrap;
   }
-  .crumbs a {
-    color: var(--text);
-  }
+  .crumbs a,
   .host {
     color: var(--text-2);
+    text-decoration: none;
+  }
+  .crumbs a:hover {
+    color: var(--text);
   }
   .sep {
     color: var(--text-3);
   }
   .here {
     overflow: hidden;
-    padding: 1px 6px;
-    background: var(--invert-bg);
-    color: var(--invert-fg);
-    font-weight: 600;
+    color: var(--text);
+    font-weight: var(--fw-semibold);
     text-overflow: ellipsis;
   }
   .search {
     display: flex;
     flex: 0 1 380px;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     min-width: 0;
-    height: 32px;
-    padding: 0 8px;
-    border: var(--frame) solid var(--ink);
+    height: var(--control-h);
+    padding: 0 var(--space-3);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius-pill);
     background: var(--bg-elev);
-    box-shadow: var(--bevel-in);
     color: var(--text-3);
-    font-size: 13.5px;
-    cursor: pointer;
+    font-size: var(--fs-small);
     white-space: nowrap;
+    cursor: pointer;
   }
   .search:hover {
+    border-color: var(--border-strong);
     color: var(--text);
   }
   .search span {
@@ -175,88 +183,93 @@
     text-overflow: ellipsis;
   }
   kbd {
-    padding: 0 5px;
-    border: 1px solid var(--ink);
+    padding: 0 var(--space-2);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius-xs);
     background: var(--surface);
-    box-shadow: var(--bevel);
-    color: var(--text);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--fs-micro);
   }
   .right {
     display: flex;
     flex: 1 1 0;
     align-items: center;
     justify-content: flex-end;
-    gap: 8px;
+    gap: var(--space-2);
     white-space: nowrap;
   }
   .signal {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    height: 28px;
-    padding: 0 8px;
-    border: var(--frame) solid var(--ink);
-    background: var(--bg-elev);
+    gap: var(--space-2);
+    height: var(--control-h-sm);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--idle-soft);
     color: var(--text);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 600;
+    font-size: var(--fs-label);
+    font-weight: var(--fw-semibold);
     text-decoration: none;
   }
   .signal.accent {
-    background: var(--accent);
-    color: var(--accent-contrast);
+    background: var(--accent-soft);
+    color: var(--accent);
   }
   .signal.warn {
-    background: var(--ochre);
-    color: #000;
+    background: var(--warn-soft);
+    color: var(--warn);
   }
   .signal.danger {
-    background: var(--cadmium);
-    color: #fff;
+    background: var(--danger-soft);
+    color: var(--danger);
   }
   .icon-btn {
     position: relative;
     display: grid;
+    flex: none;
     place-items: center;
-    width: 32px;
-    height: 32px;
-    border: var(--frame) solid var(--ink);
+    width: var(--control-h);
+    height: var(--control-h);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius-sm);
     background: var(--surface);
-    box-shadow: var(--bevel);
     color: var(--text);
     cursor: pointer;
   }
-  .icon-btn:active {
-    box-shadow: var(--bevel-in);
+  .icon-btn:hover {
+    background: var(--surface-hover);
   }
   .dot-count {
     position: absolute;
-    top: -8px;
-    right: -8px;
-    min-width: 17px;
-    height: 17px;
-    padding: 0 3px;
-    border: var(--frame) solid var(--ink);
-    background: var(--ochre);
-    color: #000;
+    top: calc(-1 * var(--space-1));
+    right: calc(-1 * var(--space-1));
+    min-width: var(--space-4);
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--warn);
+    color: var(--on-status);
     font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 13px;
+    font-size: var(--fs-micro);
+    font-weight: var(--fw-semibold);
+    line-height: var(--space-4);
   }
   @media (max-width: 1100px) {
-    .search span {
+    .search span,
+    .search kbd {
       display: none;
     }
     .search {
       flex: none;
     }
   }
-  @media (max-width: 900px) {
+  @media (max-width: 640px) {
     .bar {
+      gap: var(--space-2);
+      padding: 0 var(--space-3);
+    }
+    .text,
+    .host,
+    .host + .sep {
       display: none;
     }
   }

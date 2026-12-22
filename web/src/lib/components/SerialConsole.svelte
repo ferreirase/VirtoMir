@@ -156,7 +156,7 @@
       var(--shadow-hard);
   }
   .serial.standalone {
-    height: 100vh;
+    height: 100dvh;
     border: 0;
     border-radius: var(--radius-sm);
   }

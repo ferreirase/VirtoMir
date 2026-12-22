@@ -7,6 +7,7 @@
   --font-display: var(--font-sans);
   --font-mono: 'Geist Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
+  --fs-badge: 9px;
   --fs-micro: 11px;
   --fs-label: 12px;
   --fs-small: 13px;
@@ -48,7 +49,8 @@
   --focus-w: 2px;
 
   /* ---- Layout. Breakpoints cannot be variables in @media: use 640, 900, 1200. ---- */
-  --sidebar-w: 240px;
+  --sidebar-w-full: 240px;
+  --sidebar-w: var(--sidebar-w-full);
   --sidebar-w-collapsed: 64px;
   --topbar-h: 56px;
   --page-pad: var(--space-7);
@@ -57,6 +59,12 @@
   --control-h: 36px;
   --control-h-sm: 28px;
   --row-h: 44px;
+  --drawer-w: 280px;
+  --kpi-min: 240px;
+  --content-form: 1200px;
+  --content-settings: 1280px;
+  --fill-min: 520px;
+  --scrim: rgba(0, 0, 0, 0.5);
 
   /* ---- Layers ---- */
   --z-base: 0;
@@ -73,6 +81,8 @@
   --ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
   --dur-fast: 80ms;
   --dur: 140ms;
+  --dur-nav: 280ms;
+  --ease-nav: cubic-bezier(0.32, 0.72, 0, 1);
   --fast: var(--dur-fast) var(--ease-out);
 
   /* ---- Terminal and log viewers: dark in both themes ---- */

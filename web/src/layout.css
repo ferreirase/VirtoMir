@@ -1,0 +1,159 @@
+/* The app shell and the content grids. Values come from tokens.css.
+ * The document scrolls (not an inner box), so there is one scrollbar, the router can return to
+ * the top, and sticky elements inside pages keep working. */
+
+:root[data-nav='rail'] {
+  --sidebar-w: var(--sidebar-w-collapsed);
+}
+:root[data-nav='drawer'] {
+  --sidebar-w: 0px;
+}
+
+/* ---- Shell ---- */
+.app-shell {
+  display: flex;
+  min-height: 100dvh;
+}
+.app-workspace {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.app-main {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+  padding: var(--page-pad) var(--page-pad) var(--space-8);
+}
+.scrim {
+  position: fixed;
+  z-index: var(--z-overlay);
+  inset: 0;
+  border: 0;
+  background: var(--scrim);
+  cursor: pointer;
+}
+
+/* ---- Templates (lib/shell.ts says which route uses which) ---- */
+.app-main[data-template='form'] {
+  max-width: var(--content-form);
+}
+.app-main[data-template='settings'] {
+  max-width: var(--content-settings);
+}
+
+/* ---- Page header: title and lead on the left, the page's controls on the right ---- */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+.page-head > :first-child {
+  min-width: 0;
+}
+.page-head h1 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-page-title);
+  line-height: var(--lh-tight);
+  overflow-wrap: anywhere;
+}
+.page-head .lead {
+  margin: var(--space-1) 0 0;
+  max-width: 720px;
+  color: var(--text-2);
+}
+
+/* ---- Grids ---- */
+/* A row of headline numbers: as many as fit. */
+.grid-kpi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--kpi-min), 100%), 1fr));
+  gap: var(--grid-gap);
+}
+/* Twelve columns for charts and panels: give each child a .col-N. One column on phones. */
+.grid-dash {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--grid-gap);
+}
+.grid-dash > * {
+  min-width: 0;
+}
+.col-3 { grid-column: span 3; }
+.col-4 { grid-column: span 4; }
+.col-6 { grid-column: span 6; }
+.col-8 { grid-column: span 8; }
+.col-12 { grid-column: 1 / -1; }
+
+/* Full-width holder for dense tables: the table scrolls sideways, never the page. */
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Tools that use the height left under the top bar: the consoles, and .fill-viewport. */
+.fill-viewport,
+.app-main .console:not(.standalone),
+.app-main .serial:not(.standalone) {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--topbar-h) - var(--space-6));
+  min-height: var(--fill-min);
+  scroll-margin-top: calc(var(--topbar-h) + var(--space-3));
+}
+
+@media (max-width: 900px) {
+  /* Page markup from before the grids: wide tables scroll inside themselves and toolbars wrap.
+     The `main` in the selector outranks the components' own scoped rules. */
+  /* The machine list is a grid table: it scrolls inside its own box, rows keeping their columns. */
+  main.app-main [role='table'] {
+    overflow-x: auto;
+  }
+  main.app-main [role='table'] > * {
+    min-width: 800px;
+  }
+  main.app-main table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  main.app-main .tools,
+  main.app-main .tabs,
+  main.app-main .cluster-tabs,
+  main.app-main .backup,
+  main.app-main .rec-row,
+  main.app-main .ui-panel.who {
+    flex-wrap: wrap;
+  }
+  /* Paths, keys and hashes have no spaces to break at. */
+  main.app-main .mono {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  main.app-main .h-grid > * {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .col-3,
+  .col-4 {
+    grid-column: span 6;
+  }
+  .col-6,
+  .col-8 {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .app-main {
+    padding: var(--space-4) var(--space-4) var(--space-7);
+  }
+  .col-3,
+  .col-4 {
+    grid-column: 1 / -1;
+  }
+}
