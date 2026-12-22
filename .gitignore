@@ -41,3 +41,8 @@ virtomird.exe
 
 # --- graphify: local code knowledge graph (rebuilt by 'graphify update .') ---
 graphify-out/
+
+# --- Local-only (fork working files, never published) ---
+.serena/
+design-inspirations/
+/Screenshot_2026-12-22_09-38-22.png
