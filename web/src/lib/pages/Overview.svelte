@@ -66,7 +66,7 @@
 
 <!-- Wide screens: host and history on the left, what moves (busy machines, changes, DRS) on the right. -->
 <div class="ov">
-<div class="ov-main">
+<div class="ov-main lift-cards">
 <HostChassisCard hostname={host?.hostname ?? ''} />
 
 <section class="stats grid-kpi">
@@ -224,20 +224,6 @@
     padding: var(--space-4);
     background: var(--surface-raised);
     box-shadow: var(--shadow);
-  }
-  /* The host cards and each history chart come forward under the pointer, then settle back. */
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .ov-main :global(.ui-panel:not(.history)) {
-      transition:
-        transform 240ms var(--ease-out),
-        box-shadow 240ms var(--ease-out);
-    }
-    .ov-main :global(.ui-panel:not(.history):hover) {
-      position: relative;
-      z-index: var(--z-base);
-      transform: translateY(-3px) scale(1.008);
-      box-shadow: var(--shadow-pop);
-    }
   }
   .fleet {
     display: flex;

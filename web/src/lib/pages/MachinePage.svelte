@@ -387,9 +387,12 @@
 
 </script>
 
-<a class="back" href={router.scoped('/machines')} onclick={router.link}><ArrowLeft size={15} /> {t('Machines')}</a>
+{#snippet back()}
+  <a class="back" href={router.scoped('/machines')} onclick={router.link}><ArrowLeft size={15} /> {t('Machines')}</a>
+{/snippet}
 
 {#if error && !detail}
+  {@render back()}
   <div class="state-msg">
     {#if error.status === 404}
       <SearchX size={30} strokeWidth={1.5} />
@@ -403,12 +406,16 @@
     {/if}
   </div>
 {:else if !dom || !detail}
+  {@render back()}
   <div class="skeleton">
     <span class="sk" style:width="220px" style:height="28px"></span>
     <span class="sk" style:width="340px"></span>
     <div class="sk-cards">{#each [0, 1, 2, 3] as i (i)}<span class="sk card"></span>{/each}</div>
   </div>
 {:else}
+  <!-- Name, actions and headline numbers stay in view; the console needs the whole height. -->
+  <div class="frozen lift-cards" class:pinned={tab !== 'console'}>
+  {@render back()}
   {#if gone}
     <div class="gone" role="status">
       <TriangleAlert size={16} />
@@ -504,6 +511,7 @@
             : t('Addresses appear while running')}
     />
   </section>
+  </div>
 
   <div class="tabs" role="tablist" aria-label={t('Machine sections')}>
     <button role="tab" aria-selected={tab === 'overview'} class:on={tab === 'overview'} onclick={() => setTab('overview')}>
@@ -534,6 +542,7 @@
   </div>
 
   {#if tab === 'overview'}
+    <div class="lift-cards">
     {#if liveDom}<PerformancePanel d={liveDom} devices={detail.devices} />{/if}
     <div class="grid" role="tabpanel">
       <Card title={t('System')}>
@@ -567,6 +576,7 @@
         <Card title={t('Memory')}><PropList props={memoryProps} /></Card>
         <Card title={t('Inside the machine')}><GuestPanel uuid={detail.uuid} running={active} /></Card>
       </div>
+    </div>
     </div>
   {:else if tab === 'hardware'}
     <div class="hw" role="tabpanel">
@@ -787,6 +797,19 @@
   }
   .stats {
     margin-bottom: var(--space-5);
+  }
+  /* Only where there is room left under it: a phone or a short window scrolls as a whole. */
+  @media (min-width: 901px) and (min-height: 760px) {
+    .frozen.pinned {
+      position: sticky;
+      /* Keeps the cards' bottom margin inside, so nothing shows through under them. */
+      display: flow-root;
+      z-index: var(--z-sticky);
+      top: var(--topbar-h);
+      margin-top: calc(-1 * var(--space-3));
+      padding-top: var(--space-3);
+      background: var(--bg);
+    }
   }
   .tabs {
     display: flex;
