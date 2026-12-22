@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '../i18n.svelte'
+  import { i18n, t } from '../i18n.svelte'
   // The machine VirtoMir runs on, as its firmware and sensors report it (DMI, hwmon). Only
   // what the host reports is shown: no sensors, no sensor rows.
   import Server from '@lucide/svelte/icons/server'
@@ -66,6 +66,7 @@
   let temps = $derived(by('temperature'))
   let fans = $derived(by('fan'))
   let power = $derived(by('power'))
+  let psys = $derived(power.length === 1 && power[0].chip === 'intel-rapl' && power[0].label === 'PSYS')
   let hottest = $derived(temps.reduce<Sensor | null>((a, s) => (!a || s.value > a.value ? s : a), null))
   const level = (s: Sensor) => (s.crit && s.value >= s.crit - 5 ? 'danger' : s.max && s.value >= s.max - 5 ? 'warn' : s.value >= 85 ? 'warn' : '')
   const uptime = (sec?: number) => {
@@ -99,7 +100,12 @@
         </span>
       {/if}
       {#if fans.length}<span class="r"><LoaderPinwheel size={16} class={fans.some((f) => f.value > 0) ? 'spinning' : ''} /> {fans.map((f) => f.value.toFixed(0)).join(' / ')} RPM</span>{/if}
-      {#if power.length}<span class="r"><Zap size={16} class="power-bolt" /> {power.reduce((n, p) => n + p.value, 0).toFixed(0)} W</span>{/if}
+      {#if power.length}
+        <span class="r" title={psys ? t('Average platform power (Intel RAPL PSYS). Wall power may differ.') : undefined}>
+          <Zap size={16} class="power-bolt" />
+          {psys ? power[0].value.toLocaleString(i18n.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : power.reduce((n, p) => n + p.value, 0).toFixed(0)} W
+        </span>
+      {/if}
       {#if c && !c.sensors.length}<span class="muted small">{t('No sensors reported (install lm-sensors drivers, or this is a VM)')}</span>{/if}
     </div>
     <div class="acts">

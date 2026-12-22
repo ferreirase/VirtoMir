@@ -584,6 +584,7 @@ export const dict: Record<string, string> = {
   "Autostart machine not running": "Máquina com início automático parada",
   "Autostart not changed": "Início automático não alterado",
   "available": "disponível",
+  "Average platform power (Intel RAPL PSYS). Wall power may differ.": "Potência média da plataforma (Intel RAPL PSYS). O consumo na tomada pode ser diferente.",
   "Average rate the adapter may use; 0 = no limit.": "Taxa média que o adaptador pode usar; 0 = sem limite.",
   "avg {avg} · max {max}": "méd {avg} · máx {max}",
   "Back": "Voltar",
