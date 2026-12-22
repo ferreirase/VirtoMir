@@ -164,17 +164,17 @@
     align-items: center;
     gap: 6px;
     font-weight: 600;
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .m-text {
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .check {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .ci {
     display: flex;
@@ -190,7 +190,7 @@
   .hint,
   .muted {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .warn {
     color: var(--warn);

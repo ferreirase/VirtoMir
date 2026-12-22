@@ -132,8 +132,8 @@
 
 <style>
   .form { display: flex; flex-direction: column; gap: 10px; }
-  .error { color: var(--danger); font-size: 12px; }
-  .hint { margin: 0; color: var(--text-3); font-size: 12px; }
+  .error { color: var(--danger); font-size: var(--fs-label); }
+  .hint { margin: 0; color: var(--text-3); font-size: var(--fs-label); }
   .seg {
     display: flex;
     gap: 2px;
@@ -152,7 +152,7 @@
     height: 30px;
     border-radius: var(--radius-sm);
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 500;
     cursor: pointer;
   }

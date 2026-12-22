@@ -150,7 +150,7 @@
     align-items: center;
     gap: 8px;
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   ul {
     list-style: none;
@@ -171,7 +171,7 @@
   }
   .kind {
     min-width: 44px;
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     font-weight: 600;
     color: var(--text-2);
   }
@@ -192,11 +192,11 @@
     gap: 6px;
     margin: 0;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .err {
     color: var(--danger);
-    font-size: 12px;
+    font-size: var(--fs-label);
     overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 3;
@@ -216,7 +216,7 @@
   .check {
     display: flex;
     gap: 8px;
-    font-size: 13px;
+    font-size: var(--fs-small);
     color: var(--text-2);
   }
 </style>

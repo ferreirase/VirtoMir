@@ -24,7 +24,7 @@
   }
   strong {
     color: var(--text);
-    font-size: 16px;
+    font-size: var(--fs-card-title);
     font-weight: 600;
   }
   a {

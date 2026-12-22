@@ -44,7 +44,7 @@
   .hint {
     margin: 0;
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .card {
     padding: 16px 18px;
@@ -61,7 +61,7 @@
   }
   .setup h2 {
     margin: 0 0 4px;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
     font-weight: 600;
   }
   .icon {

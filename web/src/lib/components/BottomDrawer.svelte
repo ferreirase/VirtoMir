@@ -180,8 +180,8 @@
     gap: 12px;
     padding: 6px 6px 0 10px;
     border-bottom: var(--frame) solid var(--ink);
-    background: #000;
-    color: #f4f1e8;
+    background: var(--term-bg);
+    color: var(--term-fg);
   }
   .tabs {
     display: flex;
@@ -190,12 +190,12 @@
   }
   .tabs button {
     padding: 4px 10px 5px;
-    border: var(--frame) solid #f4f1e8;
+    border: var(--frame) solid var(--term-fg);
     border-bottom: 0;
-    background: #000;
-    color: #f4f1e8;
+    background: var(--term-bg);
+    color: var(--term-fg);
     font-family: var(--font-display);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
     font-stretch: 80%;
     font-weight: 700;
     cursor: pointer;
@@ -207,7 +207,7 @@
   .hint {
     align-self: center;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     opacity: 0.7;
   }
   .close {
@@ -217,9 +217,9 @@
     width: 24px;
     height: 24px;
     margin-bottom: 4px;
-    border: var(--frame) solid #f4f1e8;
-    background: #000;
-    color: #f4f1e8;
+    border: var(--frame) solid var(--term-fg);
+    background: var(--term-bg);
+    color: var(--term-fg);
     cursor: pointer;
   }
   .close:hover {
@@ -232,7 +232,7 @@
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   th {
     padding: 4px 6px;
@@ -255,7 +255,7 @@
     border: 1px solid var(--ink);
     background: var(--bg-elev);
     font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
   }
   .st.succeeded {
     background: var(--ok);
@@ -263,11 +263,11 @@
   }
   .st.failed {
     background: var(--cadmium);
-    color: #fff;
+    color: var(--on-status);
   }
   .st.running {
     background: var(--ochre);
-    color: #000;
+    color: var(--term-bg);
   }
   .empty {
     margin: 12px 0;
@@ -276,7 +276,7 @@
   .more {
     display: inline-block;
     margin-top: 8px;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .alert {
     display: flex;
@@ -284,19 +284,19 @@
     gap: 12px;
     padding: 8px 0;
     border-bottom: 1px solid var(--border);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .sev {
     padding: 0 6px;
     border: 1px solid var(--ink);
     background: var(--ochre);
-    color: #000;
+    color: var(--term-bg);
     font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
   }
   .alert.crit .sev {
     background: var(--cadmium);
-    color: #fff;
+    color: var(--on-status);
   }
   .text {
     flex: 1;

@@ -470,7 +470,7 @@
     padding: 2px 8px;
     background: var(--surface);
     border: 1px solid var(--border);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     color: var(--text-2);
     border-radius: var(--radius-sm);
   }
@@ -500,7 +500,7 @@
     background: var(--surface);
     border: 1px solid var(--border);
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     font-weight: 500;
     border-radius: var(--radius-sm);
     cursor: pointer;
@@ -531,7 +531,7 @@
     width: 100%;
     padding-left: 32px;
     height: 34px;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
 
   /* Empty state */
@@ -547,13 +547,13 @@
   }
   .empty-deck h2 {
     margin: 0;
-    font-size: 18px;
+    font-size: var(--fs-card-title);
     color: var(--text);
   }
   .empty-deck p {
     margin: 0 0 8px;
     max-width: 440px;
-    font-size: 13.5px;
+    font-size: var(--fs-small);
     color: var(--text-3);
   }
 
@@ -595,9 +595,8 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     font-weight: 600;
-    text-transform: uppercase;
     letter-spacing: 0.03em;
     padding: 3px 8px;
     border-radius: var(--radius-xs);
@@ -614,13 +613,13 @@
     color: var(--warn);
   }
   .type-badge.image {
-    background: color-mix(in srgb, var(--blue, #3b82f6) 12%, var(--surface));
-    border-color: color-mix(in srgb, var(--blue, #3b82f6) 30%, transparent);
-    color: var(--blue, #3b82f6);
+    background: color-mix(in srgb, var(--info) 12%, var(--surface));
+    border-color: color-mix(in srgb, var(--info) 30%, transparent);
+    color: var(--info);
   }
 
   .version-tag {
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     padding: 2px 6px;
     background: var(--bg-elev);
     border: 1px solid var(--border);
@@ -633,7 +632,7 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     font-weight: 600;
     padding: 2px 7px;
     border-radius: var(--radius-xs);
@@ -673,20 +672,20 @@
     color: var(--text-3);
   }
   .sync-badge.error {
-    background: color-mix(in srgb, var(--danger, #ff4d4f) 12%, var(--surface));
-    border-color: color-mix(in srgb, var(--danger, #ff4d4f) 40%, transparent);
-    color: var(--danger, #ff4d4f);
+    background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+    border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+    color: var(--danger);
   }
 
   .item-name {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--fs-card-title);
     font-weight: 700;
     color: var(--text);
   }
   .item-desc {
     margin: 4px 0 0;
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     color: var(--text-2);
     line-height: 1.45;
   }
@@ -701,7 +700,7 @@
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-xs);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .meta-item {
     display: flex;
@@ -716,7 +715,7 @@
     font-weight: 500;
   }
   .sha-val {
-    font-size: 11px;
+    font-size: var(--fs-micro);
     color: var(--text-2);
   }
   .copy-btn {
@@ -760,7 +759,7 @@
     background: none;
     border: none;
     cursor: pointer;
-    font-size: 12px;
+    font-size: var(--fs-label);
     font-weight: 600;
     color: var(--text-2);
   }
@@ -783,12 +782,12 @@
   .history-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 11.5px;
+    font-size: var(--fs-label);
   }
   .history-table th {
     text-align: left;
     padding: 6px 8px;
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-weight: 600;
     color: var(--text-3);
     border-bottom: 1px solid var(--border);

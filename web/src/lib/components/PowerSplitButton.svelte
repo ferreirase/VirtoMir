@@ -303,7 +303,7 @@
   }
   .dropdown-header {
     padding: 6px 10px;
-    font-size: 10px;
+    font-size: var(--fs-micro);
     font-weight: 700;
     color: var(--text-3);
     border-bottom: 1px solid var(--border);
@@ -331,11 +331,11 @@
     gap: 2px;
   }
   .item-text strong {
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     font-weight: 700;
   }
   .item-text .sub {
-    font-size: 10px;
+    font-size: var(--fs-micro);
     color: var(--text-3);
   }
   .menu-divider {

@@ -130,7 +130,7 @@ EOF`
   }
   .title {
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 500;
   }
   .dot {
@@ -149,7 +149,7 @@ EOF`
     border-radius: 0;
     background: none;
     color: var(--text-2);
-    font-size: 12px;
+    font-size: var(--fs-label);
     cursor: pointer;
   }
   .formats button.active {
@@ -167,7 +167,7 @@ EOF`
   pre {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     line-height: 1.5;
     white-space: pre-wrap;
     user-select: text;
@@ -184,7 +184,7 @@ EOF`
     border-radius: var(--radius-sm);
     background: var(--surface);
     color: var(--text-2);
-    font-size: 12px;
+    font-size: var(--fs-label);
     cursor: pointer;
   }
   .copy-btn:hover {

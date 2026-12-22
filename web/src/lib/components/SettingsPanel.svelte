@@ -462,7 +462,7 @@
     background: color-mix(in srgb, var(--warn) 10%, var(--surface));
     border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
     color: var(--warn);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .note span,
   .warn-box span {
@@ -476,7 +476,7 @@
   }
   h2 {
     margin: 0;
-    font-size: 14.5px;
+    font-size: var(--fs-body);
     font-weight: 600;
   }
   .fold {
@@ -507,7 +507,7 @@
     display: flex;
     flex-direction: column;
     gap: 3px;
-    font-size: 12px;
+    font-size: var(--fs-label);
     color: var(--text-3);
   }
   .pin-tools {
@@ -576,11 +576,11 @@
     outline: 2px solid var(--accent);
   }
   .mode strong {
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .mode span {
     color: var(--text-3);
-    font-size: 11px;
+    font-size: var(--fs-micro);
   }
   .chips {
     display: flex;
@@ -594,7 +594,7 @@
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     cursor: pointer;
   }
   .chip-btn:hover {
@@ -619,7 +619,7 @@
     padding: 6px 8px;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .boot li.empty {
     color: var(--text-3);
@@ -632,7 +632,7 @@
     border-radius: var(--radius-sm);
     background: var(--accent-soft);
     color: var(--accent);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     font-weight: 700;
   }
   .bl {
@@ -652,7 +652,7 @@
   }
   .hint {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .muted {
     color: var(--text-3);
@@ -660,7 +660,7 @@
   .diff {
     padding: 0;
     overflow: hidden;
-    font-size: 12px;
+    font-size: var(--fs-label);
     line-height: 1.6;
   }
   .diff header {
@@ -668,7 +668,7 @@
     border-bottom: 1px solid var(--border);
     font-family: var(--font-sans);
     font-weight: 600;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .diff p {
     padding: 0 14px;
@@ -712,7 +712,7 @@
     flex: 1;
     min-width: 0;
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .status.bad {
     color: var(--danger);

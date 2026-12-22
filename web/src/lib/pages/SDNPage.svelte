@@ -762,24 +762,23 @@
     margin: 0;
   }
   .small {
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .tabs {
     display: flex;
     gap: 4px;
     margin-bottom: 16px;
     border-bottom: 1px solid var(--border);
-    overflow-x: auto;
+    overflow: auto hidden;
   }
   .tabs button {
     height: 38px;
     padding: 0 12px;
-    margin-bottom: -1px;
     border: 0;
     border-bottom: 2px solid transparent;
     background: none;
     color: var(--text-2);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
@@ -817,14 +816,15 @@
   }
   h3 {
     margin: 0 0 4px;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   .tag {
     display: inline-block;
     margin-left: 4px;
     padding: 1px 7px;
-    border: var(--frame) solid var(--ink);
-    font: 600 11px var(--font-mono);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    font: 600 var(--fs-micro) var(--font-mono);
     color: var(--text-2);
     vertical-align: middle;
   }
@@ -838,8 +838,9 @@
     display: inline-block;
     padding: 1px 8px;
     border: 1px solid var(--ok);
+    border-radius: var(--radius-pill);
     color: var(--ok);
-    font: 600 11px var(--font-mono);
+    font: 600 var(--fs-micro) var(--font-mono);
     margin-right: 4px;
   }
   .pill.drop {
@@ -849,7 +850,7 @@
   .t {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .t th {
     text-align: left;
@@ -875,7 +876,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .dot {
     width: 9px;
@@ -896,7 +897,7 @@
     grid-template-columns: max-content 1fr;
     gap: 6px 14px;
     margin: 8px 0 14px;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   dt {
     color: var(--text-2);
@@ -925,12 +926,12 @@
   }
   .hint {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
     margin: 0;
   }
   .problem {
     color: var(--danger);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     margin: 0;
   }
   @media (max-width: 720px) {

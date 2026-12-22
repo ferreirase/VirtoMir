@@ -156,7 +156,7 @@
   .lead {
     margin: 0;
     color: var(--text-3);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .cards {
     display: grid;
@@ -174,7 +174,7 @@
     align-items: center;
     gap: 8px;
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   .card h2 :global(svg) {
     color: var(--accent);
@@ -198,7 +198,7 @@
   .hint {
     margin: 0;
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .opt {
     color: var(--text-3);
@@ -206,7 +206,7 @@
   }
   textarea {
     resize: vertical;
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .bar {
     height: 6px;
@@ -230,7 +230,7 @@
     display: inline-flex;
     align-items: center;
     padding: 3px 8px;
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-family: var(--font-mono, monospace);
     font-weight: 600;
     border-radius: var(--radius-sm, 4px);

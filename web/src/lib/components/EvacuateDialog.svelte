@@ -194,7 +194,7 @@
 </Dialog>
 
 <style>
-  .t { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .t { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
   .t th { text-align: left; font: 500 12px var(--font-sans); color: var(--text-2); padding: 6px 8px; border-bottom: 1px solid var(--border); }
   .t td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
   .st { font: 500 12px var(--font-sans); }
@@ -203,5 +203,5 @@
   .st.moving { color: var(--warn); }
   .muted { color: var(--text-2); }
   .ceph { margin-top: 12px; }
-  .small { font-size: 11px; font-weight: 400; text-transform: none; }
+  .small { font-size: var(--fs-micro); font-weight: 400; text-transform: none; }
 </style>

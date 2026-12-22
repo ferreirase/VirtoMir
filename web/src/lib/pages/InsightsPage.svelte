@@ -142,13 +142,13 @@
 <style>
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
   .card { padding: 16px; }
-  .card h2 { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; font-size: 14.5px; }
+  .card h2 { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; font-size: var(--fs-body); }
   .card.urgent, tr.urgent td { border-color: var(--danger); }
-  .big { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
-  .muted { margin: 0; color: var(--text-3); font-size: 12.5px; }
+  .big { margin: 0 0 4px; font-size: var(--fs-card-title); font-weight: 600; }
+  .muted { margin: 0; color: var(--text-3); font-size: var(--fs-small); }
   .pad { padding: 14px 16px; }
-  .sub { font-size: 14px; margin: 22px 0 8px; }
-  .t { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .sub { font-size: var(--fs-body); margin: 22px 0 8px; }
+  .t { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
   .t th { text-align: left; font: 500 12px var(--font-sans); color: var(--text-2); padding: 8px 10px; border-bottom: 1px solid var(--border); }
   .t td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
   .why { color: var(--text-2); max-width: 46ch; }

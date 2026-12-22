@@ -145,12 +145,12 @@
   }
   .lead-warn {
     margin: 0 0 6px;
-    font-size: 14.5px;
+    font-size: var(--fs-body);
     color: var(--text);
   }
   .sub-warn {
     margin: 0;
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     color: var(--text-2);
     line-height: 1.5;
   }
@@ -164,7 +164,7 @@
   .uuid-bar {
     display: flex;
     gap: 8px;
-    font-size: 11px;
+    font-size: var(--fs-micro);
     padding: 6px 10px;
     background: var(--surface);
     border: 1px solid var(--border);
@@ -180,7 +180,7 @@
     padding: 12px;
     background: var(--surface);
     border: 1px solid var(--border);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .check-row {
     display: flex;
@@ -203,7 +203,7 @@
     gap: 6px;
   }
   .verify-label {
-    font-size: 12px;
+    font-size: var(--fs-label);
     color: var(--text-2);
   }
   .verify-input {
@@ -213,7 +213,7 @@
     background: var(--surface);
     border: 1px solid var(--border-strong);
     color: var(--text);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
     box-shadow: var(--bevel-in);
   }
   .verify-input:focus {
@@ -241,7 +241,7 @@
     height: 36px;
     padding: 0 16px;
     font-weight: 700;
-    font-size: 12px;
+    font-size: var(--fs-label);
     cursor: pointer;
   }
   .danger-confirm:disabled {

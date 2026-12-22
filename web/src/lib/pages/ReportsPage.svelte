@@ -200,21 +200,21 @@
   .fmt { min-width: 220px; }
   .kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
   .kind { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
-  .kind h2 { display: flex; gap: 8px; align-items: center; margin: 0; font-size: 15px; }
-  .kind p { margin: 0; color: var(--text-2); font-size: 13px; flex: 1; }
-  .sub { font-size: 14px; margin: 22px 0 8px; }
-  .t { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .kind h2 { display: flex; gap: 8px; align-items: center; margin: 0; font-size: var(--fs-card-title); }
+  .kind p { margin: 0; color: var(--text-2); font-size: var(--fs-small); flex: 1; }
+  .sub { font-size: var(--fs-body); margin: 22px 0 8px; }
+  .t { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
   .t th { text-align: left; font: 500 12px var(--font-sans); color: var(--text-2); padding: 8px 10px; border-bottom: 1px solid var(--border); }
   .t td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
   .summary { max-width: 420px; color: var(--text-2); }
   .acts { white-space: nowrap; display: flex; gap: 4px; }
   .pad { padding: 12px 14px; margin: 0; }
   .muted { color: var(--text-2); }
-  .small { font-size: 11px; }
+  .small { font-size: var(--fs-micro); }
   .bad { color: var(--danger); }
-  .chip { border: 1px solid currentColor; padding: 0 5px; font-size: 10px; }
+  .chip { border: 1px solid currentColor; padding: 0 5px; font-size: var(--fs-micro); }
   .form { display: flex; flex-direction: column; gap: 10px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .hint { color: var(--text-2); font-size: 12px; margin: 0; }
+  .hint { color: var(--text-2); font-size: var(--fs-label); margin: 0; }
   @media (max-width: 640px) { .two { grid-template-columns: 1fr; } }
 </style>

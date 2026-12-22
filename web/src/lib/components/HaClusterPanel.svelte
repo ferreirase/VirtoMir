@@ -339,17 +339,17 @@
   .banner.ok { border-left-color: var(--ok); }
   .banner.bad { border-left-color: var(--danger); background: var(--danger-soft); }
   .banner div { display: flex; flex-direction: column; gap: 2px; flex: 1; }
-  .banner span { color: var(--text-2); font-size: 13px; }
-  .sub { font-size: 14px; margin: 20px 0 8px; }
+  .banner span { color: var(--text-2); font-size: var(--fs-small); }
+  .sub { font-size: var(--fs-body); margin: 20px 0 8px; }
   .table-wrap { overflow-x: auto; padding: 0; }
-  .t { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .t { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
   .t th { text-align: left; font: 500 12px var(--font-sans); color: var(--text-2); padding: 8px 10px; border-bottom: 1px solid var(--border); }
   .t td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
   .dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--idle); }
   .dot.online { background: var(--ok); }
   .dot.suspect { background: var(--warn); }
   .dot.dead { background: var(--danger); }
-  .rec { font-size: 12px; margin-top: 4px; color: var(--warn); }
+  .rec { font-size: var(--fs-label); margin-top: 4px; color: var(--warn); }
   .rec.done { color: var(--ok); }
   .rec.failed, .rec.waiting-confirmation { color: var(--danger); font-weight: 600; }
   .agent { min-width: 240px; display: flex; flex-direction: column; gap: 4px; }
@@ -358,16 +358,16 @@
   .acts :global(.ui-btn) { margin: 0 4px 4px 0; }
   .settings { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-  .hint { color: var(--text-2); font-size: 12px; margin: 0; }
+  .hint { color: var(--text-2); font-size: var(--fs-label); margin: 0; }
   .hint.warn { color: var(--warn); }
-  .risk { margin: 0 0 8px; padding: 8px 12px; border: 2px solid var(--warn); font-size: 13px; }
+  .risk { margin: 0 0 8px; padding: 8px 12px; border: 2px solid var(--warn); font-size: var(--fs-small); }
   .actions { display: flex; gap: 8px; }
   .prio { font: 500 12px var(--font-sans); }
   .prio.critical { color: var(--danger); }
   .prio.high { color: var(--warn); }
-  .small { font-size: 11px; }
+  .small { font-size: var(--fs-micro); }
   .pad { padding: 14px; margin: 0; }
-  .log { max-height: 320px; overflow: auto; font-size: 12px; padding: 8px 12px; }
+  .log { max-height: 320px; overflow: auto; font-size: var(--fs-label); padding: 8px 12px; }
   .ev { display: flex; gap: 10px; padding: 3px 0; border-bottom: 1px dashed var(--border); }
   .ev .t { color: var(--text-2); white-space: nowrap; }
   .ev .who { font-weight: 600; }
@@ -375,6 +375,6 @@
   .ev.error { color: var(--danger); }
   .facts { margin: 0 0 12px; padding-left: 18px; }
   .bad { color: var(--danger); font-weight: 600; }
-  .chip { border: 1px solid currentColor; padding: 1px 6px; font-size: 10px; }
+  .chip { border: 1px solid currentColor; padding: 1px 6px; font-size: var(--fs-micro); }
   .muted { color: var(--text-2); }
 </style>

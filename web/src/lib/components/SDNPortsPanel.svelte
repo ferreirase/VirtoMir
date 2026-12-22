@@ -116,7 +116,7 @@
     margin-bottom: 18px;
   }
   h2 {
-    font-size: 14px;
+    font-size: var(--fs-body);
     margin: 0 0 8px;
     display: flex;
     gap: 8px;
@@ -124,12 +124,12 @@
   }
   .count {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .t {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: var(--fs-small);
     margin-bottom: 6px;
   }
   .t th {
@@ -144,14 +144,14 @@
     border-bottom: 1px solid var(--border);
   }
   .small {
-    font-size: 11.5px;
+    font-size: var(--fs-label);
   }
   .muted,
   .hint {
     color: var(--text-3);
   }
   .hint {
-    font-size: 12px;
+    font-size: var(--fs-label);
     margin: 0 0 8px;
   }
   .form {

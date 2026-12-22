@@ -579,12 +579,12 @@
   }
   .title-with-icon h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
     font-weight: 700;
   }
   .subtitle {
     margin: 2px 0 0;
-    font-size: 12px;
+    font-size: var(--fs-label);
     color: var(--text-3);
   }
   :global(.viol-icon) {
@@ -594,7 +594,7 @@
     padding: 1px 7px;
     background: var(--danger);
     color: var(--accent-contrast);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-weight: 800;
   }
   .empty-ok {
@@ -606,11 +606,11 @@
   }
   .empty-ok strong {
     color: var(--text);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .empty-ok p {
     margin: 2px 0 0;
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .empty-panel {
     padding: 24px 16px;
@@ -640,7 +640,7 @@
   }
   .sev-badge {
     padding: 2px 6px;
-    font-size: 10px;
+    font-size: var(--fs-micro);
     font-weight: 800;
     letter-spacing: 0.05em;
     background: color-mix(in srgb, var(--warn) 18%, transparent);
@@ -661,19 +661,19 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .host-pill,
   .vm-pill {
     padding: 1px 6px;
     background: var(--surface-2);
     border: 1px solid var(--border);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     color: var(--text-2);
   }
   .v-msg {
     margin: 4px 0 0;
-    font-size: 12px;
+    font-size: var(--fs-label);
     color: var(--text-2);
   }
   .rules-list {
@@ -708,7 +708,7 @@
   }
   .kind-tag {
     padding: 1px 6px;
-    font-size: 10.5px;
+    font-size: var(--fs-micro);
     font-weight: 700;
     background: var(--surface-2);
     border: 1px solid var(--border);
@@ -724,7 +724,7 @@
   }
   .strength-tag {
     padding: 1px 6px;
-    font-size: 10.5px;
+    font-size: var(--fs-micro);
     font-weight: 700;
   }
   .strength-tag.solid {
@@ -739,12 +739,12 @@
   .disabled-pill {
     padding: 1px 5px;
     background: var(--surface-2);
-    font-size: 10px;
+    font-size: var(--fs-micro);
     color: var(--text-3);
   }
   .rule-name {
     font-weight: 600;
-    font-size: 13.5px;
+    font-size: var(--fs-small);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -755,7 +755,7 @@
     display: flex;
     flex-direction: column;
     gap: 3px;
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .vms-line,
   .hosts-line {
@@ -766,7 +766,7 @@
   }
   .lbl {
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
   }
   .vals {
     color: var(--text);
@@ -777,7 +777,7 @@
     background: var(--danger-soft);
     color: var(--danger);
     border: 1px solid var(--danger);
-    font-size: 10.5px;
+    font-size: var(--fs-micro);
     font-weight: 700;
   }
   .rule-actions {
@@ -803,12 +803,12 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .pill {
     padding: 1px 6px;
     background: var(--surface-2);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     color: var(--text-2);
   }
   .labels-cloud {
@@ -825,7 +825,7 @@
     padding: 2px 6px;
     border: 1px solid var(--border);
     background: var(--surface-2);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
   }
   .label-chip .k {
     font-weight: 700;
@@ -840,7 +840,7 @@
     color: var(--text-3);
     cursor: pointer;
     padding: 0 2px;
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .del-lbl-btn:hover {
     color: var(--danger);
@@ -895,10 +895,10 @@
     gap: 2px;
   }
   .radio-body strong {
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .hint {
-    font-size: 11px;
+    font-size: var(--fs-micro);
     color: var(--text-3);
     line-height: 1.3;
   }
@@ -908,7 +908,7 @@
     align-items: center;
   }
   .selected-count {
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     color: var(--accent);
     font-weight: 600;
   }
@@ -934,7 +934,7 @@
     gap: 8px;
     padding: 6px 10px;
     border-bottom: 1px solid var(--border);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     cursor: pointer;
   }
   .check-item:last-child {
@@ -947,11 +947,11 @@
     font-weight: 600;
   }
   .item-host {
-    font-size: 11px;
+    font-size: var(--fs-micro);
     color: var(--text-3);
   }
   .item-sub {
-    font-size: 11px;
+    font-size: var(--fs-micro);
     color: var(--text-3);
     margin-left: auto;
   }
@@ -959,7 +959,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     cursor: pointer;
     margin-top: 6px;
   }
@@ -971,7 +971,7 @@
     color: var(--text-3);
   }
   .small {
-    font-size: 11px;
+    font-size: var(--fs-micro);
   }
   @media (max-width: 760px) {
     .rule-row {

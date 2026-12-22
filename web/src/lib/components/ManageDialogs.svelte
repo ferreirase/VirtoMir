@@ -809,11 +809,11 @@
     min-width: 0;
   }
   .hd-meta {
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     color: var(--text-3);
   }
   .hd-why {
-    font-size: 12px;
+    font-size: var(--fs-label);
     color: var(--warn);
   }
   .form {
@@ -829,7 +829,7 @@
   .text {
     margin: 0;
     color: var(--text-2);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .prep {
     display: grid;
@@ -838,7 +838,7 @@
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .prep-title {
     color: var(--text);
@@ -851,7 +851,7 @@
     margin: 0;
     padding-left: 18px;
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--fs-small);
     display: grid;
     gap: 6px;
   }
@@ -861,14 +861,14 @@
   .hint {
     margin: 0;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .hint a {
     color: var(--accent);
   }
   .error {
     color: var(--warn);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .seg {
     display: flex;
@@ -886,7 +886,7 @@
     height: 30px;
     border-radius: var(--radius-sm);
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 500;
     cursor: pointer;
   }

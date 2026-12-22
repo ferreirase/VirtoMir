@@ -129,7 +129,7 @@
     align-items: center;
     gap: 8px;
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   h2 :global(svg) {
     color: var(--accent);
@@ -137,7 +137,7 @@
   .hint {
     margin: 0;
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .rules {
     display: grid;
@@ -146,7 +146,7 @@
     align-items: center;
   }
   .th {
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-weight: 600;
     color: var(--text-3);
   }
@@ -163,7 +163,7 @@
     grid-template-columns: 80px 1fr 130px;
     gap: 10px;
     align-items: center;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .m-label {
     color: var(--text-3);

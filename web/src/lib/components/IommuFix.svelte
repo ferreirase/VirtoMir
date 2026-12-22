@@ -88,6 +88,6 @@
   .hint {
     display: block;
     color: var(--text-2);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
 </style>

@@ -157,19 +157,19 @@
     align-items: center;
     gap: 8px;
     font-weight: 600;
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .badge {
     padding: 1px 7px;
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--warn);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-weight: 600;
   }
   .summary {
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .chev {
     flex: none;
@@ -193,7 +193,7 @@
     background: var(--surface-2);
     border-left: 3px solid var(--warn);
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   textarea {
     resize: vertical;
@@ -201,17 +201,17 @@
     height: auto;
     padding-top: 8px;
     padding-bottom: 8px;
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .hint,
   .muted {
     margin: 0;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .error {
     color: var(--warn);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .actions {
     display: flex;

@@ -11,7 +11,7 @@
   import { formatBytes } from '../format'
   import { session } from '../session.svelte'
   import { toasts } from '../toast.svelte'
-  import ConfirmButton from './ConfirmButton.svelte'
+  import ConfirmDialog from '../ui/ConfirmDialog.svelte'
 
   let { open, onclose }: { open: boolean; onclose: () => void } = $props()
 
@@ -71,6 +71,7 @@
     isos = isos.filter((x) => x !== o)
   }
   let total = $derived(disks.reduce((n, o) => n + o.vol.allocationBytes, 0))
+  let doomed = $state<Orphan | null>(null)
 </script>
 
 <Dialog {open} title={t('Unused disk images')} subtitle={scanning ? 'Looking through every pool…' : t('{length} disks · {total} on disk', { length: disks.length, total: formatBytes(total) })} width={720} {onclose}>
@@ -89,7 +90,7 @@
               <td>{o.pool}{o.shared ? ' (shared)' : ''}</td>
               <td class="mono">{formatBytes(o.vol.capacityBytes)}</td>
               <td class="mono">{formatBytes(o.vol.allocationBytes)}</td>
-              <td>{#if o.vol.writing}<span class="muted small">{t('being written')}</span>{:else if session.can('admin')}<ConfirmButton label={t('Delete')} confirm={t('Delete for good?')} icon={Trash} run={() => remove(o)} />{/if}</td>
+              <td>{#if o.vol.writing}<span class="muted small">{t('being written')}</span>{:else if session.can('admin')}<button class="ui-btn sm danger-soft" onclick={() => (doomed = o)}><Trash size={14} /> {t('Delete')}</button>{/if}</td>
             </tr>
           {/each}
         </tbody>
@@ -103,11 +104,22 @@
   {/if}
 </Dialog>
 
+<ConfirmDialog
+  bind:open={() => doomed !== null, (o) => { if (!o) doomed = null }}
+  title={t('Delete this volume')}
+  confirm={t('Delete')}
+  danger
+  run={() => remove(doomed!)}
+>
+  <p><strong class="mono">{doomed?.vol.name}</strong></p>
+  <p>{t('Delete for good?')}</p>
+</ConfirmDialog>
+
 <style>
-  .t { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .t { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
   .t th { text-align: left; font: 500 12px var(--font-sans); color: var(--text-2); padding: 6px 8px; border-bottom: 1px solid var(--border); }
   .t td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  h3 { font-size: 13px; margin: 14px 0 4px; }
+  h3 { font-size: var(--fs-small); margin: 14px 0 4px; }
   .muted { color: var(--text-2); }
-  .small { font-size: 12px; }
+  .small { font-size: var(--fs-label); }
 </style>

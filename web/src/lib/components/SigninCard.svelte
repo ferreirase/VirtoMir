@@ -120,12 +120,12 @@
   }
   h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   .hint {
     margin: 0;
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .block {
     display: flex;
@@ -162,7 +162,7 @@
     background: none;
     color: var(--accent);
     cursor: pointer;
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .actions {
     display: flex;

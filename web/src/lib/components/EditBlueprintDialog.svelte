@@ -243,7 +243,7 @@
   legend {
     padding: 0;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   legend small {
@@ -287,14 +287,14 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .check input {
     accent-color: var(--accent);
   }
   .hint {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .hint.bad {
     color: var(--danger);

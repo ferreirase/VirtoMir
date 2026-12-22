@@ -629,7 +629,6 @@
     font-size: var(--fs-micro);
     font-weight: var(--fw-medium);
     letter-spacing: var(--ls-wide);
-    text-transform: uppercase;
   }
   .item {
     position: relative;
@@ -701,7 +700,6 @@
     font-weight: var(--fw-medium);
     letter-spacing: var(--ls-wide);
     text-align: left;
-    text-transform: uppercase;
     cursor: pointer;
   }
   .group:hover:not(:disabled) {

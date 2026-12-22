@@ -278,7 +278,7 @@
   .lead {
     margin: 0;
     color: var(--text-3);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .page-head {
     display: flex;
@@ -314,7 +314,7 @@
     padding: 8px 4px;
     border-bottom: 1px solid var(--border-strong);
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     font-weight: 600;
   }
   .row {
@@ -331,7 +331,7 @@
   .desc {
     display: block;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .member {
     display: inline-flex;
@@ -342,24 +342,24 @@
     border: 1px solid var(--border-strong);
     background: var(--surface-2);
     font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
   }
   .member small {
     color: var(--text-3);
-    font-size: 10px;
+    font-size: var(--fs-micro);
   }
   .member.group {
     color: var(--accent);
   }
   .none {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .use {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     color: var(--text-2);
   }
   .meter {
@@ -404,7 +404,7 @@
   legend {
     padding: 0;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   legend small {
@@ -434,7 +434,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .check input {
     accent-color: var(--accent);
@@ -445,7 +445,7 @@
   }
   .hint {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   @media (max-width: 900px) {
     .colhead,

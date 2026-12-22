@@ -402,7 +402,7 @@
     gap: 6px;
   }
   .label-head {
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 600;
     color: var(--text);
   }
@@ -421,7 +421,7 @@
     justify-content: center;
     gap: 8px;
     padding: 7px 12px;
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 500;
     color: var(--text-2);
     cursor: pointer;
@@ -450,15 +450,15 @@
   .opt {
     font-weight: normal;
     color: var(--text-3);
-    font-size: 11px;
+    font-size: var(--fs-micro);
   }
   .hint {
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     color: var(--text-3);
     margin-top: 2px;
   }
   .empty-hint {
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     padding: 10px 12px;
     background: var(--surface-2);
     border: 1px dashed var(--border);
@@ -484,7 +484,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     color: var(--text);
     cursor: pointer;
   }

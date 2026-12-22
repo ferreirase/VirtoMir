@@ -108,8 +108,8 @@
   .form { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
   .grow { flex: 1; min-width: 240px; }
   .bar { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
-  .status { color: var(--text-2); font-size: 13px; }
-  .out { height: 340px; overflow: auto; background: var(--bg-elev); border: 1px solid var(--border); padding: 8px; font-size: 11.5px; margin: 0; white-space: pre; }
-  .hint { color: var(--text-2); font-size: 12px; margin: 8px 0 0; }
+  .status { color: var(--text-2); font-size: var(--fs-small); }
+  .out { height: 340px; overflow: auto; background: var(--bg-elev); border: 1px solid var(--border); padding: 8px; font-size: var(--fs-label); margin: 0; white-space: pre; }
+  .hint { color: var(--text-2); font-size: var(--fs-label); margin: 8px 0 0; }
   .disabled { pointer-events: none; opacity: 0.5; }
 </style>

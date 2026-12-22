@@ -100,7 +100,7 @@
   }
   .body span {
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     overflow-wrap: anywhere;
   }
   .act {
@@ -112,7 +112,7 @@
     background: var(--metal);
     box-shadow: var(--bevel);
     font-family: var(--font-display);
-    font-size: 12px;
+    font-size: var(--fs-label);
     font-weight: 700;
     cursor: pointer;
   }

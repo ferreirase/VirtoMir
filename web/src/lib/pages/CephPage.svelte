@@ -18,6 +18,7 @@
   import { toasts } from '../toast.svelte'
   import ConfirmButton from '../components/ConfirmButton.svelte'
   import Dialog from '../components/Dialog.svelte'
+  import ConfirmDialog from '../ui/ConfirmDialog.svelte'
   import {
     cephOn, crushTree, efficiency, policies, protection,
     type CephHost, type CephStatus, type DiskInfo, type PoolSpec, type RBDPool, type StoragePolicy,
@@ -173,6 +174,8 @@
   }
   const poolOf = (name: string) => libvirtPools.find((p) => p.name === name)
   const rbdFor = (libvirtName: string) => rbdPools.find((p) => p.libvirtPool === libvirtName)
+
+  let doomed = $state<string | null>(null)
 </script>
 
 <svelte:head><title>{t('Ceph storage · VirtoMir')}</title></svelte:head>
@@ -375,7 +378,7 @@
               {#if p.compressedFromBytes > 0}<span class="muted small">{t('saves {v}', { v: formatBytes(p.compressedFromBytes - p.compressedBytes) })}</span>{/if}
             </td>
             <td>{#if p.libvirtPool}<span class="tag">{p.libvirtPool}</span>{:else}<span class="muted">—</span>{/if}</td>
-            <td class="right-cell">{#if admin && !p.libvirtPool}<ConfirmButton label={t('Delete')} icon={Trash} confirm={t('Delete {name} and all its images', { name: p.name })} run={() => act(() => c.deletePool(p.name), t('Pool deleted'))} />{/if}</td>
+            <td class="right-cell">{#if admin && !p.libvirtPool}<button class="ui-btn sm danger-soft" onclick={() => (doomed = p.name)}><Trash size={14} /> {t('Delete')}</button>{/if}</td>
           </tr>
         {:else}
           <tr><td colspan="7" class="muted">{t('No RBD pools yet.')}</td></tr>
@@ -384,6 +387,16 @@
     </table>
   {/if}
 </div>
+
+<ConfirmDialog
+  bind:open={() => doomed !== null, (o) => { if (!o) doomed = null }}
+  title={t('Delete')}
+  confirm={t('Delete')}
+  danger
+  run={() => act(() => c.deletePool(doomed!), t('Pool deleted'))}
+>
+  <p>{t('Delete {name} and all its images', { name: doomed ?? '' })}</p>
+</ConfirmDialog>
 
 <style>
   .comp {

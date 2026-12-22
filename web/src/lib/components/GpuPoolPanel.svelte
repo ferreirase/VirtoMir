@@ -70,16 +70,16 @@
 {/if}
 
 <style>
-  .sub { display: flex; gap: 8px; align-items: center; font-size: 15px; margin: 18px 0 8px; }
+  .sub { display: flex; gap: 8px; align-items: center; font-size: var(--fs-card-title); margin: 18px 0 8px; }
   .gpus { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
   .gpu { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
   header { display: flex; flex-direction: column; }
-  .m { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; font-size: 12px; }
+  .m { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; font-size: var(--fs-label); }
   .lbl { font: 500 12px var(--font-sans); color: var(--text-2); }
   .bar { height: 6px; background: var(--bg-elev); }
   .bar i { display: block; height: 100%; background: var(--accent); }
-  .used { color: var(--accent-2); margin: 0; font-size: 13px; }
+  .used { color: var(--accent-2); margin: 0; font-size: var(--fs-small); }
   .hot { color: var(--danger); }
-  .muted { color: var(--text-2); margin: 0; font-size: 12px; }
-  .small { font-size: 11px; }
+  .muted { color: var(--text-2); margin: 0; font-size: var(--fs-label); }
+  .small { font-size: var(--fs-micro); }
 </style>

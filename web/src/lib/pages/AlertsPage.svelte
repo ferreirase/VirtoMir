@@ -450,7 +450,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 13px;
+    font-size: var(--fs-small);
     color: var(--text-2);
   }
   .host-chip {
@@ -458,13 +458,13 @@
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--text-2);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-weight: 600;
   }
   .lead {
     margin: 0;
     color: var(--text-3);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .tabs {
     display: flex;
@@ -483,7 +483,7 @@
     border-bottom: 2px solid transparent;
     background: none;
     color: var(--text-2);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
     font-weight: 500;
     cursor: pointer;
   }
@@ -494,10 +494,10 @@
   .count {
     padding: 0 7px;
     border-radius: var(--radius-sm);
-    border: 1px solid #000;
+    border: var(--border-w) solid var(--border-strong);
     background: var(--hazard);
-    color: #000;
-    font-size: 11.5px;
+    color: var(--on-status);
+    font-size: var(--fs-label);
     font-weight: 700;
   }
   .ok {
@@ -511,7 +511,7 @@
   }
   .ok strong {
     color: var(--text);
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   .ok span {
     color: var(--text-3);
@@ -559,12 +559,12 @@
   }
   .since {
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .body p {
     margin: 4px 0 0;
     color: var(--text-2);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .acked-by {
     display: inline-flex;
@@ -572,17 +572,17 @@
     gap: 4px;
     margin-top: 6px;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .badge {
     padding: 1px 8px;
     border-radius: var(--radius-sm);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     font-weight: 600;
     letter-spacing: 0.03em;
   }
   .badge.small {
-    font-size: 10.5px;
+    font-size: var(--fs-micro);
   }
   .badge.warning {
     background: color-mix(in srgb, var(--warn) 18%, transparent);
@@ -595,7 +595,7 @@
   .sub {
     margin: 22px 0 8px;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
     font-weight: 600;
   }
   .history {
@@ -607,7 +607,7 @@
     gap: 10px;
     padding: 8px 16px;
     border-top: 1px solid var(--border);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .h-row:first-child {
     border-top: 0;
@@ -619,7 +619,7 @@
   }
   .h-meta {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
     white-space: nowrap;
   }
   .card {
@@ -628,7 +628,7 @@
   }
   .card h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
     font-weight: 600;
   }
   .rules {
@@ -641,7 +641,7 @@
     align-items: center;
     padding: 8px 0;
     border-top: 1px solid var(--border);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .rule:first-child {
     border-top: 0;
@@ -658,7 +658,7 @@
     align-items: center;
     gap: 6px;
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .num {
     width: 64px;
@@ -668,7 +668,7 @@
   .tgt,
   .sevsel {
     height: 32px;
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .sevsel.critical {
     color: var(--danger);
@@ -698,7 +698,7 @@
     border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     cursor: pointer;
   }
   .chip-btn:hover {
@@ -729,7 +729,7 @@
     flex-direction: column;
   }
   .ch-text span {
-    font-size: 12px;
+    font-size: var(--fs-label);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -742,7 +742,7 @@
   }
   .muted {
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .bar {
     position: sticky;
@@ -756,7 +756,7 @@
   .status {
     flex: 1;
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .form {
     display: flex;
@@ -764,7 +764,7 @@
     gap: 14px;
   }
   .hint {
-    font-size: 12px;
+    font-size: var(--fs-label);
     margin-top: 4px;
   }
   .two {

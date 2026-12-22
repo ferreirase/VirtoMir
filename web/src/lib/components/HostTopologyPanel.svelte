@@ -136,18 +136,18 @@
     align-items: center;
     gap: 8px;
     margin: 18px 0 10px;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   .warn {
     margin: 0 0 8px;
     padding: 8px 12px;
     border: 2px solid var(--warn);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .hint {
     margin: 0 0 8px;
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .legend {
     display: flex;
@@ -164,7 +164,7 @@
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     cursor: pointer;
   }
   .legend button.on {
@@ -178,7 +178,7 @@
   .legend .mono {
     color: inherit;
     opacity: 0.7;
-    font-size: 11px;
+    font-size: var(--fs-micro);
   }
   .nodes {
     display: grid;
@@ -192,7 +192,7 @@
     gap: 10px;
     padding: 9px 14px;
     border-bottom: 1px solid var(--border);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .node header .mono {
     color: var(--text-3);
@@ -256,7 +256,7 @@
   }
   .id {
     position: relative;
-    font-size: 10.5px;
+    font-size: var(--fs-micro);
     color: var(--text-2);
   }
   .vms {

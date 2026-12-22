@@ -78,7 +78,7 @@
   }
   span {
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     overflow-wrap: anywhere;
   }
   .spinner {

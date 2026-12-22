@@ -173,7 +173,7 @@
     border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
     text-align: left;
     white-space: nowrap;
     cursor: pointer;

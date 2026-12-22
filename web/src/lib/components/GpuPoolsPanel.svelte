@@ -224,12 +224,12 @@
     gap: 8px;
   }
   .big {
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 600;
   }
   h3 {
     margin: 0 0 4px;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   .sub {
     margin: 22px 0 10px;
@@ -259,7 +259,7 @@
     background: var(--info);
   }
   .small {
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .warn {
     color: var(--warn);
@@ -267,7 +267,7 @@
   }
   .hint {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .form {
     display: flex;
@@ -285,7 +285,7 @@
   .t {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .t th {
     text-align: left;

@@ -15,7 +15,7 @@
   import { ent, violationsByDomain, type PlacementViolation } from '../enterprise'
 
   // History of every host side by side (each host keeps its own, ADR-0013).
-  const COLORS = ['--accent', '--accent-2', '--info', '--warn', '--ok', '--danger']
+  const COLORS = ['--chart-2', '--chart-4', '--chart-3', '--chart-5', '--chart-6', '--chart-7']
   let histRange = $state<Range>('24h')
   let histLines = $derived((key: string) =>
     cluster.members
@@ -219,7 +219,7 @@
     grid-template-columns: 56px 1fr 40px;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .m-label {
     color: var(--text-3);
@@ -244,18 +244,18 @@
   }
   .h-err {
     color: var(--danger);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .muted {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .pill {
     padding: 1px 8px;
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--text-2);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-weight: 500;
     margin-left: 6px;
   }
@@ -282,7 +282,7 @@
   }
   .a-head h2 {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   .count {
     color: var(--text-3);
@@ -307,13 +307,13 @@
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   th {
     text-align: left;
     padding: 9px 16px;
     color: var(--text-3);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-weight: 600;
   }
   td {
@@ -340,9 +340,8 @@
     display: inline-flex;
     align-items: center;
     padding: 0 4px;
-    font-size: 10px;
+    font-size: var(--fs-micro);
     font-weight: 700;
-    text-transform: uppercase;
     letter-spacing: 0.04em;
     border-radius: var(--radius-sm);
     margin-left: 6px;

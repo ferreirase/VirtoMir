@@ -224,7 +224,7 @@
   }
   h3 {
     margin: 0 0 6px;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   .sub {
     margin: 8px 0;
@@ -281,11 +281,11 @@
     grid-template-columns: 76px 110px minmax(140px, auto) auto 1fr;
     gap: 10px;
     align-items: baseline;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .time {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .msg {
     color: var(--text-2);
@@ -293,7 +293,7 @@
   .t {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: var(--fs-small);
     margin-top: 10px;
   }
   .t th {

@@ -225,28 +225,28 @@
 
 <style>
   .head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 12px; }
-  .lead { margin: 0; color: var(--text-2); max-width: 760px; font-size: 13px; }
+  .lead { margin: 0; color: var(--text-2); max-width: 760px; font-size: var(--fs-small); }
   .empty { padding: 16px; }
   .pool { padding: 14px 16px; margin-bottom: 10px; }
   .pool header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
-  .pool h3 { margin: 0; font-size: 15px; }
-  .pool p { margin: 2px 0 0; font-size: 12px; }
+  .pool h3 { margin: 0; font-size: var(--fs-card-title); }
+  .pool p { margin: 2px 0 0; font-size: var(--fs-label); }
   .acts { display: flex; gap: 6px; flex-wrap: wrap; }
   .meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
   .meter { display: flex; flex-direction: column; gap: 3px; }
   .lbl { font: 500 12px var(--font-sans); color: var(--text-2); }
-  .val { font-size: 13px; }
+  .val { font-size: var(--fs-small); }
   .bar { height: 6px; background: var(--bg-elev); box-shadow: var(--bevel-in); }
   .bar i { display: block; height: 100%; background: var(--ok); }
   .bar i.hot { background: var(--danger); }
   .machines { display: flex; flex-wrap: wrap; gap: 6px; }
-  .vm { border: 1px solid var(--border); padding: 2px 8px; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; }
-  .x { background: none; border: 0; color: var(--text-2); cursor: pointer; font-size: 14px; padding: 0; }
+  .vm { border: 1px solid var(--border); padding: 2px 8px; font-size: var(--fs-label); display: inline-flex; gap: 6px; align-items: center; }
+  .x { background: none; border: 0; color: var(--text-2); cursor: pointer; font-size: var(--fs-body); padding: 0; }
   .x:hover { color: var(--danger); }
   .form { display: flex; flex-direction: column; gap: 10px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .hint { color: var(--text-2); font-size: 12px; }
-  .label { font-size: 12px; font-weight: 600; }
+  .hint { color: var(--text-2); font-size: var(--fs-label); }
+  .label { font-size: var(--fs-label); font-weight: 600; }
   .muted { color: var(--text-2); }
-  .small { font-size: 12px; }
+  .small { font-size: var(--fs-label); }
 </style>

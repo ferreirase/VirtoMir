@@ -234,7 +234,7 @@
   legend {
     padding: 0;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   .presets {
@@ -265,12 +265,12 @@
   .pnum {
     color: var(--text-2);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .pcost {
     margin-top: 4px;
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     color: var(--accent);
   }
   .two {
@@ -289,7 +289,7 @@
     border: var(--frame) solid var(--border-strong);
     border-radius: var(--radius-sm);
     background: var(--metal);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     cursor: pointer;
     color: var(--text);
   }
@@ -307,7 +307,7 @@
   }
   .hint {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .chip-row {
     display: flex;
@@ -320,7 +320,7 @@
     background: color-mix(in srgb, var(--ok) 14%, transparent);
     color: var(--text);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .btns {
     display: flex;

@@ -253,29 +253,23 @@
 <style>
   .cluster-tabs {
     display: flex;
-    gap: 3px;
-    margin-bottom: 0;
-    padding: 0 6px;
-    overflow-x: auto;
-    border-bottom: var(--frame) solid var(--ink);
+    gap: var(--space-1);
+    border-bottom: var(--border-w) solid var(--border);
+    overflow: auto hidden;
   }
   .c-tab {
     flex: none;
     display: flex;
     align-items: center;
-    gap: 7px;
-    height: 34px;
-    margin-bottom: -2px;
-    padding: 0 13px;
-    border: var(--frame) solid var(--ink);
-    border-bottom: 0;
-    background: var(--surface-2);
-    box-shadow: var(--bevel);
+    gap: var(--space-2);
+    height: 38px;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
     color: var(--text-2);
-    font-family: var(--font-display);
-    font-size: 15px;
-    font-stretch: 80%;
-    font-weight: 700;
+    font-size: var(--fs-small);
+    font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
   }
@@ -283,22 +277,8 @@
     color: var(--text);
   }
   .c-tab.active {
-    position: relative;
-    z-index: 1;
-    height: 38px;
-    margin-top: -4px;
-    background: var(--invert-bg);
-    box-shadow: none;
-    color: var(--invert-fg);
-  }
-  .c-tab.active::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
-    background: var(--invert-bg);
+    color: var(--text);
+    border-bottom-color: var(--accent);
   }
   .cluster-tabs {
     margin-bottom: 22px;
@@ -306,7 +286,7 @@
   .lead {
     margin: 0;
     color: var(--text-3);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .card {
     padding: 16px 18px;
@@ -319,7 +299,7 @@
     align-items: center;
     gap: 8px;
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   .card h2 :global(svg) {
     color: var(--accent);
@@ -350,7 +330,7 @@
   }
   .sub {
     margin: 22px 0 10px;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   .members {
     display: flex;
@@ -391,15 +371,15 @@
   }
   .m-sub {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .m-err {
     color: var(--danger);
-    font-size: 12px;
+    font-size: var(--fs-label);
     margin-top: 2px;
   }
   .m-ver {
-    font-size: 12px;
+    font-size: var(--fs-label);
     color: var(--text-3);
   }
   .m-ver.warn {
@@ -414,7 +394,7 @@
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--text-2);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-weight: 500;
   }
   .pill.accent {
@@ -423,7 +403,7 @@
   }
   .pill.mono {
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: var(--fs-micro);
     background: var(--surface-3);
     border: 1px solid var(--border);
   }
@@ -431,7 +411,7 @@
     margin: 0;
     padding-left: 20px;
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--fs-small);
     line-height: 1.6;
   }
   .code {
@@ -447,22 +427,22 @@
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   textarea {
     resize: vertical;
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .hint,
   .muted {
     margin: 0;
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .warn-text {
     margin: 0;
     color: var(--warn);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .empty {
     display: flex;

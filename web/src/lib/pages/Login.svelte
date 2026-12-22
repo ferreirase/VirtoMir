@@ -127,13 +127,13 @@
     position: absolute;
     left: 36px;
     top: 30px;
-    color: #f4f1e8;
+    color: var(--term-fg);
     font-family: var(--font-display);
     font-size: clamp(34px, 4.6vw, 64px);
     font-stretch: 62%;
     font-weight: 900;
     line-height: 0.88;
-    text-shadow: 4px 4px 0 #000;
+    text-shadow: 4px 4px 0 var(--term-bg);
   }
   .card {
     display: flex;
@@ -155,21 +155,21 @@
     margin: 0 -22px 6px;
     padding: 12px 22px;
     border-bottom: var(--frame) solid var(--ink);
-    background: #000;
-    color: #f4f1e8;
+    background: var(--term-bg);
+    color: var(--term-fg);
   }
   .brand img {
-    border: 2px solid #f4f1e8;
+    border: 2px solid var(--term-fg);
   }
   .wordmark {
     font-family: var(--font-display);
-    font-size: 30px;
+    font-size: var(--fs-page-title);
     font-stretch: 62%;
     font-weight: 900;
     line-height: 1;
   }
   .tagline {
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     opacity: 0.8;
   }
   @media (max-width: 820px) {
@@ -191,7 +191,7 @@
     align-items: center;
     gap: 10px;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .or::before,
   .or::after {
@@ -213,21 +213,21 @@
   }
   .code-step strong {
     color: var(--text);
-    font-size: 14px;
+    font-size: var(--fs-body);
   }
   .code-step p {
     margin: 2px 0 0;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .code {
-    font-size: 18px;
+    font-size: var(--fs-card-title);
     text-align: center;
   }
   .note {
     margin: 2px 0 0;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
     text-align: center;
   }
 </style>

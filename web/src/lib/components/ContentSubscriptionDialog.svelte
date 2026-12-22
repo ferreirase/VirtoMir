@@ -116,7 +116,7 @@
     border-radius: var(--radius-sm);
   }
   .hint {
-    font-size: 12px;
+    font-size: var(--fs-label);
     color: var(--text-3);
     margin: 0;
   }

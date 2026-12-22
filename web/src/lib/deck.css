@@ -7,24 +7,23 @@
   margin: 0;
 }
 .deck .small {
-  font-size: 12px;
+  font-size: var(--fs-label);
 }
 .deck .tabs {
   display: flex;
   gap: 4px;
   margin-bottom: 16px;
   border-bottom: 1px solid var(--border);
-  overflow-x: auto;
+  overflow: auto hidden;
 }
 .deck .tabs button {
   height: 38px;
   padding: 0 12px;
-  margin-bottom: -1px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
   color: var(--text-2);
-  font-size: 13.5px;
+  font-size: var(--fs-small);
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -62,14 +61,15 @@
 }
 .deck h3 {
   margin: 0 0 4px;
-  font-size: 15px;
+  font-size: var(--fs-card-title);
 }
 .deck .tag {
   display: inline-block;
   margin-left: 4px;
   padding: 1px 7px;
-  border: var(--frame) solid var(--ink);
-  font: 600 11px var(--font-mono);
+  border: var(--border-w) solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  font: 600 var(--fs-micro) var(--font-mono);
   color: var(--text-2);
   vertical-align: middle;
 }
@@ -83,8 +83,9 @@
   display: inline-block;
   padding: 1px 8px;
   border: 1px solid var(--ok);
+  border-radius: var(--radius-pill);
   color: var(--ok);
-  font: 600 11px var(--font-mono);
+  font: 600 var(--fs-micro) var(--font-mono);
   margin-right: 4px;
 }
 .deck .pill.warn {
@@ -102,11 +103,11 @@
 .deck .t {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--fs-small);
 }
 .deck .t th {
   text-align: left;
-  font: 500 12px var(--font-sans);
+  font: 500 var(--fs-label) var(--font-sans);
   color: var(--text-2);
   padding: 8px 10px;
   border-bottom: 1px solid var(--border);
@@ -130,7 +131,7 @@
   grid-template-columns: max-content 1fr;
   gap: 6px 14px;
   margin: 8px 0 14px;
-  font-size: 13px;
+  font-size: var(--fs-small);
 }
 .deck dt {
   color: var(--text-2);
@@ -139,8 +140,9 @@
   margin: 0;
 }
 .deck .meter {
-  height: 10px;
-  border: var(--frame) solid var(--ink);
+  height: 8px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
   background: var(--surface-2);
   margin: 6px 0 4px;
 }
@@ -156,7 +158,7 @@
   background: var(--danger);
 }
 .deck .big {
-  font: 600 22px var(--font-mono);
+  font: 600 var(--fs-section) var(--font-mono);
   margin: 2px 0;
 }
 .deck .dot {
@@ -164,7 +166,7 @@
   width: 9px;
   height: 9px;
   background: var(--danger);
-  border: 1px solid var(--ink);
+  border-radius: var(--radius-pill);
   margin-right: 6px;
 }
 .deck .dot.up {
@@ -177,7 +179,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  font-size: 13px;
+  font-size: var(--fs-small);
 }
 .deck .tree ul {
   list-style: none;
@@ -204,13 +206,13 @@
 .deck .hint,
 .deck-form .hint {
   color: var(--text-3);
-  font-size: 12px;
+  font-size: var(--fs-label);
   margin: 0;
 }
 .deck .problem,
 .deck-form .problem {
   color: var(--danger);
-  font-size: 12.5px;
+  font-size: var(--fs-small);
   margin: 0;
 }
 .deck-form {
@@ -219,9 +221,10 @@
   gap: 10px;
 }
 .deck pre.code {
-  font: 12px var(--font-mono);
+  font: var(--fs-label) var(--font-mono);
   padding: 10px 12px;
-  border: var(--frame) solid var(--ink);
+  border: var(--border-w) solid var(--border);
+  border-radius: var(--radius-sm);
   overflow-x: auto;
   white-space: pre;
   margin: 6px 0;

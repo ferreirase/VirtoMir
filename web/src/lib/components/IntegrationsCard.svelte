@@ -151,13 +151,13 @@ resource "virtomir_machine" "web" {
     align-items: center;
     gap: 8px;
     margin: 0 0 4px;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
     font-weight: 600;
   }
   .hint {
     margin: 0 0 10px;
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .tabs {
     display: flex;
@@ -172,7 +172,7 @@ resource "virtomir_machine" "web" {
     background: none;
     color: var(--text-2);
     font: inherit;
-    font-size: 13px;
+    font-size: var(--fs-small);
     cursor: pointer;
   }
   .tabs button.on {
@@ -197,7 +197,7 @@ resource "virtomir_machine" "web" {
     align-items: center;
     padding: 6px 10px;
     border-top: 1px solid var(--border);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .ep:first-child {
     border-top: 0;
@@ -206,7 +206,7 @@ resource "virtomir_machine" "web" {
     padding: 1px 6px;
     border-radius: var(--radius-sm);
     background: var(--surface-2);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-weight: 700;
     text-align: center;
   }
@@ -228,7 +228,7 @@ resource "virtomir_machine" "web" {
   }
   .role {
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
   }
   .snippet {
     position: relative;
@@ -238,7 +238,7 @@ resource "virtomir_machine" "web" {
     padding: 12px;
     border-radius: var(--radius-sm);
     background: var(--surface-2);
-    font-size: 12px;
+    font-size: var(--fs-label);
     overflow: auto;
   }
   .copy {
@@ -251,7 +251,7 @@ resource "virtomir_machine" "web" {
   }
   .small {
     margin: 8px 0 0;
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   @media (max-width: 760px) {
     .ep {

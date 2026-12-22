@@ -336,12 +336,12 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    font-size: 12px;
+    font-size: var(--fs-label);
     color: var(--text-3);
   }
   .kind-text b {
     color: var(--text);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .two {
     display: grid;
@@ -355,7 +355,7 @@
   .text {
     margin: 0;
     color: var(--text-2);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .text a {
     color: var(--accent);
@@ -363,11 +363,11 @@
   .hint {
     margin: 0;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .error {
     color: var(--warn);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .muted {
     color: var(--text-3);
@@ -380,7 +380,7 @@
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .prep-title {
     color: var(--text);
@@ -401,7 +401,7 @@
     padding: 8px 10px;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    font-size: 13px;
+    font-size: var(--fs-small);
     cursor: pointer;
   }
   .hd.off {
@@ -418,11 +418,11 @@
     min-width: 0;
   }
   .hd-meta {
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     color: var(--text-3);
   }
   .hd-why {
-    font-size: 12px;
+    font-size: var(--fs-label);
     color: var(--warn);
   }
   @media (max-width: 560px) {

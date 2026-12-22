@@ -135,7 +135,7 @@
     display: grid;
     gap: 8px;
     margin-top: 6px;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .bridge p {
     margin: 0;

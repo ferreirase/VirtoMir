@@ -336,15 +336,15 @@
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .v-meta {
     color: var(--text-2);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .v-sha {
     margin-left: auto;
-    font-size: 11px;
+    font-size: var(--fs-micro);
     color: var(--text-3);
   }
   .ci-accordion {
@@ -362,7 +362,7 @@
     background: none;
     border: none;
     cursor: pointer;
-    font-size: 13px;
+    font-size: var(--fs-small);
     color: var(--text);
   }
   .ci-toggle:hover {
@@ -383,19 +383,19 @@
   .text-area {
     resize: vertical;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .opt {
     font-weight: normal;
     color: var(--text-3);
-    font-size: 11px;
+    font-size: var(--fs-micro);
   }
   .hint {
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     color: var(--text-3);
     margin-top: 2px;
   }
   .hint.warn {
-    color: var(--danger, #ff4d4f);
+    color: var(--danger);
   }
 </style>

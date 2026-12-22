@@ -99,9 +99,9 @@
 
 <style>
   .card { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
-  h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
+  h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-card-title); }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-  .hint { color: var(--text-2); font-size: 12px; margin: 0; }
+  .hint { color: var(--text-2); font-size: var(--fs-label); margin: 0; }
   .muted { color: var(--text-2); }
   .pool { margin-top: 6px; max-width: 360px; }
 </style>

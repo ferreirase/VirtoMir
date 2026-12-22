@@ -208,18 +208,18 @@
   @keyframes lit { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 15%, transparent); } }
   @media (prefers-reduced-motion: reduce) { .lit { animation: none; } }
   .channel { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
-  .channel label { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); cursor: pointer; font-size: 12.5px; color: var(--text-2); }
+  .channel label { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); cursor: pointer; font-size: var(--fs-small); color: var(--text-2); }
   .channel label.on { border-color: var(--accent); background: var(--surface-2); }
   .channel input { position: absolute; opacity: 0; pointer-events: none; }
-  .channel strong { color: var(--text); font-size: 13px; }
-  h2 { margin: 0; font-size: 15px; }
+  .channel strong { color: var(--text); font-size: var(--fs-small); }
+  h2 { margin: 0; font-size: var(--fs-card-title); }
   .line { margin: 0; }
   .avail { border-left: 3px solid var(--accent); padding-left: 12px; display: flex; flex-direction: column; gap: 8px; }
-  .notes { white-space: pre-wrap; font-size: 12px; max-height: 220px; overflow: auto; background: var(--bg-elev); padding: 8px; margin: 0; }
+  .notes { white-space: pre-wrap; font-size: var(--fs-label); max-height: 220px; overflow: auto; background: var(--bg-elev); padding: 8px; margin: 0; }
   .acts { display: flex; gap: 8px; }
   .ok { color: var(--ok); margin: 0; }
   .muted { color: var(--text-2); margin: 0; }
-  .small { font-size: 12px; }
+  .small { font-size: var(--fs-label); }
 
   .auto-box {
     margin-top: 10px;
@@ -240,7 +240,7 @@
     gap: 8px;
   }
   .badge {
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-weight: 600;
     padding: 2px 7px;
     background: var(--bg-elev);
@@ -252,7 +252,7 @@
     border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent);
   }
   .auto-title {
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 600;
   }
   .auto-details {
@@ -265,7 +265,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
+    font-size: var(--fs-label);
     cursor: pointer;
   }
   .freq-row {

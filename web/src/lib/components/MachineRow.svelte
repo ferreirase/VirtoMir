@@ -182,7 +182,6 @@
     padding: 0 4px;
     font-size: var(--fs-micro);
     font-weight: 700;
-    text-transform: uppercase;
     letter-spacing: 0.04em;
     border-radius: var(--radius-sm);
     margin-left: 4px;

@@ -222,7 +222,7 @@
   .hint {
     margin: 0;
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .card {
     padding: 16px 18px;
@@ -233,7 +233,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     color: var(--text-2);
   }
   .who {
@@ -251,12 +251,12 @@
     color: var(--accent);
   }
   .name {
-    font-size: 16px;
+    font-size: var(--fs-card-title);
     font-weight: 600;
   }
   .role {
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .head {
     display: flex;
@@ -268,7 +268,7 @@
   }
   .head h2 {
     margin: 0 0 4px;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
     font-weight: 600;
   }
   .head-tools {
@@ -277,7 +277,7 @@
     gap: 12px;
   }
   .small {
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     color: var(--text-2);
   }
   .table {
@@ -290,7 +290,7 @@
     align-items: center;
     min-height: 46px;
     border-top: 1px solid var(--border);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .row.all,
   .head-row:has(+ .row.all) {
@@ -300,7 +300,7 @@
     min-height: 0;
     padding: 8px 0;
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     font-weight: 600;
   }
   .tname {
@@ -314,7 +314,7 @@
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--text-2);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
   }
   .badge.admin {
     background: var(--danger-soft);
@@ -380,7 +380,7 @@
   }
   .role-opt span {
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .secret {
     display: flex;
@@ -391,7 +391,7 @@
   .secret p {
     margin: 0;
     color: var(--warn);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .secret-box {
     width: 100%;
@@ -399,7 +399,7 @@
     border: 1px dashed var(--accent);
     border-radius: var(--radius-sm);
     background: var(--bg);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     overflow-wrap: anywhere;
     user-select: all;
   }
@@ -410,7 +410,7 @@
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--text-2);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }

@@ -344,7 +344,7 @@
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     border: 1px solid var(--border);
-    font-size: 13px;
+    font-size: var(--fs-small);
     color: var(--text-2);
     line-height: 1.4;
   }
@@ -369,7 +369,7 @@
   }
   .add-box h3 {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--fs-body);
     font-weight: 600;
   }
   .grid2 {
@@ -413,10 +413,10 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .rep-error {
-    font-size: 12px;
+    font-size: var(--fs-label);
     color: var(--danger);
     overflow-wrap: anywhere;
   }
@@ -425,14 +425,13 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .badge {
     padding: 2px 6px;
     border-radius: var(--radius-sm);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-weight: 600;
-    text-transform: uppercase;
     background: var(--surface-hover);
     color: var(--text-2);
   }

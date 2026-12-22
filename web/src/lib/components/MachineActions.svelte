@@ -47,7 +47,7 @@
     box-shadow: var(--bevel);
     color: var(--text);
     font-family: var(--font-display);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     font-weight: 700;
     white-space: nowrap;
     cursor: pointer;
@@ -56,7 +56,7 @@
   .lg .btn {
     height: 36px;
     padding: 0 16px;
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .btn:hover:not(:disabled) {
     background: var(--metal-hover);

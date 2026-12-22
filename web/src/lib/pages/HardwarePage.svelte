@@ -200,7 +200,7 @@
   .lead {
     margin: 0;
     color: var(--text-3);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .banner {
     display: flex;
@@ -224,7 +224,7 @@
     display: flex;
     flex-direction: column;
     gap: 3px;
-    font-size: 13px;
+    font-size: var(--fs-small);
     color: var(--text-2);
   }
   .banner strong {
@@ -235,7 +235,7 @@
     align-items: center;
     gap: 8px;
     margin: 18px 0 10px;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   .group {
     margin-bottom: 10px;
@@ -243,7 +243,7 @@
   .group header {
     padding: 9px 16px;
     border-bottom: 1px solid var(--border);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     font-weight: 600;
   }
   .dev {
@@ -274,18 +274,18 @@
     flex-direction: column;
     gap: 2px;
     min-width: 0;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .meta {
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     color: var(--text-3);
   }
   .why {
-    font-size: 12px;
+    font-size: var(--fs-label);
     color: var(--text-3);
   }
   .used-by {
-    font-size: 12px;
+    font-size: var(--fs-label);
     color: var(--accent);
   }
   .muted {

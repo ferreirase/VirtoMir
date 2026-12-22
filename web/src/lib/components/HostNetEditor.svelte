@@ -273,15 +273,15 @@
     background: color-mix(in srgb, var(--warn) 12%, var(--bg-elev));
   }
   .pending :global(svg) { color: var(--warn); flex: none; }
-  .txt { display: flex; flex-direction: column; gap: 2px; flex: 1; font-size: 13px; }
+  .txt { display: flex; flex-direction: column; gap: 2px; flex: 1; font-size: var(--fs-small); }
   .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 4px; }
-  .mine { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+  .mine { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-small); }
   .mine li { display: flex; gap: 8px; align-items: center; }
   .mine .muted { flex: 1; }
   .muted { color: var(--text-2); }
-  .small { font-size: 12px; }
+  .small { font-size: var(--fs-label); }
   .ports { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
-  .check { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: var(--fs-small); }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .form { display: flex; flex-direction: column; gap: 12px; }
   .opt { color: var(--text-2); font-weight: normal; }
@@ -291,7 +291,7 @@
     background: var(--surface-2);
     border-left: 3px solid var(--warn);
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   @media (max-width: 560px) {
     .pending { flex-wrap: wrap; }

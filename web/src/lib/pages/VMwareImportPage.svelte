@@ -1126,7 +1126,7 @@
     gap: 6px;
     margin-bottom: 8px;
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 600;
     text-decoration: none;
   }
@@ -1136,7 +1136,7 @@
   .lead {
     margin: 0;
     color: var(--text-3);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
 
   /* Stepper Nav */
@@ -1155,7 +1155,7 @@
     background: var(--surface);
     color: var(--text-3);
     font-family: var(--font-display);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
     font-weight: 700;
     cursor: pointer;
     box-shadow: var(--bevel);
@@ -1182,7 +1182,7 @@
     border-radius: 50%;
     background: var(--border);
     color: var(--text);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-weight: 800;
   }
   .step-pill.active .num {
@@ -1212,12 +1212,12 @@
     align-items: center;
     gap: 8px;
     margin: 0;
-    font-size: 18px;
+    font-size: var(--fs-card-title);
   }
   .hint {
     margin: 0 0 18px;
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-small);
     line-height: 1.45;
   }
 
@@ -1241,13 +1241,12 @@
   }
   .detail-row .label {
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     font-weight: 700;
-    text-transform: uppercase;
   }
   .detail-row .val {
     color: var(--text);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .saved-actions {
     display: flex;
@@ -1278,7 +1277,7 @@
     align-items: center;
     gap: 8px;
     color: var(--text);
-    font-size: 13px;
+    font-size: var(--fs-small);
     cursor: pointer;
   }
   .test-banner {
@@ -1287,7 +1286,7 @@
     gap: 8px;
     margin-top: 14px;
     padding: 10px 14px;
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 600;
   }
   .test-banner.ok {
@@ -1336,7 +1335,7 @@
     align-items: center;
     gap: 6px;
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--fs-small);
     cursor: pointer;
   }
   .count-pill {
@@ -1345,7 +1344,7 @@
     background: var(--surface);
     color: var(--text);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: var(--fs-label);
     font-weight: 700;
   }
 
@@ -1366,12 +1365,12 @@
     padding: 8px 12px;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   .dc-count {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
     font-weight: normal;
   }
   .tree-host {
@@ -1383,21 +1382,20 @@
     gap: 6px;
     margin-bottom: 8px;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     font-weight: 600;
   }
   .vm-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .vm-table th {
     padding: 6px 8px;
     border-bottom: 1px solid var(--border);
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     text-align: left;
-    text-transform: uppercase;
   }
   .vm-table td {
     padding: 8px;
@@ -1429,10 +1427,9 @@
     align-items: center;
     gap: 4px;
     padding: 2px 7px;
-    border-radius: 2px;
-    font-size: 11px;
+    border-radius: var(--radius-xs);
+    font-size: var(--fs-micro);
     font-weight: 700;
-    text-transform: uppercase;
   }
   .state-pill.off {
     background: var(--surface);
@@ -1459,7 +1456,7 @@
     display: block;
     margin-top: 2px;
     color: var(--danger);
-    font-size: 11px;
+    font-size: var(--fs-micro);
   }
 
   /* Step 3 Settings Grid */
@@ -1485,7 +1482,7 @@
     align-items: center;
     gap: 6px;
     margin: 0 0 4px;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   .mapping-table {
     width: 100%;
@@ -1494,7 +1491,7 @@
   }
   .mapping-table td, .mapping-table th {
     padding: 8px 10px;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .w-arrow {
     width: 40px;
@@ -1517,14 +1514,14 @@
   }
   .preflight-header h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   .preflight-box.loading {
     display: flex;
     align-items: center;
     gap: 10px;
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .status-banner {
     display: flex;
@@ -1532,7 +1529,7 @@
     gap: 8px;
     margin-bottom: 14px;
     padding: 10px 14px;
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 600;
   }
   .status-banner.ok {
@@ -1564,7 +1561,7 @@
   .issue-list {
     margin: 6px 0 0;
     padding-left: 18px;
-    font-size: 12px;
+    font-size: var(--fs-label);
     line-height: 1.4;
   }
   .issue-list.err {
@@ -1593,7 +1590,7 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 20px;
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .lead-text {
     font-weight: 700;
@@ -1601,7 +1598,7 @@
   }
   .job-status-msg {
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
 
   .wave-items-list {
@@ -1633,11 +1630,11 @@
   .item-name {
     font-weight: 700;
     color: var(--text);
-    font-size: 14px;
+    font-size: var(--fs-body);
   }
   .item-msg {
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .item-msg.is-err {
     color: var(--danger);

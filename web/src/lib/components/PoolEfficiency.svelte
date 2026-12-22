@@ -157,7 +157,7 @@
     align-items: center;
     gap: 6px 18px;
     padding: 8px 0 12px;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .tier {
     display: flex;
@@ -173,6 +173,6 @@
     color: var(--text-3);
   }
   .small {
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
 </style>

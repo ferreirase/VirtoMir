@@ -217,7 +217,7 @@
 {/if}
 
 <style>
-  .lead { margin: 0; color: var(--text-3); font-size: 13.5px; }
+  .lead { margin: 0; color: var(--text-3); font-size: var(--fs-small); }
   .muted { color: var(--text-3); }
   .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; max-width: 820px; }
   .step { display: flex; gap: 12px; padding: 14px 16px; border-left: 4px solid var(--border); }
@@ -227,7 +227,7 @@
   .ok .mark { color: var(--ok, var(--accent)); }
   .needed .mark { color: var(--danger, var(--warn)); }
   .body { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
-  .detail { color: var(--text-2); font-size: 13px; }
+  .detail { color: var(--text-2); font-size: var(--fs-small); }
   .fix { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
   .fix input { flex: 1; min-width: 200px; max-width: 420px; }
   .end { display: flex; gap: 10px; margin: 18px 0; }

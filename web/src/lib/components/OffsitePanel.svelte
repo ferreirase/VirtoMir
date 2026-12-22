@@ -232,22 +232,22 @@
 <style>
   .card { padding: 14px 16px; margin-bottom: 14px; }
   .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-  h2 { display: flex; gap: 8px; align-items: center; margin: 0; font-size: 15px; }
-  .muted { color: var(--text-3); font-size: 12.5px; }
-  .small { font-size: 12px; }
+  h2 { display: flex; gap: 8px; align-items: center; margin: 0; font-size: var(--fs-card-title); }
+  .muted { color: var(--text-3); font-size: var(--fs-small); }
+  .small { font-size: var(--fs-label); }
   .form { display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 8px 0; }
-  .ex { background: none; border: 0; padding: 0 8px 0 0; color: var(--accent); cursor: pointer; font: inherit; font-size: 12px; text-decoration: underline; }
+  .ex { background: none; border: 0; padding: 0 8px 0 0; color: var(--accent); cursor: pointer; font: inherit; font-size: var(--fs-label); text-decoration: underline; }
   .env { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .env-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
   .add { align-self: flex-start; }
-  .check { display: flex; gap: 8px; align-items: center; font-size: 13px; }
-  .keep { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: var(--fs-small); }
+  .keep { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: var(--fs-small); }
   .keep input { width: 64px; }
   .narrow { max-width: 220px; }
   .actions { display: flex; gap: 8px; margin: 8px 0; }
   .grp { margin-top: 10px; }
-  .g-head { font-size: 13px; margin-bottom: 4px; }
-  .snap { display: grid; grid-template-columns: 80px 1fr 1fr auto; gap: 10px; align-items: center; font-size: 12.5px; padding: 4px 0; border-top: 1px solid var(--border); }
+  .g-head { font-size: var(--fs-small); margin-bottom: 4px; }
+  .snap { display: grid; grid-template-columns: 80px 1fr 1fr auto; gap: 10px; align-items: center; font-size: var(--fs-small); padding: 4px 0; border-top: 1px solid var(--border); }
   @media (max-width: 560px) {
     .snap { grid-template-columns: 1fr auto; }
     .env-row { grid-template-columns: 1fr; }

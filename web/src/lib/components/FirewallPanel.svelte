@@ -150,11 +150,11 @@
 <style>
   .fw { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
   header { display: flex; justify-content: space-between; align-items: center; }
-  h2 { display: flex; gap: 8px; align-items: center; margin: 0; font-size: 15px; }
-  .muted { color: var(--text-2); font-size: 13px; margin: 0; }
-  .warn { color: var(--warn); font-size: 13px; margin: 0; }
+  h2 { display: flex; gap: 8px; align-items: center; margin: 0; font-size: var(--fs-card-title); }
+  .muted { color: var(--text-2); font-size: var(--fs-small); margin: 0; }
+  .warn { color: var(--warn); font-size: var(--fs-small); margin: 0; }
   .defaults { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; align-items: end; }
-  .t { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .t { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }
   .t th { text-align: left; font: 500 12px var(--font-sans); color: var(--text-2); padding: 6px; border-bottom: 1px solid var(--border); }
   .t td { padding: 4px 6px; border-bottom: 1px solid var(--border); }
   .t .ui-input { min-width: 70px; }

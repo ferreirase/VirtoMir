@@ -191,13 +191,13 @@
     align-items: center;
     gap: 8px;
     margin: 0 0 4px;
-    font-size: 15px;
+    font-size: var(--fs-card-title);
     font-weight: 600;
   }
   .hint {
     margin: 0;
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .users {
     display: grid;
@@ -208,7 +208,7 @@
   }
   .label {
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     font-weight: 600;
   }
   .user {
@@ -216,7 +216,7 @@
     align-items: center;
     justify-content: space-between;
     min-height: 34px;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .form {
     display: flex;
@@ -226,7 +226,7 @@
   .steps {
     margin: 0;
     padding-left: 18px;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .qr {
     align-self: center;
@@ -239,7 +239,7 @@
     user-select: all;
   }
   .code {
-    font-size: 18px;
+    font-size: var(--fs-card-title);
     text-align: center;
   }
   .rec {
@@ -251,7 +251,7 @@
   .warn {
     margin: 0;
     color: var(--warn);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .codes {
     display: grid;
@@ -261,6 +261,6 @@
     padding: 12px;
     border-radius: var(--radius-sm);
     background: var(--surface-2);
-    font-size: 14px;
+    font-size: var(--fs-body);
   }
 </style>

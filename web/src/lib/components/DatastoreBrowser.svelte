@@ -21,7 +21,7 @@
   import { track } from '../jobs'
   import { session } from '../session.svelte'
   import { toasts } from '../toast.svelte'
-  import ConfirmButton from './ConfirmButton.svelte'
+  import ConfirmDialog from '../ui/ConfirmDialog.svelte'
   import Dialog from './Dialog.svelte'
 
   let { pool, pools, onchange }: { pool: Pool; pools: Pool[]; onchange: () => void } = $props()
@@ -191,6 +191,8 @@
       toasts.push({ kind: 'error', title: move ? t('Not moved') : t('Not copied'), detail: errorText(err) })
     }
   }
+
+  let doomed = $state<NonNullable<typeof entries>[number] | null>(null)
 </script>
 
 <div class="bar">
@@ -280,18 +282,7 @@
             <button class="ui-btn sm ghost" disabled={used} title={used ? t('In use by a machine') : t('Copy or move')} onclick={() => openCopy(e)}><Copy size={14} /></button>
           {/if}
           <button class="ui-btn sm ghost" disabled={used} title={used ? t('In use by a machine') : t('Rename')} onclick={() => ((renaming = e), (newName = e.name))}><Pencil size={14} /></button>
-          <ConfirmButton
-            label=""
-            confirm={e.dir ? t('Delete the empty folder?') : t('Delete for good?')}
-            icon={Trash}
-            disabled={used}
-            title={used ? t('In use by a machine') : t('Delete')}
-            failure={t('Could not delete {name}', { name: e.name })}
-            run={async () => {
-              await api.deleteFile(pool.name, join(dir, e.name))
-              changed()
-            }}
-          />
+          <button class="ui-btn sm ghost" disabled={used} title={used ? t('In use by a machine') : t('Delete')} aria-label={t('Delete')} onclick={() => (doomed = e)}><Trash size={14} /></button>
         {/if}
       </span>
     </div>
@@ -302,6 +293,20 @@
     <p class="muted empty">{t('No file matches')}</p>
   {/if}
 </div>
+
+<ConfirmDialog
+  bind:open={() => doomed !== null, (o) => { if (!o) doomed = null }}
+  title={t('Delete')}
+  confirm={t('Delete')}
+  danger
+  run={async () => {
+    await api.deleteFile(pool.name, join(dir, doomed!.name))
+    changed()
+  }}
+>
+  <p><strong class="mono">{doomed?.name}</strong></p>
+  <p>{doomed?.dir ? t('Delete the empty folder?') : t('Delete for good?')}</p>
+</ConfirmDialog>
 
 <Dialog open={!!renaming} title={t('Rename')} subtitle={renaming?.name} onclose={() => (renaming = null)}>
   <form id="rename-form" onsubmit={rename}>
@@ -375,12 +380,12 @@
     flex-direction: column;
     gap: 4px;
     margin-bottom: 10px;
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     color: var(--text-2);
   }
   .pbar {
     height: 6px;
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
     background: var(--surface-2);
     overflow: hidden;
   }
@@ -400,7 +405,7 @@
     gap: 10px;
     padding: 6px 4px;
     border-bottom: 1px solid var(--border);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .sort {
     display: inline-flex;
@@ -422,7 +427,7 @@
     margin-bottom: 8px;
   }
   .when {
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .table.drop {
     outline: 2px dashed var(--accent);
@@ -430,7 +435,7 @@
     background: var(--accent-soft);
   }
   .row.head {
-    font-size: 12px;
+    font-size: var(--fs-label);
     font-weight: 600;
     color: var(--text-3);
   }
@@ -466,7 +471,7 @@
   .check {
     display: flex;
     gap: 8px;
-    font-size: 13px;
+    font-size: var(--fs-small);
     color: var(--text-2);
   }
   .form {
