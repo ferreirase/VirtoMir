@@ -58,6 +58,7 @@
   --grid-gap: var(--space-3);
   --control-h: 36px;
   --control-h-sm: 28px;
+  --control-h-lg: 44px;
   --row-h: 44px;
   --drawer-w: 280px;
   --kpi-min: 240px;

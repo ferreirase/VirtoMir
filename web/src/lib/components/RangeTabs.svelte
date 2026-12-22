@@ -5,6 +5,7 @@
 
 <script lang="ts">
   import { t } from '../i18n.svelte'
+  import Tabs from '../ui/Tabs.svelte'
   let { value = $bindable(), live = true }: { value: Range; live?: boolean } = $props()
   const OPTIONS: { key: Range; label: string; title: string }[] = [
     { key: 'live', label: t('Live'), title: t('Last minute, every second') },
@@ -16,42 +17,4 @@
   ]
 </script>
 
-<div class="tabs" role="radiogroup" aria-label={t('Time range')}>
-  {#each OPTIONS.filter((o) => live || o.key !== 'live') as o (o.key)}
-    <button role="radio" aria-checked={value === o.key} class:on={value === o.key} title={o.title} onclick={() => (value = o.key)}>
-      {o.label}
-    </button>
-  {/each}
-</div>
-
-<style>
-  .tabs {
-    display: inline-flex;
-    gap: 2px;
-    padding: 2px;
-    border: 1px solid var(--border-strong);
-    background: var(--bg-elev);
-    box-shadow: var(--bevel-in);
-  }
-  button {
-    height: 26px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-2);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  button:hover {
-    color: var(--text);
-  }
-  button.on {
-    background: var(--metal-accent);
-    color: var(--accent-contrast);
-    outline: 1px solid var(--border-strong);
-    box-shadow: var(--bevel);
-  }
-</style>
+<Tabs bind:value options={OPTIONS.filter((o) => live || o.key !== 'live')} label={t('Time range')} />

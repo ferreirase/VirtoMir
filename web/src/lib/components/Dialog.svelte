@@ -11,12 +11,15 @@
     subtitle?: string
     width?: number
     onclose?: () => void
+    /** Work in progress: Escape, the backdrop and the close button do nothing. */
+    locked?: boolean
     children: Snippet
     footer?: Snippet
   }
-  let { open = $bindable(false), title, subtitle, width = 480, onclose = () => (open = false), children, footer }: Props = $props()
+  let { open = $bindable(false), title, subtitle, width = 480, onclose = () => (open = false), locked = false, children, footer }: Props = $props()
 
   let el: HTMLDialogElement
+  const id = $props.id()
   $effect(() => {
     if (open && !el.open) el.showModal()
     else if (!open && el.open) el.close()
@@ -27,17 +30,18 @@
   bind:this={el}
   style:--w="{width}px"
   onclose={onclose}
-  onclick={(e) => e.target === el && onclose()}
-  aria-labelledby="dlg-title"
+  oncancel={(e) => locked && e.preventDefault()}
+  onclick={(e) => e.target === el && !locked && onclose()}
+  aria-labelledby={id}
 >
   {#if open}
     <div class="inner">
       <header>
         <div>
-          <h2 id="dlg-title">{title}</h2>
+          <h2 {id}>{title}</h2>
           {#if subtitle}<p>{subtitle}</p>{/if}
         </div>
-        <button class="x" aria-label={t('Close')} onclick={onclose}><X size={16} /></button>
+        <button class="x" aria-label={t('Close')} disabled={locked} onclick={onclose}><X size={16} /></button>
       </header>
       <div class="body">{@render children()}</div>
       {#if footer}<footer>{@render footer()}</footer>{/if}
@@ -47,87 +51,79 @@
 
 <style>
   dialog {
-    width: min(var(--w), calc(100vw - 32px));
-    max-height: calc(100vh - 48px);
+    width: min(var(--w), calc(100vw - var(--space-7)));
+    max-height: calc(100dvh - var(--space-8));
     padding: 0;
-    border: var(--frame) solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
     color: var(--text);
-    box-shadow:
-      var(--bevel),
-      8px 8px 0 var(--ink);
+    box-shadow: var(--shadow-pop);
     overflow: hidden;
   }
   dialog[open] {
     animation: pop var(--dur) var(--ease-out);
   }
   dialog::backdrop {
-    background: rgba(0, 0, 0, 0.6);
+    background: var(--scrim);
   }
   .inner {
     display: flex;
     flex-direction: column;
-    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - var(--space-8));
   }
   header {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 14px;
-    padding: 10px 10px 10px 18px;
-    border-bottom: var(--frame) solid var(--border-strong);
-    background: var(--brushed), var(--metal-head);
-    box-shadow: inset 0 3px 0 var(--accent);
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-4) var(--space-3) var(--card-pad);
   }
   h2 {
-    margin: 3px 0 0;
-    font-size: 17px;
-    font-weight: 700;
+    margin: 0;
+    font-size: var(--fs-card-title);
     overflow-wrap: anywhere;
   }
   header p {
-    margin: 2px 0 0;
+    margin: var(--space-1) 0 0;
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .x {
     display: grid;
     place-items: center;
-    width: 28px;
     flex: none;
-    height: 28px;
-    border: var(--frame) solid var(--border-strong);
+    width: var(--control-h-sm);
+    height: var(--control-h-sm);
+    border: 0;
     border-radius: var(--radius-sm);
-    background: var(--metal);
-    box-shadow: var(--bevel);
-    color: var(--text);
+    background: none;
+    color: var(--text-3);
     cursor: pointer;
   }
-  .x:hover {
-    background: var(--danger);
-    color: var(--on-status);
+  .x:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--text);
   }
   .body {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    padding: 4px 18px 18px;
+    gap: var(--space-4);
+    padding: var(--space-1) var(--card-pad) var(--card-pad);
     overflow-y: auto;
   }
   footer {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 8px;
-    padding: 12px 18px;
-    border-top: var(--frame) solid var(--border-strong);
-    background: var(--metal-head);
+    gap: var(--space-2);
+    padding: var(--space-3) var(--card-pad);
+    border-top: var(--border-w) solid var(--border);
   }
   @keyframes pop {
     from {
       opacity: 0;
-      transform: translate(-6px, -6px);
+      transform: translateY(var(--space-2)) scale(0.98);
     }
   }
 </style>

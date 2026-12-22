@@ -45,8 +45,8 @@
 
 <button
   class="ui-btn {size === 'sm' ? 'sm' : ''} {armed ? 'danger' : 'ghost'}"
-  class:busy
   disabled={disabled || busy}
+  aria-busy={busy || undefined}
   {title}
   onclick={click}
   onblur={() => (armed = false)}

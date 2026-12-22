@@ -670,6 +670,7 @@ export const tr: Record<string, string> = {
   "CIS/STIG hardening score, failed checks and FIPS mode for every host.": "Her host için CIS/STIG sertleştirme puanı, başarısız denetimler ve FIPS modu.",
   "Clean ACPI shutdown of {name}": "{name} için temiz ACPI kapanması",
   "Clear": "Temizle",
+  "Clear search": "Aramayı temizle",
   "Clear the screen": "Ekranı temizle",
   "Click again to force off {name}": "{name} makinesini zorla kapatmak için tekrar tıklayın",
   "Click again to reset {name}": "{name} makinesini resetlemek için tekrar tıklayın",

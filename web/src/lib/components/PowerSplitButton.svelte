@@ -224,28 +224,26 @@
   }
   .button-group {
     display: inline-flex;
-    border: 1px solid var(--border-strong);
-    box-shadow: 2px 2px 0 var(--ink);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
   }
   .main-act-btn {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    height: 34px;
-    padding: 0 14px;
+    height: var(--control-h);
+    padding: 0 var(--space-4);
     border: none;
     border-right: 1px solid var(--border-strong);
     background: var(--metal);
     color: var(--text);
-    font-family: var(--font-display);
-    font-size: 12.5px;
-    font-weight: 700;
+    font-size: var(--fs-small);
+    font-weight: var(--fw-medium);
     cursor: pointer;
   }
   .lg .main-act-btn {
-    height: 38px;
-    padding: 0 16px;
-    font-size: 13px;
+    height: var(--control-h-lg);
   }
   .main-act-btn.accent {
     background: var(--metal-accent);
@@ -259,16 +257,15 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 34px;
+    width: var(--control-h);
+    height: var(--control-h);
     border: none;
     background: var(--metal);
     color: var(--text);
     cursor: pointer;
   }
   .lg .split-chev-btn {
-    width: 32px;
-    height: 38px;
+    height: var(--control-h-lg);
   }
   .split-chev-btn.accent {
     background: var(--metal-accent);
@@ -294,9 +291,10 @@
   .power-dropdown {
     position: fixed;
     min-width: 280px;
-    background: var(--bg);
-    border: 1px solid var(--border-strong);
-    box-shadow: 3px 3px 0 var(--ink);
+    background: var(--surface-raised);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-pop);
     z-index: 1000;
     padding: 4px;
     display: flex;
@@ -316,14 +314,15 @@
     gap: 10px;
     padding: 8px 10px;
     background: transparent;
-    border: 1px solid transparent;
+    border: var(--border-w) solid transparent;
+    border-radius: var(--radius-sm);
     color: var(--text);
     text-align: left;
     cursor: pointer;
     font-family: inherit;
   }
   .menu-item:hover {
-    background: var(--surface);
+    background: var(--surface-hover);
     border-color: var(--border);
   }
   .item-text {
@@ -364,6 +363,6 @@
     color: var(--on-status);
   }
   .menu-item.armed .sub {
-    color: #fff;
+    color: var(--on-status);
   }
 </style>
