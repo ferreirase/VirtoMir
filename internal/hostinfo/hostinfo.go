@@ -27,6 +27,7 @@ type Reader struct {
 	mu         sync.Mutex
 	prevStat   map[int]cpuTimes // the last /proc/stat sample, for CPU load between looks
 	prevStatAt time.Time
+	psys       platformPower
 }
 
 // New reads the real host.
@@ -91,7 +92,7 @@ type Chassis struct {
 	Sensors []Sensor `json:"sensors"`
 }
 
-// Sensor is one hwmon or thermal-zone reading.
+// Sensor is one hwmon, thermal-zone or platform power reading.
 type Sensor struct {
 	Chip  string  `json:"chip"`  // driver name: coretemp, k10temp, nct6775, nvme, …
 	Label string  `json:"label"` // "Package id 0", "fan1", …
@@ -222,9 +223,15 @@ func (r *Reader) Sensors() []Sensor {
 			}
 		}
 	}
-	hasTemp := false
+	hasTemp, hasPower := false, false
 	for _, s := range out {
 		hasTemp = hasTemp || s.Kind == "temperature"
+		hasPower = hasPower || s.Kind == "power"
+	}
+	if !hasPower {
+		if watts, ok := r.platformWatts(); ok {
+			out = append(out, Sensor{Chip: "intel-rapl", Label: "PSYS", Kind: "power", Unit: "W", Value: watts})
+		}
 	}
 	if !hasTemp {
 		zones, _ := filepath.Glob(r.path("sys/class/thermal/thermal_zone*"))
