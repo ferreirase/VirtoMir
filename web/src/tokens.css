@@ -238,31 +238,13 @@
 :root,
 :root[data-theme='dark'],
 :root[data-theme='light'] {
-  --frame: var(--border-w);
-  --ink: var(--border-strong);
   --border-active: var(--text);
-  --accent-2: var(--chart-4); /* second chart series */
   --surface-3: var(--surface-selected);
   --text-1: var(--text);
   --blue: var(--info);
-  --invert-bg: var(--primary);
-  --invert-fg: var(--primary-text);
   --hi: transparent;
   --lo: transparent;
-  --metal: var(--surface-2);
-  --metal-hover: var(--surface-hover);
-  --metal-pressed: var(--surface-selected);
-  --metal-head: var(--surface-2);
-  --metal-accent: var(--primary);
   /* A real (invisible) shadow, not `none`: these sit inside comma-separated box-shadow lists. */
-  --bevel: 0 0 0 0 transparent;
-  --bevel-in: 0 0 0 0 transparent;
-  --shadow-hard: var(--shadow-sm);
   --brushed: none;
   /* Solid fills that carry their own black or white text. */
-  --cobalt: #2563eb;
-  --cadmium: #dc2626;
-  --ochre: #f59e0b;
-  --viridian: #15803d;
-  --hazard: #f59e0b;
 }

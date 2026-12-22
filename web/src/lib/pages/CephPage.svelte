@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadError from '../ui/LoadError.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import InstallFeature from '../components/InstallFeature.svelte'
   import { t } from '../i18n.svelte'
   // Hyper-converged Ceph (ADR-0073): bootstrap a cluster on the VirtoMir hosts, add hosts and
@@ -196,9 +198,9 @@
   </div>
 
   {#if error}
-    <div class="ui-error-box">{error}</div>
+    <LoadError error={error} retry={load} />
   {:else if !status}
-    <p class="muted">{t('Loading…')}</p>
+    <Skeleton />
   {:else if view === 'policies'}
     <div class="bar">
       <p class="muted">{t('A storage policy names the pool new disks of that kind go to, so people choose "fast" or "cold" instead of a pool. The default policy is used when a new machine names neither.')}</p>

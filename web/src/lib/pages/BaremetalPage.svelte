@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Skeleton from '../ui/Skeleton.svelte'
   import InstallFeature from '../components/InstallFeature.svelte'
   import { t } from '../i18n.svelte'
   // Bare-metal onboarding (ADR-0077): register a machine by the MAC it boots from, then
@@ -141,7 +142,7 @@
   {#if error}<div class="ui-error-box">{error}</div>{/if}
 
   {#if data === null}
-    <p class="muted">{t('Loading…')}</p>
+    <Skeleton />
   {:else if !data.enabled}
     <section class="ui-panel card"><p class="muted">{t('Bare-metal onboarding is not available on this host.')}</p></section>
   {:else}

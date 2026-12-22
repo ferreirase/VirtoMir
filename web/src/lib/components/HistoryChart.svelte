@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Skeleton from '../ui/Skeleton.svelte'
+  import LoadError from '../ui/LoadError.svelte'
   import { t } from '../i18n.svelte'
   // Metric history from virtomird (GET /api/v1/history) with a time axis and a hover readout.
   // Refreshes once per step so the newest bucket keeps filling in.
@@ -171,7 +173,7 @@
     </span>
   </header>
   {#if error}
-    <div class="msg err" style:height="{height}px">{error}</div>
+    <div class="msg err" style:height="{height}px"><LoadError {error} retry={load} /></div>
   {:else}
     <div class="wrap">
       <div class="plot" bind:this={el} style:height="{height}px"></div>
@@ -183,7 +185,7 @@
           {/each}
         </div>
       {/if}
-      {#if !data}<div class="msg">{t('Loading…')}</div>{:else if empty}<div class="msg">{t('No data for this period yet — history starts when VirtoMir sees the machine running.')}</div>{/if}
+      {#if !data}<div class="msg"><Skeleton shape="chart" /></div>{:else if empty}<div class="msg">{t('No data for this period yet — history starts when VirtoMir sees the machine running.')}</div>{/if}
     </div>
   {/if}
 </div>
@@ -239,9 +241,5 @@
     color: var(--text-3);
     font-size: var(--fs-label);
     text-align: center;
-  }
-  .msg.err {
-    position: static;
-    color: var(--danger);
   }
 </style>

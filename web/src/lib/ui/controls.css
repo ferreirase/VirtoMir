@@ -257,8 +257,7 @@ input[type='radio'] {
 }
 
 /* ---- Surfaces ---- */
-.ui-panel,
-.metal-panel {
+.ui-panel {
   background: var(--surface);
   border: var(--border-w) solid var(--border);
   border-radius: var(--radius);

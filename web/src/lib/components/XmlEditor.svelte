@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { ask } from '../ui/ask.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // Edits the persistent (next-boot) definition. The browser checks that the XML is
   // well-formed while typing; libvirt validates it against its schema on save.
@@ -106,8 +108,8 @@
     }
   }
 
-  function cancel() {
-    if (dirty && !confirm( t('Discard your changes to the XML?'))) return
+  async function cancel() {
+    if (dirty && !(await ask(t('Discard your changes to the XML?'), t('Discard')))) return
     onclose(false)
   }
 
@@ -141,7 +143,7 @@
   {#if loadErr}
     <div class="err">{loadErr}</div>
   {:else if original === null}
-    <p class="muted">{t('Loading…')}</p>
+    <Skeleton />
   {:else if showDiff}
     <div class="diff-area mono">
       {#each diffLines as dl}
@@ -184,7 +186,7 @@
     </button>
   </footer>
   {#if saveErr && stale}
-    <div class="err" role="alert">{saveErr} <button class="ui-btn sm" onclick={() => (confirm(t('Load the current XML? Your edits are lost; copy them first if you need them.')) ? loadXML() : null)}>{t('Reload')}</button></div>
+    <div class="err" role="alert">{saveErr} <button class="ui-btn sm" onclick={async () => (await ask(t('Reload'), t('Reload'), t('Load the current XML? Your edits are lost; copy them first if you need them.'))) && loadXML()}>{t('Reload')}</button></div>
   {:else if saveErr}<div class="err" role="alert"><b>{t('libvirt refused the change:')}</b> {saveErr}</div>{/if}
 </div>
 

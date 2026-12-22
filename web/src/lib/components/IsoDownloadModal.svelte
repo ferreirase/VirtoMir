@@ -141,7 +141,7 @@
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     border: 1px solid var(--border-strong);
-    box-shadow: var(--bevel-in);
+    box-shadow: none;
   }
   .seg label {
     flex: 1;
@@ -162,10 +162,10 @@
     pointer-events: none;
   }
   .seg label.on {
-    background: var(--metal);
+    background: var(--surface-2);
     outline: 1px solid var(--border-strong);
     color: var(--text);
-    box-shadow: var(--bevel);
+    box-shadow: none;
   }
   .seg label:focus-within {
     outline: 2px solid var(--accent);

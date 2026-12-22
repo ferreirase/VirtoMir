@@ -156,7 +156,6 @@
 <header class="page-head">
   <div>
     <div class="title-row">
-      <BookOpen size={22} />
       <h1>{t('Content Library')}</h1>
       <span class="count-badge num">
         {filtered.length} {filtered.length === 1 ? t('item') : t('items')}
@@ -511,9 +510,9 @@
     color: var(--text);
   }
   .pill.active {
-    background: var(--invert-bg);
-    border-color: var(--invert-bg);
-    color: var(--invert-fg);
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-text);
   }
   .search-wrap {
     position: relative;
@@ -567,7 +566,7 @@
     display: flex;
     flex-direction: column;
     background: var(--surface);
-    border: var(--frame) solid var(--border);
+    border: var(--border-w) solid var(--border);
     border-radius: var(--radius-sm);
     overflow: hidden;
     box-shadow: var(--shadow-sm);
@@ -608,8 +607,8 @@
     color: var(--accent);
   }
   .type-badge.iso {
-    background: color-mix(in srgb, var(--ochre) 14%, var(--surface));
-    border-color: color-mix(in srgb, var(--ochre) 35%, transparent);
+    background: color-mix(in srgb, var(--warn) 14%, var(--surface));
+    border-color: color-mix(in srgb, var(--warn) 35%, transparent);
     color: var(--warn);
   }
   .type-badge.image {

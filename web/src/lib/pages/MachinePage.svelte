@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ask } from '../ui/ask.svelte'
   import { t } from '../i18n.svelte'
   import { session } from '../session.svelte'
   import ArrowLeft from '@lucide/svelte/icons/arrow-left'
@@ -249,8 +250,8 @@
   }
   // Unsaved settings: ask before leaving the tab (the panel also guards reloads).
   let settingsDirty = $state(false)
-  function go(to: string) {
-    if (settingsDirty && tab === 'settings' && to !== 'settings' && !confirm(t('Leave without saving your changes to the settings?'))) return
+  async function go(to: string) {
+    if (settingsDirty && tab === 'settings' && to !== 'settings' && !(await ask(t('Leave without saving your changes to the settings?'), t('Leave')))) return
     router.navigate(`/machines/${uuid}${to && to !== 'overview' ? '#' + to : ''}`, { replace: true })
   }
   const setTab = (to: Tab) => go(to)

@@ -52,11 +52,10 @@
     gap: 11px;
     padding: 12px 10px 12px 12px;
     background: var(--surface);
-    border: var(--frame) solid var(--border-strong);
+    border: var(--border-w) solid var(--border-strong);
     border-left: 8px solid var(--c);
     border-radius: var(--radius-sm);
     box-shadow:
-      var(--bevel),
       var(--shadow-pop);
   }
   .toast.error {
@@ -107,10 +106,10 @@
     margin-top: 8px;
     height: 28px;
     padding: 0 12px;
-    border: var(--frame) solid var(--border-strong);
+    border: var(--border-w) solid var(--border-strong);
     border-radius: var(--radius-sm);
-    background: var(--metal);
-    box-shadow: var(--bevel);
+    background: var(--surface-2);
+    box-shadow: none;
     font-family: var(--font-display);
     font-size: var(--fs-label);
     font-weight: 700;

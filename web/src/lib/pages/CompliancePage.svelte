@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadError from '../ui/LoadError.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // Compliance & hardening (ADR-0064): the host's CIS Linux / STIG posture, FIPS 140 mode and
   // the tamper-evident audit log, verified over the wire.
@@ -230,7 +232,7 @@
   {/if}
 
   {#if loading && !current}
-    <p class="muted">{t('Loading…')}</p>
+    <Skeleton />
   {:else if current}
     {#if cluster.clustered && current.score < 0}
       <div class="ui-panel card notice">
@@ -380,9 +382,9 @@
 <!-- ===== 3 · FIPS ===================================================================== -->
 {#if tab === 'fips'}
   {#if fipsError}
-    <div class="ui-error-box">{fipsError}</div>
+    <LoadError error={fipsError} retry={loadFIPS} />
   {:else if fips === null}
-    <p class="muted">{t('Loading…')}</p>
+    <Skeleton />
   {:else}
     <section class="ui-panel fips">
       <div class="fips-head">
@@ -534,7 +536,7 @@
   .banner { padding: 18px 22px; margin-bottom: 14px; }
   .banner-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .banner-head h2 { margin: 0 0 4px; font-size: var(--fs-card-title); }
-  .banner-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: var(--frame) solid var(--ink); background: var(--bg-elev); }
+  .banner-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: var(--border-w) solid var(--border-strong); background: var(--bg-elev); }
   .banner-icon.ok { color: var(--ok); }
   .banner-icon.bad { color: var(--danger); }
   .badge { border-radius: var(--radius-pill); display: inline-block; padding: 1px 10px; border: 1px solid currentColor; font-size: var(--fs-micro); font-weight: 700; }

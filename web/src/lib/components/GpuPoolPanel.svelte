@@ -78,7 +78,7 @@
   .lbl { font: 500 12px var(--font-sans); color: var(--text-2); }
   .bar { height: 6px; background: var(--bg-elev); }
   .bar i { display: block; height: 100%; background: var(--accent); }
-  .used { color: var(--accent-2); margin: 0; font-size: var(--fs-small); }
+  .used { color: var(--chart-4); margin: 0; font-size: var(--fs-small); }
   .hot { color: var(--danger); }
   .muted { color: var(--text-2); margin: 0; font-size: var(--fs-label); }
   .small { font-size: var(--fs-micro); }

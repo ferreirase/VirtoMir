@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadError from '../ui/LoadError.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // Automatic snapshots and backups of one machine: one schedule of each kind, edited in place.
   import Card from '../ui/Card.svelte'
@@ -110,9 +112,9 @@
 
 <Card title={t('Automatic protection')} class="sched-card">
   {#if error}
-    <div class="ui-error-box">{error}</div>
+    <LoadError error={error} retry={load} />
   {:else if !list}
-    <p class="muted">{t('Loading…')}</p>
+    <Skeleton />
   {:else}
     <div class="grid">
       {#each ['snapshot', 'backup'] as Kind[] as k (k)}

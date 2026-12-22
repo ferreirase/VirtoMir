@@ -24,12 +24,12 @@
     </filter>
   </defs>
 
-  <rect width="600" height="800" fill="var(--ink)" />
+  <rect width="600" height="800" fill="var(--border-strong)" />
   <!-- Colour fields, stacked like a Rothko -->
   <g filter="url(#{id}-edge)">
-    <rect x="48" y="52" width="504" height="250" fill="var(--cadmium)" />
-    <rect x="62" y="330" width="478" height="120" fill="var(--ochre)" />
-    <rect x="44" y="476" width="512" height="270" fill="var(--cobalt)" />
+    <rect x="48" y="52" width="504" height="250" fill="var(--danger)" />
+    <rect x="62" y="330" width="478" height="120" fill="var(--warn)" />
+    <rect x="44" y="476" width="512" height="270" fill="var(--info)" />
   </g>
   <!-- Gestural black strokes, after Kline -->
   <g filter="url(#{id}-brush)" stroke="#0b0b0b" fill="none" stroke-linecap="square">

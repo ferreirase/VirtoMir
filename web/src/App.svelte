@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AskHost from './lib/ui/AskHost.svelte'
   import { onMount } from 'svelte'
   import { live } from './lib/live.svelte'
   import { router } from './lib/router.svelte'
@@ -211,6 +212,7 @@
 
 <DeployDialog />
 <Toasts />
+<AskHost />
 <UploadsPanel />
 <CommandPalette />
 <BottomDrawer />

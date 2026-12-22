@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadError from '../ui/LoadError.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // Every saved version of the machine's definition (ADR-0021): who changed what, when —
   // including changes made outside VirtoMir — and one click to go back to any of them. Beside
@@ -136,9 +138,9 @@
 {/snippet}
 
 {#if error}
-  <div class="ui-error-box">{error}</div>
+  <LoadError error={error} retry={load} />
 {:else if versions === null}
-  <p class="muted">{t('Loading…')}</p>
+  <Skeleton />
 {:else if versions.length === 0}
   {@render banners()}
   <div class="empty ui-panel">

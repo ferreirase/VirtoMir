@@ -120,7 +120,7 @@
   .art {
     position: relative;
     min-height: 260px;
-    border-right: var(--frame) solid var(--ink);
+    border-right: var(--border-w) solid var(--border-strong);
     overflow: hidden;
   }
   .claim {
@@ -145,8 +145,8 @@
     margin: 32px 0;
     padding: 0 22px 20px;
     background: var(--surface);
-    border: var(--frame) solid var(--ink);
-    box-shadow: var(--bevel), 8px 8px 0 var(--ink);
+    border: var(--border-w) solid var(--border-strong);
+    box-shadow: 8px 8px 0 var(--border-strong);
   }
   .brand {
     display: flex;
@@ -154,7 +154,7 @@
     gap: 12px;
     margin: 0 -22px 6px;
     padding: 12px 22px;
-    border-bottom: var(--frame) solid var(--ink);
+    border-bottom: var(--border-w) solid var(--border-strong);
     background: var(--term-bg);
     color: var(--term-fg);
   }
@@ -179,7 +179,7 @@
     .art {
       height: 220px;
       border-right: 0;
-      border-bottom: var(--frame) solid var(--ink);
+      border-bottom: var(--border-w) solid var(--border-strong);
     }
   }
   .submit {
@@ -198,7 +198,7 @@
     content: '';
     flex: 1;
     height: 2px;
-    background: var(--ink);
+    background: var(--border-strong);
   }
   .sso {
     justify-content: center;

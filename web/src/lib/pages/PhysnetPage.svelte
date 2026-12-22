@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Skeleton from '../ui/Skeleton.svelte'
   import InstallFeature from '../components/InstallFeature.svelte'
   import { t } from '../i18n.svelte'
   // Physical network (ADR-0075): SR-IOV virtual functions and BGP on this host, IP pools that
@@ -175,7 +176,7 @@
       {#if admin}<button class="ui-btn primary" onclick={newPool}><Plus size={14} /> {t('New IP pool')}</button>{/if}
     </div>
     {#if pools === null}
-      <p class="muted">{t('Loading…')}</p>
+      <Skeleton />
     {:else}
       {#each pools as p (p.id)}
         <section class="ui-panel card">
@@ -289,7 +290,7 @@
   {:else}
     <p class="muted" style="margin-bottom: 12px"><span class="tag first">{t('experimental, not tested on hardware')}</span> {t('An SR-IOV network card splits into virtual functions, each its own PCI device. Make a network of the card: every machine on it gets a free virtual function, passed through, at nearly the speed of the card itself.')}</p>
     {#if devs === null}
-      <p class="muted">{t('Loading…')}</p>
+      <Skeleton />
     {:else}
       {#each devs as d (d.interface)}
         <section class="ui-panel card">

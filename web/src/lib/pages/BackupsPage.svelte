@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadError from '../ui/LoadError.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import { allFailed } from '../reply'
   import { t } from '../i18n.svelte'
   import Archive from '@lucide/svelte/icons/archive'
@@ -222,9 +224,9 @@
 {/if}
 
 {#if error}
-  <div class="ui-error-box">{error}</div>
+  <LoadError error={error} retry={load} />
 {:else if backups === null}
-  <p class="muted">{t('Loading…')}</p>
+  <Skeleton shape="page" />
 {:else if backups.length === 0}
   <div class="empty ui-panel">
     <Archive size={28} strokeWidth={1.5} />
@@ -346,10 +348,6 @@
     font-weight: 600;
   }
   .hint,
-  .muted {
-    color: var(--text-3);
-    font-size: var(--fs-label);
-  }
   .g-head {
     display: flex;
     align-items: baseline;

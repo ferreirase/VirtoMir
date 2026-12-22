@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   import { api, errorText, type Pool, type Project, type ProjectMember, type VNetwork } from '../api'
   import { projects as store } from '../projects.svelte'
@@ -125,7 +126,6 @@
 <header class="page-head">
   <div>
     <div class="title-row">
-      <FolderKanban size={22} />
       <h1>{t('Projects')}</h1>
     </div>
     <p class="lead">{t('Machines, pools and networks grouped per team, with members and limits.')}</p>
@@ -135,7 +135,7 @@
 
 <section class="ui-panel">
   {#if !loaded}
-    <div class="empty">{t('Loading…')}</div>
+    <Skeleton />
   {:else if list.length === 0}
     <div class="empty">
       {t('No projects yet.')}

@@ -236,7 +236,7 @@
     padding: 0 var(--space-4);
     border: none;
     border-right: 1px solid var(--border-strong);
-    background: var(--metal);
+    background: var(--surface-2);
     color: var(--text);
     font-size: var(--fs-small);
     font-weight: var(--fw-medium);
@@ -246,7 +246,7 @@
     height: var(--control-h-lg);
   }
   .main-act-btn.accent {
-    background: var(--metal-accent);
+    background: var(--primary);
     color: var(--accent-contrast);
   }
   .main-act-btn.running {
@@ -260,7 +260,7 @@
     width: var(--control-h);
     height: var(--control-h);
     border: none;
-    background: var(--metal);
+    background: var(--surface-2);
     color: var(--text);
     cursor: pointer;
   }
@@ -268,13 +268,13 @@
     height: var(--control-h-lg);
   }
   .split-chev-btn.accent {
-    background: var(--metal-accent);
+    background: var(--primary);
     color: var(--accent-contrast);
     border-left: 1px solid rgba(0, 0, 0, 0.2);
   }
   .main-act-btn:hover:not(:disabled),
   .split-chev-btn:hover:not(:disabled) {
-    background: var(--metal-hover);
+    background: var(--surface-hover);
     color: var(--text);
   }
   .main-act-btn.accent:hover:not(:disabled),
@@ -359,7 +359,7 @@
   }
   .menu-item.armed {
     background: var(--danger);
-    border-color: var(--ink);
+    border-color: var(--border-strong);
     color: var(--on-status);
   }
   .menu-item.armed .sub {

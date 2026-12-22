@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadError from '../ui/LoadError.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // Insights (ADR-0066): when this host and its pools fill up, and which machines are too big
   // or too small, all from the host's own 30-day metric history. Nothing here is guessed:
@@ -78,9 +80,9 @@
 </header>
 
 {#if error}
-  <div class="ui-error-box">{error}</div>
+  <LoadError error={error} retry={load} />
 {:else if !data}
-  <p class="muted">{t('Loading…')}</p>
+  <Skeleton shape="page" />
 {:else}
   <div class="cards">
     {#each [{ f: data.host.cpu, label: t('Host CPU'), icon: Cpu }, { f: data.host.mem, label: t('Host memory'), icon: MemoryStick }] as c (c.label)}

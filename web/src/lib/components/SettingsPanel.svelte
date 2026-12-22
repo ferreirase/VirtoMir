@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadError from '../ui/LoadError.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   import { router } from '../router.svelte'
   import { session } from '../session.svelte'
@@ -200,9 +202,9 @@
 </script>
 
 {#if loadErr}
-  <div class="ui-error-box">{loadErr}</div>
+  <LoadError error={loadErr} retry={load} />
 {:else if !form || !view}
-  <p class="muted">{t('Loading…')}</p>
+  <Skeleton shape="page" />
 {:else}
   <div class="settings">
     {#if active}

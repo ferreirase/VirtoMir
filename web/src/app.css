@@ -128,7 +128,7 @@ a.chip {
 }
 
 .hazard-stripes {
-  background: repeating-linear-gradient(-45deg, var(--ochre) 0 12px, #000 12px 24px);
+  background: repeating-linear-gradient(-45deg, var(--warn) 0 12px, #000 12px 24px);
   color: #fff;
 }
 
@@ -139,4 +139,36 @@ a.chip {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---- Micro-interactions. :where() keeps them weak, so a component's own transition wins.
+   prefers-reduced-motion is handled above. */
+:where(a, button, input, select, textarea, summary, tbody tr) {
+  transition:
+    background-color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out),
+    opacity var(--dur) var(--ease-out);
+}
+:where(.ui-tooltip, [popover]):popover-open {
+  animation: appear var(--dur-fast) var(--ease-out);
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+input[type='file']::file-selector-button {
+  margin-right: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-w) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+input[type='file']::file-selector-button:hover {
+  background: var(--surface-hover);
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // Expert setting: extra QEMU arguments and environment (<qemu:commandline>). Collapsed and
   // marked dangerous: libvirt cannot see what these do and marks the machine "tainted".
@@ -85,7 +86,7 @@
         <i>{t('tainted')}</i>{t(': support, migration and snapshots may misbehave. Prefer the Hardware and Settings tabs whenever they offer it.')}
       </div>
       {#if !loaded && !error}
-        <p class="muted">{t('Loading…')}</p>
+        <Skeleton />
       {:else if loaded}
         <label class="ui-field">
           <span class="label">{t('Arguments, one per line')}</span>
@@ -114,12 +115,11 @@
 <style>
   .qemu {
     background: var(--surface);
-    border: var(--frame) dashed var(--border-strong);
+    border: var(--border-w) dashed var(--border-strong);
     border-radius: var(--radius-sm);
     overflow: hidden;
     box-shadow:
-      var(--bevel),
-      var(--shadow-hard);
+      var(--shadow-sm);
   }
   .qemu.open {
     border-style: solid;
@@ -203,8 +203,7 @@
     padding-bottom: 8px;
     font-size: var(--fs-small);
   }
-  .hint,
-  .muted {
+  .hint {
     margin: 0;
     color: var(--text-3);
     font-size: var(--fs-label);

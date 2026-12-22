@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadError from '../ui/LoadError.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t as tt, i18n, LANGS, setLang, type Lang } from '../i18n.svelte'
   import { router } from '../router.svelte'
   import QuotasCard from '../components/QuotasCard.svelte'
@@ -130,9 +132,9 @@
   </header>
 
   {#if error}
-    <div class="ui-error-box">{error}</div>
+    <LoadError error={error} retry={load} />
   {:else if tokens === null}
-    <p class="muted">{tt('Loading…')}</p>
+    <Skeleton />
   {:else if tokens.length === 0}
     <p class="empty"><KeyRound size={20} /> {tt('No tokens yet.')}</p>
   {:else}

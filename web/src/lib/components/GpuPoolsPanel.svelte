@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadError from '../ui/LoadError.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // GPU pools (ADR-0071): the cluster's GPUs grouped by how machines get them — a whole
   // card by passthrough, a vGPU slice of one type, or one MIG profile — so a new machine
@@ -81,9 +83,9 @@
 </header>
 
 {#if error}
-  <div class="ui-error-box">{error}</div>
+  <LoadError error={error} retry={load} />
 {:else if !loaded}
-  <p class="muted">{t('Loading…')}</p>
+  <Skeleton />
 {:else}
   {#if pools.length === 0}
     <section class="ui-panel empty"><p class="muted">{t('No GPU pools yet.')}</p></section>
@@ -237,7 +239,7 @@
   .tag {
     margin-left: 6px;
     padding: 1px 7px;
-    border: var(--frame) solid var(--ink);
+    border: var(--border-w) solid var(--border-strong);
     font: 600 11px var(--font-mono);
     color: var(--text-2);
   }

@@ -254,7 +254,7 @@
   .tag {
     display: inline-block;
     padding: 1px 7px;
-    border: var(--frame) solid var(--ink);
+    border: var(--border-w) solid var(--border-strong);
     font: 600 11px var(--font-mono);
     color: var(--text-3);
     white-space: nowrap;

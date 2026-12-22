@@ -26,7 +26,7 @@
     return () => clearInterval(id)
   })
 
-  const PALETTE = ['var(--cobalt)', 'var(--cadmium)', 'var(--viridian)', 'var(--ochre)']
+  const PALETTE = ['var(--info)', 'var(--danger)', 'var(--ok)', 'var(--warn)']
   let colour = $derived(new Map((t?.machines ?? []).map((m, i) => [m.uuid, PALETTE[i % PALETTE.length]])))
 
   /** vCPUs running on each host CPU: machine uuid per vCPU. */
@@ -168,8 +168,8 @@
     cursor: pointer;
   }
   .legend button.on {
-    background: var(--invert-bg);
-    color: var(--invert-fg);
+    background: var(--primary);
+    color: var(--primary-text);
   }
   .legend i {
     width: 10px;

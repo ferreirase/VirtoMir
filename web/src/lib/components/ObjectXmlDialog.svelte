@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // Raw XML of a network or storage pool (P4): everything the forms do not offer. The
   // browser checks well-formedness while typing; libvirt validates on save. Changes show as
@@ -70,7 +71,7 @@
 <Dialog {open} {title} subtitle={t('Definition XML · validated by libvirt on save')} width={820} onclose={() => onclose(false)}>
   {#if error}<div class="ui-error-box">{error}</div>{/if}
   {#if original === null && !error}
-    <p class="muted">{t('Loading…')}</p>
+    <Skeleton />
   {:else if review}
     <div class="diff mono">
       {#each diff as l, i (i)}

@@ -65,11 +65,12 @@
 }
 .deck .tag {
   display: inline-block;
-  margin-left: 4px;
-  padding: 1px 7px;
-  border: var(--border-w) solid var(--border-strong);
+  margin-left: var(--space-1);
+  padding: 2px var(--space-2);
   border-radius: var(--radius-pill);
-  font: 600 var(--fs-micro) var(--font-mono);
+  background: var(--idle-soft);
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-medium);
   color: var(--text-2);
   vertical-align: middle;
 }
@@ -78,6 +79,7 @@
 }
 .deck .tag.danger {
   color: var(--danger);
+  background: var(--danger-soft);
 }
 .deck .pill {
   display: inline-block;

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadError from '../ui/LoadError.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // Resource pools (ADR-0032): machines grouped under hard limits that VirtoMir checks on
   // every create, resize and move. Pools nest; a child counts against its parents.
@@ -124,9 +126,9 @@
 </header>
 
 {#if error}
-  <div class="ui-error-box">{error}</div>
+  <LoadError error={error} retry={load} />
 {:else if !loaded}
-  <p class="muted">{t('Loading…')}</p>
+  <Skeleton />
 {:else if tree.length === 0}
   <section class="ui-panel empty"><p class="muted">{t('No resource pools yet. Machines outside pools are not limited (apart from user quotas).')}</p></section>
 {:else}
@@ -236,7 +238,7 @@
   .meter { display: flex; flex-direction: column; gap: 3px; }
   .lbl { font: 500 12px var(--font-sans); color: var(--text-2); }
   .val { font-size: var(--fs-small); }
-  .bar { height: 6px; background: var(--bg-elev); box-shadow: var(--bevel-in); }
+  .bar { height: 6px; background: var(--bg-elev); box-shadow: none; }
   .bar i { display: block; height: 100%; background: var(--ok); }
   .bar i.hot { background: var(--danger); }
   .machines { display: flex; flex-wrap: wrap; gap: 6px; }

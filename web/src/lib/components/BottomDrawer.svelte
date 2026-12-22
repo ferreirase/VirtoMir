@@ -170,16 +170,16 @@
     display: flex;
     flex-direction: column;
     max-height: 46vh;
-    border: var(--frame) solid var(--ink);
+    border: var(--border-w) solid var(--border-strong);
     background: var(--surface);
-    box-shadow: 8px 8px 0 var(--ink);
+    box-shadow: 8px 8px 0 var(--border-strong);
   }
   header {
     display: flex;
     align-items: flex-end;
     gap: 12px;
     padding: 6px 6px 0 10px;
-    border-bottom: var(--frame) solid var(--ink);
+    border-bottom: var(--border-w) solid var(--border-strong);
     background: var(--term-bg);
     color: var(--term-fg);
   }
@@ -190,7 +190,7 @@
   }
   .tabs button {
     padding: 4px 10px 5px;
-    border: var(--frame) solid var(--term-fg);
+    border: var(--border-w) solid var(--term-fg);
     border-bottom: 0;
     background: var(--term-bg);
     color: var(--term-fg);
@@ -217,13 +217,13 @@
     width: 24px;
     height: 24px;
     margin-bottom: 4px;
-    border: var(--frame) solid var(--term-fg);
+    border: var(--border-w) solid var(--term-fg);
     background: var(--term-bg);
     color: var(--term-fg);
     cursor: pointer;
   }
   .close:hover {
-    background: var(--cadmium);
+    background: var(--danger);
   }
   .body {
     overflow: auto;
@@ -236,7 +236,7 @@
   }
   th {
     padding: 4px 6px;
-    border-bottom: var(--frame) solid var(--ink);
+    border-bottom: var(--border-w) solid var(--border-strong);
     font-family: var(--font-display);
     font-stretch: 80%;
     font-weight: 800;
@@ -252,7 +252,7 @@
   }
   .st {
     padding: 0 6px;
-    border: 1px solid var(--ink);
+    border: 1px solid var(--border-strong);
     background: var(--bg-elev);
     font-family: var(--font-mono);
     font-size: var(--fs-label);
@@ -262,11 +262,11 @@
     color: var(--on-status);
   }
   .st.failed {
-    background: var(--cadmium);
+    background: var(--danger);
     color: var(--on-status);
   }
   .st.running {
-    background: var(--ochre);
+    background: var(--warn);
     color: var(--term-bg);
   }
   .empty {
@@ -288,14 +288,14 @@
   }
   .sev {
     padding: 0 6px;
-    border: 1px solid var(--ink);
-    background: var(--ochre);
+    border: 1px solid var(--border-strong);
+    background: var(--warn);
     color: var(--term-bg);
     font-family: var(--font-mono);
     font-size: var(--fs-label);
   }
   .alert.crit .sev {
-    background: var(--cadmium);
+    background: var(--danger);
     color: var(--on-status);
   }
   .text {

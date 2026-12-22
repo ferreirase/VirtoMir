@@ -269,7 +269,7 @@
     align-items: center;
     padding: 12px 14px;
     margin: 10px 0;
-    border: var(--frame) solid var(--warn);
+    border: var(--border-w) solid var(--warn);
     background: color-mix(in srgb, var(--warn) 12%, var(--bg-elev));
   }
   .pending :global(svg) { color: var(--warn); flex: none; }

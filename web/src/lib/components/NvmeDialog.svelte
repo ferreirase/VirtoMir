@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // NVMe over TCP (ADR-0074, experimental): discover a storage target's subsystems, connect
   // them (VirtoMir connects them again after a reboot), and make a namespace an LVM pool.
@@ -88,7 +89,7 @@
     {/if}
     <h3 class="sub">{t('NVMe subsystems on this host')}</h3>
     {#if subs === null}
-      <p class="muted">{t('Loading…')}</p>
+      <Skeleton />
     {:else}
       {#each subs as s (s.nqn)}
         <section class="ui-panel card">

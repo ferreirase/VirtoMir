@@ -30,9 +30,9 @@
     gap: 6px;
     width: min(360px, calc(100vw - 32px));
     padding: 8px 10px;
-    border: var(--frame) solid var(--ink);
+    border: var(--border-w) solid var(--border-strong);
     background: var(--surface);
-    box-shadow: 3px 3px 0 var(--ink);
+    box-shadow: 3px 3px 0 var(--border-strong);
   }
   .row {
     display: flex;
@@ -69,7 +69,7 @@
     width: 22px;
     height: 22px;
     border: 1px solid var(--border-strong);
-    background: var(--metal);
+    background: var(--surface-2);
     color: var(--text);
     cursor: pointer;
   }

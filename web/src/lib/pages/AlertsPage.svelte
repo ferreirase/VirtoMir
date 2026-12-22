@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Skeleton from '../ui/Skeleton.svelte'
   import { allFailed } from '../reply'
   import { t } from '../i18n.svelte'
   import BellRing from '@lucide/svelte/icons/bell-ring'
@@ -288,7 +289,7 @@
     </div>
   {/if}
 {:else if !cfg}
-  {#if cfgErr}<div class="ui-error-box">{cfgErr}</div>{:else}<p class="muted">{t('Loading…')}</p>{/if}
+  {#if cfgErr}<div class="ui-error-box">{cfgErr}</div>{:else}<Skeleton />{/if}
 {:else if view === 'rules'}
   <section class="ui-panel card">
     <div class="rules">
@@ -495,7 +496,7 @@
     padding: 0 7px;
     border-radius: var(--radius-sm);
     border: var(--border-w) solid var(--border-strong);
-    background: var(--hazard);
+    background: var(--warn);
     color: var(--on-status);
     font-size: var(--fs-label);
     font-weight: 700;
@@ -603,6 +604,7 @@
   }
   .h-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     padding: 8px 16px;
@@ -613,7 +615,7 @@
     border-top: 0;
   }
   .h-msg {
-    flex: 1;
+    flex: 1 1 220px;
     min-width: 0;
     color: var(--text-2);
   }

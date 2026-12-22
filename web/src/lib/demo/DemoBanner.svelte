@@ -26,7 +26,7 @@
     align-items: center;
     gap: 6px 14px;
     padding: 7px 16px;
-    border-bottom: var(--frame) solid var(--ink);
+    border-bottom: var(--border-w) solid var(--border-strong);
     background: var(--hazard, var(--warn));
     color: #000;
     font-size: 13px;

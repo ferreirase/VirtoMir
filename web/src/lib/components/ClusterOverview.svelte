@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // All hosts at a glance: a live card per member and every machine of the cluster in one
   // list. Each member's newest snapshot is polled (GET …/summary), no stream per host.
@@ -90,7 +91,7 @@
       {#if !m.reachable}
         <span class="h-err">{m.error ?? t('Not reachable')}</span>
       {:else if !s}
-        <span class="muted">{t('Loading…')}</span>
+        <Skeleton />
       {:else if !s.connected}
         <span class="h-err">{t('libvirt is not answering')}</span>
       {:else}
@@ -240,7 +241,7 @@
     transition: width 0.4s;
   }
   .bar.mem span {
-    background: var(--accent-2);
+    background: var(--chart-4);
   }
   .h-err {
     color: var(--danger);

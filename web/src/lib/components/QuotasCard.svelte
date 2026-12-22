@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Skeleton from '../ui/Skeleton.svelte'
   import { allFailed } from '../reply'
   import { t } from '../i18n.svelte'
   // Quotas (ADR-0022): your own, and for admins the rules — which users or Linux groups may
@@ -85,7 +86,7 @@
     </p>
     {#if error}<div class="ui-error-box">{error}</div>{/if}
     {#if rules === null}
-      <p class="hint">{t('Loading…')}</p>
+      <Skeleton />
     {:else}
       {#if rules.length}
         <div class="rules">

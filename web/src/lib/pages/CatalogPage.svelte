@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // Catalog (ADR-0065): admins publish blueprints, members of a project order machines
   // from them, approvers answer the pending orders, showback turns what runs into money.
@@ -264,7 +265,6 @@
 <header class="page-head">
   <div>
     <div class="title-row">
-      <ReceiptText size={22} />
       <h1>{t('Catalog')}</h1>
     </div>
     <p class="lead">{t('Order machines from published blueprints, follow the approvals and see what they cost.')}</p>
@@ -289,7 +289,7 @@
 </div>
 
 {#if !loaded}
-  <div class="empty">{t('Loading…')}</div>
+  <Skeleton />
 {:else if view === 'blueprints'}
   {#if blueprints.length === 0}
     <div class="empty">
@@ -654,22 +654,22 @@
     align-items: center;
     gap: 7px;
     padding: 7px 14px;
-    border: var(--frame) solid var(--border-strong);
+    border: var(--border-w) solid var(--border-strong);
     border-radius: var(--radius-sm);
-    background: var(--metal);
+    background: var(--surface-2);
     color: var(--text-2);
     font-size: var(--fs-small);
     font-weight: 600;
     cursor: pointer;
   }
   .tabs > button.on {
-    background: var(--invert-bg);
-    color: var(--invert-fg);
+    background: var(--primary);
+    color: var(--primary-text);
   }
   .count {
     min-width: 20px;
     padding: 0 5px;
-    border: 1px solid var(--ink);
+    border: 1px solid var(--border-strong);
     background: var(--warn-soft);
     color: var(--warn);
     font-family: var(--font-mono);
@@ -713,7 +713,7 @@
     width: 36px;
     height: 36px;
     flex: none;
-    border: var(--frame) solid var(--ink);
+    border: var(--border-w) solid var(--border-strong);
     background: var(--accent-soft);
     color: var(--text);
   }

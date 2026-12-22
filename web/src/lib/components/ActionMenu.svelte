@@ -140,9 +140,9 @@
   }
   .trigger:hover,
   .trigger.open {
-    background: var(--metal);
+    background: var(--surface-2);
     border-color: var(--border-strong);
-    box-shadow: var(--bevel);
+    box-shadow: none;
     color: var(--text);
   }
   .menu {
@@ -151,10 +151,9 @@
     min-width: 220px;
     padding: 3px;
     background: var(--surface);
-    border: var(--frame) solid var(--border-strong);
+    border: var(--border-w) solid var(--border-strong);
     border-radius: var(--radius-sm);
     box-shadow:
-      var(--bevel),
       var(--shadow-pop);
     animation: pop var(--dur) var(--ease-out);
     transform-origin: top right;

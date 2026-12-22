@@ -1149,29 +1149,26 @@
   .step-pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 16px;
-    border: var(--frame) solid var(--border);
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius-pill);
     background: var(--surface);
     color: var(--text-3);
-    font-family: var(--font-display);
     font-size: var(--fs-small);
-    font-weight: 700;
+    font-weight: var(--fw-medium);
     cursor: pointer;
-    box-shadow: var(--bevel);
   }
   .step-pill:disabled {
     cursor: not-allowed;
     opacity: 0.5;
   }
   .step-pill.active {
-    border-color: var(--ink);
-    background: var(--bg-elev);
+    border-color: var(--border-strong);
+    background: var(--surface-selected);
     color: var(--text);
-    box-shadow: var(--bevel-in), 2px 2px 0 var(--ink);
   }
   .step-pill.completed {
-    border-color: var(--ok);
     color: var(--ok);
   }
   .step-pill .num {
@@ -1197,8 +1194,8 @@
   /* Cards */
   .step-card {
     padding: 24px;
-    border: var(--frame) solid var(--ink);
-    box-shadow: var(--shadow-hard);
+    border: var(--border-w) solid var(--border-strong);
+    box-shadow: var(--shadow-sm);
   }
   .card-header {
     display: flex;
@@ -1225,7 +1222,7 @@
   .saved-box {
     margin-bottom: 20px;
     padding: 16px;
-    border: var(--frame) solid var(--border);
+    border: var(--border-w) solid var(--border);
     background: var(--bg-elev);
   }
   .saved-details {
@@ -1235,6 +1232,8 @@
     margin-bottom: 14px;
   }
   .detail-row {
+    min-width: 0;
+    overflow-wrap: anywhere;
     display: flex;
     flex-direction: column;
     gap: 3px;
@@ -1340,7 +1339,7 @@
   }
   .count-pill {
     padding: 3px 8px;
-    border: var(--frame) solid var(--ink);
+    border: var(--border-w) solid var(--border-strong);
     background: var(--surface);
     color: var(--text);
     font-family: var(--font-mono);
@@ -1355,7 +1354,7 @@
     gap: 16px;
   }
   .tree-dc {
-    border: var(--frame) solid var(--border);
+    border: var(--border-w) solid var(--border);
     background: var(--bg-elev);
   }
   .dc-header {
@@ -1474,7 +1473,7 @@
   .network-mapping-section {
     margin-bottom: 24px;
     padding: 16px;
-    border: var(--frame) solid var(--border);
+    border: var(--border-w) solid var(--border);
     background: var(--bg-elev);
   }
   .network-mapping-section h3 {
@@ -1503,7 +1502,7 @@
   .preflight-section {
     margin-bottom: 24px;
     padding: 16px;
-    border: var(--frame) solid var(--border);
+    border: var(--border-w) solid var(--border);
     background: var(--bg-elev);
   }
   .preflight-header {
@@ -1575,7 +1574,7 @@
   .overall-progress-bar {
     width: 100%;
     height: 10px;
-    border: var(--frame) solid var(--ink);
+    border: var(--border-w) solid var(--border-strong);
     background: var(--surface);
     margin: 14px 0 10px;
     overflow: hidden;
@@ -1612,7 +1611,7 @@
     flex-direction: column;
     gap: 6px;
     padding: 12px 16px;
-    border: var(--frame) solid var(--border);
+    border: var(--border-w) solid var(--border);
     background: var(--bg-elev);
   }
   .wave-item-card.done {

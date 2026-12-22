@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // API reference (from GET /api/v1/openapi.json) and ready-to-paste snippets for Prometheus,
   // Terraform and Ansible. Everything here works with an API token from the card below.
@@ -100,7 +101,7 @@ resource "virtomir_machine" "web" {
     {#if error}
       <div class="ui-error-box">{error}</div>
     {:else if !endpoints}
-      <p class="muted">{t('Loading…')}</p>
+      <Skeleton />
     {:else}
       <input class="ui-input filter" placeholder={t('Filter: domains, snapshot, POST…')} bind:value={filter} />
       <div class="eps">

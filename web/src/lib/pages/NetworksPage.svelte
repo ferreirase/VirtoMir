@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadError from '../ui/LoadError.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import { allFailed, list } from '../reply'
   import { t } from '../i18n.svelte'
   import ObjectXmlDialog from '../components/ObjectXmlDialog.svelte'
@@ -330,9 +332,9 @@
 
 
 {#if error}
-  <div class="ui-error-box">{error}</div>
+  <LoadError error={error} retry={load} />
 {:else if nets === null}
-  <p class="muted">{t('Loading…')}</p>
+  <Skeleton />
 {:else if nets.length === 0}
   <div class="empty ui-panel">
     <Network size={28} strokeWidth={1.5} />
@@ -447,7 +449,7 @@
                 {:else if typeof leases[n.name] === 'string'}
                   <div class="ui-error-box">{leases[n.name]}</div>
                 {:else if !leases[n.name]}
-                  <p class="muted">{t('Loading…')}</p>
+                  <Skeleton />
                 {:else if (leases[n.name] as Lease[]).length === 0}
                   <p class="muted">{t('No leases handed out right now.')}</p>
                 {:else}

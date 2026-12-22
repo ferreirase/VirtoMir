@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Skeleton from '../ui/Skeleton.svelte'
   import { allFailed } from '../reply'
   import { t } from '../i18n.svelte'
   import ObjectXmlDialog from '../components/ObjectXmlDialog.svelte'
@@ -435,7 +436,7 @@
       {:else if !current.active}
         <p class="muted">{t('Start the pool to see its volumes.')}</p>
       {:else if volumes === null}
-        <p class="muted">{t('Loading…')}</p>
+        <Skeleton />
       {:else if volumes.length === 0}
         <p class="muted">{t('No volumes in this pool yet. Upload an ISO or create an empty disk.')}</p>
       {:else}

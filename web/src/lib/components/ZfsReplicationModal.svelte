@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { ask } from '../ui/ask.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   import { ent, type ZFSReplicationStatus, type ZFSReplicationSpec } from '../enterprise'
   import { session } from '../session.svelte'
@@ -77,7 +79,7 @@
   }
 
   async function remove(id: string) {
-    if (!confirm(t('Delete this replication schedule?'))) return
+    if (!(await ask(t('Delete this replication schedule?'), t('Delete')))) return
     try {
       await ent.deleteZFSReplication(id)
       toasts.push({ kind: 'info', title: t('Replication schedule removed') })
@@ -250,7 +252,7 @@
     {/if}
 
     {#if loading && replications.length === 0}
-      <p class="muted">{t('Loading replication tasks…')}</p>
+      <Skeleton />
     {:else if replications.length === 0}
       <div class="empty-state">
         <p class="muted">{t('No active ZFS replication schedules.')}</p>

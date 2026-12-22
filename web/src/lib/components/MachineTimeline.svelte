@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadError from '../ui/LoadError.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import Card from '../ui/Card.svelte'
   import { t } from '../i18n.svelte'
   // What happened to this machine, in one list: what people did, how its definition changed
@@ -140,9 +142,9 @@
 </script>
 
 {#if error}
-  <div class="ui-error-box">{error}</div>
+  <LoadError error={error} retry={load} />
 {:else if events === null}
-  <p class="muted">{t('Loading…')}</p>
+  <Skeleton />
 {:else}
   <div class="head">
     <p class="lead">{t('Everything that happened to this machine, newest first: what was done, what changed, when it started, stopped or crashed, its snapshots, backups and alerts.')}</p>
@@ -323,9 +325,6 @@
   }
   .empty strong {
     color: var(--text);
-  }
-  .muted {
-    color: var(--text-3);
   }
   @media (max-width: 640px) {
     .head {

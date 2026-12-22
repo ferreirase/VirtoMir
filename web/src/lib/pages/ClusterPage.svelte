@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // Cluster (ADR-0020): which hosts belong together, add one with a join code, join one,
   // remove one. Every host keeps working on its own; this only connects them.
@@ -108,7 +109,7 @@
 </header>
 
 {#if info === null}
-  <p class="muted">{t('Loading…')}</p>
+  <Skeleton shape="page" />
 {:else if !info.enabled}
   <div class="ui-panel card notice">
     <Unplug size={18} />

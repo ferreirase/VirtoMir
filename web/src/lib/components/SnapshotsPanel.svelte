@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadError from '../ui/LoadError.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   import { session } from '../session.svelte'
   // Snapshot tree of one machine: take, revert to and delete snapshots.
@@ -105,9 +107,9 @@
   </p>
 
   {#if error}
-    <div class="ui-error-box">{error}</div>
+    <LoadError error={error} retry={load} />
   {:else if snaps === null}
-    <p class="muted">{t('Loading…')}</p>
+    <Skeleton />
   {:else if rows.length === 0}
     <p class="empty">{t('No snapshots yet. Take one before risky changes, then return to it in one click.')}</p>
   {:else}
@@ -187,7 +189,6 @@
     color: var(--accent);
     text-decoration: none;
   }
-  .muted,
   .empty {
     color: var(--text-3);
     font-size: var(--fs-small);

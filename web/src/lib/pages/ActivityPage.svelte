@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadError from '../ui/LoadError.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import { downloadCSV } from '../csv'
   import { t } from '../i18n.svelte'
   import History from '@lucide/svelte/icons/clock-arrow-up'
@@ -184,9 +186,9 @@
 {#if !session.can('admin')}
   <div class="ui-error-box">{session.why('admin')}</div>
 {:else if error}
-  <div class="ui-error-box">{error}</div>
+  <LoadError error={error} retry={load} />
 {:else if entries === null}
-  <p class="muted">{t('Loading…')}</p>
+  <Skeleton shape="page" />
 {:else if entries.length === 0}
   <div class="empty ui-panel">
     <History size={28} strokeWidth={1.5} />

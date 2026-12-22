@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // Kubernetes clusters on VirtoMir machines (ADR-0076): kubeadm through cloud-init, the
   // admin kubeconfig signed by VirtoMir, scaling and minor upgrades one node at a time.
@@ -147,7 +148,7 @@
   {#if error}<div class="ui-error-box">{error}</div>{/if}
 
   {#if data === null}
-    <p class="muted">{t('Loading…')}</p>
+    <Skeleton />
   {:else if !data.enabled}
     <section class="ui-panel card"><p class="muted">{t('Kubernetes clusters are not available on this host.')}</p></section>
   {:else}

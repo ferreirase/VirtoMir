@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   import CircleCheck from '@lucide/svelte/icons/circle-check'
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert'
@@ -242,7 +243,7 @@
     </div>
 
     {#if loading}
-      <p class="muted">{t('Loading…')}</p>
+      <Skeleton />
     {:else if violations.length === 0}
       <div class="empty-ok">
         <CircleCheck size={24} />
@@ -291,7 +292,7 @@
     </header>
 
     {#if loading}
-      <p class="muted">{t('Loading…')}</p>
+      <Skeleton />
     {:else if rules.length === 0}
       <div class="empty-panel">
         <p class="muted">{t('No placement rules defined yet.')}</p>

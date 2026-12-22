@@ -91,12 +91,12 @@
   header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   h2 { display: flex; gap: 8px; align-items: center; margin: 0; font-size: var(--fs-card-title); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
-  .br { border: var(--frame) solid var(--border); padding: 8px 10px; background: var(--bg-elev); }
+  .br { border: var(--border-w) solid var(--border); padding: 8px 10px; background: var(--bg-elev); }
   .head { font-size: var(--fs-small); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 4px; }
   .addr { font-size: var(--fs-label); color: var(--accent); margin-bottom: 4px; }
   ul { list-style: none; margin: 0; padding: 0; font-size: var(--fs-label); display: flex; flex-direction: column; gap: 2px; }
   .up { color: var(--text); }
-  .vm { color: var(--accent-2); }
+  .vm { color: var(--chart-4); }
   .down { opacity: 0.45; }
   .muted { color: var(--text-2); }
   .small { font-size: var(--fs-label); margin: 8px 0 0; }

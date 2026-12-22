@@ -42,9 +42,9 @@
     gap: 7px;
     height: 30px;
     padding: 0 12px;
-    border: var(--frame) solid var(--border-strong);
-    background: var(--metal);
-    box-shadow: var(--bevel);
+    border: var(--border-w) solid var(--border-strong);
+    background: var(--surface-2);
+    box-shadow: none;
     color: var(--text);
     font-family: var(--font-display);
     font-size: var(--fs-small);
@@ -59,11 +59,11 @@
     font-size: var(--fs-small);
   }
   .btn:hover:not(:disabled) {
-    background: var(--metal-hover);
+    background: var(--surface-hover);
   }
   .btn:active:not(:disabled) {
-    background: var(--metal-pressed);
-    box-shadow: var(--bevel-in);
+    background: var(--surface-selected);
+    box-shadow: none;
     transform: translate(1px, 1px);
   }
   /* In lists the accent is only the icon; the machine page's big button is filled. */
@@ -71,11 +71,10 @@
     color: var(--accent);
   }
   .lg .btn.accent {
-    background: var(--metal-accent);
+    background: var(--primary);
     color: var(--accent-contrast);
     box-shadow:
-      var(--bevel),
-      3px 3px 0 var(--ink);
+      3px 3px 0 var(--border-strong);
   }
   .lg .btn.accent :global(svg) {
     color: inherit;

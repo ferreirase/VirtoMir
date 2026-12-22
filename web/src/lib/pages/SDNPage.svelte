@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadError from '../ui/LoadError.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // Software-defined networking on OVN (ADR-0072): per-project VPCs with subnets and a
   // distributed router, security groups, load balancers, floating IPs and the overlay's
@@ -304,9 +306,9 @@
 </div>
 
 {#if error}
-  <div class="ui-error-box">{error}</div>
+  <LoadError error={error} retry={load} />
 {:else if !loaded}
-  <p class="muted">{t('Loading…')}</p>
+  <Skeleton shape="page" />
 {:else if view === 'vpcs'}
   <div class="bar">
     <p class="muted">{t('A VPC is one project’s private network; its subnets reach each other through the VPC router and the outside through its gateway.')}</p>
@@ -460,7 +462,7 @@
   </table>
 {:else if view === 'status'}
   {#if !status}
-    <p class="muted">{t('Loading…')}</p>
+    <Skeleton />
   {:else}
     <div class="grid">
       <section class="ui-panel card">
@@ -882,7 +884,7 @@
     width: 9px;
     height: 9px;
     background: var(--danger);
-    border: 1px solid var(--ink);
+    border: 1px solid var(--border-strong);
   }
   .dot.up {
     background: var(--ok);

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadError from '../ui/LoadError.svelte'
+  import Skeleton from '../ui/Skeleton.svelte'
   import { t } from '../i18n.svelte'
   // The machine page's Backups tab: back up now, the machine's backups, its schedules.
   import Archive from '@lucide/svelte/icons/archive'
@@ -64,9 +66,9 @@
     </div>
   </div>
   {#if error}
-    <div class="ui-error-box">{error}</div>
+    <LoadError error={error} retry={load} />
   {:else if backups === null}
-    <p class="muted">{t('Loading…')}</p>
+    <Skeleton />
   {:else if backups.length === 0}
     <p class="empty">{t('No backups yet. Back up now, or turn on automatic backups above.')}</p>
   {:else}

@@ -124,7 +124,7 @@
     display: flex;
     align-items: center;
     padding: 0 16px;
-    border-bottom: 2px solid var(--ink);
+    border-bottom: 2px solid var(--border-strong);
   }
   .banner-content {
     display: flex;
@@ -132,8 +132,8 @@
     gap: 8px;
     background: var(--bg);
     padding: 2px 10px;
-    border: 1px solid var(--ink);
-    box-shadow: 2px 2px 0 var(--ink);
+    border: 1px solid var(--border-strong);
+    box-shadow: 2px 2px 0 var(--border-strong);
     color: var(--danger);
     font-weight: 800;
   }
@@ -214,7 +214,7 @@
     border: 1px solid var(--border-strong);
     color: var(--text);
     font-size: var(--fs-small);
-    box-shadow: var(--bevel-in);
+    box-shadow: none;
   }
   .verify-input:focus {
     outline: none;
@@ -233,8 +233,8 @@
   .danger-confirm {
     background: var(--danger);
     color: var(--on-status);
-    border: 1px solid var(--ink);
-    box-shadow: 2px 2px 0 var(--ink);
+    border: 1px solid var(--border-strong);
+    box-shadow: 2px 2px 0 var(--border-strong);
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -246,7 +246,7 @@
   }
   .danger-confirm:disabled {
     opacity: 0.5;
-    background: var(--metal);
+    background: var(--surface-2);
     color: var(--text-3);
     cursor: not-allowed;
     border-color: var(--border-strong);
