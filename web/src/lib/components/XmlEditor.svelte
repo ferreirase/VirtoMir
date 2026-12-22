@@ -192,23 +192,24 @@
   .diff-area {
     height: min(70vh, 720px);
     overflow: auto;
-    background: var(--bg-elev);
-    font-size: 12.5px;
+    background: var(--term-bg);
+    color: var(--term-fg);
+    font-size: var(--fs-small);
     line-height: 1.6;
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--border);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: var(--border-w) solid var(--border);
   }
   .diff-line {
     white-space: pre;
     display: flex;
   }
   .diff-line.add {
-    background: color-mix(in srgb, var(--ok) 18%, transparent);
-    color: var(--ok);
+    background: color-mix(in srgb, var(--term-green) 18%, transparent);
+    color: var(--term-green);
   }
   .diff-line.del {
-    background: color-mix(in srgb, var(--danger) 18%, transparent);
-    color: var(--danger);
+    background: color-mix(in srgb, var(--term-red) 18%, transparent);
+    color: var(--term-red);
   }
   .d-sign {
     width: 20px;
@@ -227,7 +228,7 @@
     border-bottom: 1px solid var(--border);
     background: color-mix(in srgb, var(--info) 7%, var(--surface));
     color: var(--info);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .note.warn {
     background: color-mix(in srgb, var(--warn) 9%, var(--surface));
@@ -241,20 +242,20 @@
   }
   .area {
     display: flex;
-    height: min(70vh, 720px);
-    background: var(--bg-elev);
-    font-size: 12.5px;
+    height: max(420px, calc(100dvh - 380px));
+    background: var(--term-bg);
+    color: var(--term-fg);
+    font-size: var(--fs-small);
     line-height: 1.6;
   }
   .gutter {
     flex: none;
     width: 52px;
-    padding: 10px 14px 10px 0;
+    padding: 10px var(--space-4) 10px 0;
     overflow: hidden;
-    color: var(--text-3);
+    color: var(--term-bright-black);
     text-align: right;
     user-select: none;
-    opacity: 0.7;
   }
   .gutter span {
     display: block;
@@ -262,12 +263,13 @@
   textarea {
     flex: 1;
     min-width: 0;
-    padding: 10px 16px 10px 0;
+    padding: 10px var(--space-4) 10px 0;
     border: 0;
     outline: none;
     resize: none;
     background: transparent;
-    color: var(--text);
+    color: var(--term-fg);
+    caret-color: var(--term-cursor);
     font: inherit;
     line-height: inherit;
     white-space: pre;
@@ -285,7 +287,7 @@
     flex: 1;
     min-width: 0;
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -298,7 +300,7 @@
     border-top: 1px solid var(--border);
     background: var(--danger-soft);
     color: var(--text);
-    font-size: 13px;
+    font-size: var(--fs-small);
     overflow-wrap: anywhere;
   }
   .muted {

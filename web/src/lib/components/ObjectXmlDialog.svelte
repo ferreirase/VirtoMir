@@ -96,24 +96,29 @@
 <style>
   .xml {
     height: 52vh;
-    padding: 10px;
-    font-size: 12.5px;
+    padding: var(--space-3);
+    font-size: var(--fs-small);
     line-height: 1.5;
     white-space: pre;
+    background: var(--term-bg);
+    color: var(--term-fg);
+    caret-color: var(--term-cursor);
   }
   .err {
     margin: 6px 0 0;
     color: var(--danger);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     font-weight: 700;
   }
   .diff {
     max-height: 52vh;
     overflow: auto;
-    padding: 8px;
-    border: var(--frame) solid var(--ink);
-    background: var(--bg-elev);
-    font-size: 12.5px;
+    padding: var(--space-2);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--term-bg);
+    color: var(--term-fg);
+    font-size: var(--fs-small);
     white-space: pre;
   }
   .dl span {
@@ -121,13 +126,13 @@
     width: 16px;
   }
   .dl.add {
-    background: color-mix(in srgb, var(--ok) 22%, transparent);
+    background: color-mix(in srgb, var(--term-green) 22%, transparent);
   }
   .dl.del {
-    background: color-mix(in srgb, var(--danger) 22%, transparent);
+    background: color-mix(in srgb, var(--term-red) 22%, transparent);
   }
   .gap {
-    color: var(--text-3);
+    color: var(--term-bright-black);
   }
   .muted {
     color: var(--text-3);

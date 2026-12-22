@@ -128,12 +128,10 @@
 <style>
   .xml {
     background: var(--surface);
-    border: var(--frame) solid var(--border-strong);
-    border-radius: var(--radius-sm);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius);
     overflow: hidden;
-    box-shadow:
-      var(--bevel),
-      var(--shadow-hard);
+    box-shadow: var(--shadow-sm);
   }
   .bar {
     display: flex;
@@ -145,7 +143,7 @@
   }
   .what {
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 500;
     padding-left: 4px;
   }
@@ -154,12 +152,11 @@
   }
   .seg {
     display: flex;
-    gap: 2px;
-    padding: 3px;
-    border-radius: var(--radius-sm);
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius);
     background: var(--surface-2);
-    border: 1px solid var(--border-strong);
-    box-shadow: var(--bevel-in);
   }
   .seg button {
     height: 26px;
@@ -168,27 +165,25 @@
     border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     font-weight: 500;
     cursor: pointer;
   }
   .seg button.on {
-    background: var(--metal);
-    outline: 1px solid var(--border-strong);
+    background: var(--surface-selected);
     color: var(--text);
-    box-shadow: var(--bevel);
   }
   .tool {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 10px;
-    border: 1px solid var(--border);
+    gap: var(--space-2);
+    height: var(--control-h-sm);
+    padding: 0 var(--space-3);
+    border: var(--border-w) solid var(--border-strong);
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-label);
     cursor: pointer;
   }
   .tool:hover:not(:disabled) {
@@ -217,13 +212,14 @@
   .err {
     padding: 18px 16px;
     color: var(--danger);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .code {
-    max-height: 70vh;
+    height: max(420px, calc(100dvh - 340px));
     overflow: auto;
-    background: var(--bg-elev);
-    font-size: 12.5px;
+    background: var(--term-bg);
+    color: var(--term-fg);
+    font-size: var(--fs-small);
     line-height: 1.6;
   }
   ol {
@@ -236,39 +232,38 @@
     display: flex;
   }
   li:hover {
-    background: var(--surface-hover);
+    background: color-mix(in srgb, var(--term-fg) 8%, transparent);
   }
   .ln {
     position: sticky;
     left: 0;
     flex: none;
     width: 52px;
-    padding-right: 14px;
+    padding-right: var(--space-4);
     text-align: right;
-    color: var(--text-3);
-    background: var(--bg-elev);
+    color: var(--term-bright-black);
+    background: var(--term-bg);
     user-select: none;
-    opacity: 0.7;
   }
   .src {
     white-space: pre;
-    padding-right: 16px;
-    color: var(--text-2);
+    padding-right: var(--space-4);
+    color: var(--term-fg);
   }
   .src :global(.x-t) {
-    color: var(--accent);
+    color: var(--term-blue);
   }
   .src :global(.x-a) {
-    color: var(--accent-2);
+    color: var(--term-magenta);
   }
   .src :global(.x-v) {
-    color: var(--warn);
+    color: var(--term-yellow);
   }
   .src :global(.x-p) {
-    color: var(--text-3);
+    color: var(--term-bright-black);
   }
   .src :global(.x-c) {
-    color: var(--text-3);
+    color: var(--term-bright-black);
     font-style: italic;
   }
   .sk-wrap {
@@ -293,6 +288,6 @@
     padding: 9px 14px;
     border-top: 1px solid var(--border);
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
 </style>

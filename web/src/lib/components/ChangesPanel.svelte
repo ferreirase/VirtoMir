@@ -234,11 +234,11 @@
     background: var(--accent-soft);
   }
   .t {
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 600;
   }
   .w {
-    font-size: 12px;
+    font-size: var(--fs-label);
     color: var(--text-3);
   }
   .w.outside {
@@ -247,10 +247,10 @@
   .cur {
     margin-left: 6px;
     padding: 0 7px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     background: var(--accent-soft);
     color: var(--accent);
-    font-size: 11px;
+    font-size: var(--fs-micro);
   }
   .note {
     display: flex;
@@ -260,7 +260,7 @@
     padding: 10px 14px;
     border-radius: var(--radius-sm);
     background: var(--accent-soft);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .note.warn {
     flex-direction: row;
@@ -282,7 +282,7 @@
     padding: 8px 14px;
     border-bottom: 1px solid var(--border);
     color: var(--warn);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .detail header {
     display: flex;
@@ -297,42 +297,47 @@
     flex-direction: column;
   }
   .diff {
-    font-size: 12px;
+    font-size: var(--fs-label);
     line-height: 1.6;
     max-height: 70vh;
+    min-height: 200px;
     overflow: auto;
+    background: var(--term-bg);
+    color: var(--term-fg);
+    border-bottom-left-radius: inherit;
+    border-bottom-right-radius: inherit;
   }
   .diff p {
     padding: 0 14px;
   }
   .dl {
-    padding: 0 14px;
+    padding: 0 var(--space-4);
     white-space: pre;
-    color: var(--text-3);
+    color: var(--term-bright-black);
   }
   .dl.add {
-    background: color-mix(in srgb, var(--ok) 12%, transparent);
-    color: var(--text);
+    background: color-mix(in srgb, var(--term-green) 16%, transparent);
+    color: var(--term-fg);
   }
   .dl.del {
-    background: var(--danger-soft);
-    color: var(--text-2);
+    background: color-mix(in srgb, var(--term-red) 16%, transparent);
+    color: var(--term-white);
     text-decoration: line-through;
-    text-decoration-color: color-mix(in srgb, var(--danger) 50%, transparent);
+    text-decoration-color: color-mix(in srgb, var(--term-red) 50%, transparent);
   }
   .sign {
     display: inline-block;
     width: 16px;
-    color: var(--text-3);
+    color: var(--term-bright-black);
   }
   .gap {
-    padding: 0 14px;
-    color: var(--text-3);
-    background: var(--surface-2);
+    padding: 0 var(--space-4);
+    color: var(--term-bright-black);
+    background: color-mix(in srgb, var(--term-fg) 6%, transparent);
   }
   .muted {
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .err {
     color: var(--danger);

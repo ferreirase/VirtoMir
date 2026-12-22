@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StatusBadge from '../ui/StatusBadge.svelte'
   import { t } from '../i18n.svelte'
   import { errorText, wsURL } from '../api'
   // Graphical console: noVNC over virtomird's WebSocket bridge to the machine's local VNC
@@ -303,10 +304,9 @@
 
 <div class="console" class:standalone bind:this={wrap}>
   <div class="bar">
-    <span class="status {conn}">
-      <span class="dot"></span>
+    <StatusBadge tone={conn === 'connected' ? 'ok' : conn === 'error' ? 'danger' : 'info'}>
       {conn === 'connected' ? 'Connected' : conn === 'connecting' ? 'Connecting…' : conn === 'disconnected' ? 'Reconnecting…' : t('Not connected')}
-    </span>
+    </StatusBadge>
 
     <button class="tb" onclick={() => rfb?.sendCtrlAltDel()} disabled={conn !== 'connected' || viewOnly} title={t('Send Ctrl+Alt+Del')}>{t('Ctrl+Alt+Del')}</button>
 
@@ -396,12 +396,10 @@
     display: flex;
     flex-direction: column;
     background: var(--surface);
-    border: var(--frame) solid var(--border-strong);
-    border-radius: var(--radius-sm);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius);
     overflow: hidden;
-    box-shadow:
-      var(--bevel),
-      var(--shadow-hard);
+    box-shadow: var(--shadow-sm);
   }
   .console.standalone,
   .console:fullscreen {
@@ -417,47 +415,21 @@
     border-bottom: 1px solid var(--border);
     flex-wrap: wrap;
   }
-  .status {
-    --c: var(--text-3);
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    margin-right: 6px;
-    color: var(--c);
-    font-size: 12.5px;
-    font-weight: 500;
-  }
-  .status.connected {
-    --c: var(--ok);
-  }
-  .status.disconnected,
-  .status.connecting {
-    --c: var(--info);
-  }
-  .status.error {
-    --c: var(--danger);
-  }
-  .dot {
-    width: 7px;
-    height: 7px;
-    border-radius: var(--radius-sm);
-    background: var(--c);
-  }
   .tb {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 10px;
-    border: 1px solid var(--border);
+    gap: var(--space-2);
+    height: var(--control-h-sm);
+    padding: 0 var(--space-3);
+    border: var(--border-w) solid var(--border-strong);
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-label);
     cursor: pointer;
   }
   .tb.icon {
-    width: 30px;
+    width: var(--control-h-sm);
     padding: 0;
     justify-content: center;
   }
@@ -489,13 +461,13 @@
   }
   .pop {
     position: absolute;
-    top: calc(100% + 6px);
+    top: calc(100% + var(--space-2));
     left: 0;
-    z-index: 20;
-    padding: 8px;
-    background: var(--bg-elev);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
+    z-index: var(--z-dropdown);
+    padding: var(--space-2);
+    background: var(--surface-raised);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--radius);
     box-shadow: var(--shadow-pop);
   }
   .keys {
@@ -514,7 +486,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface-2);
-    font-size: 12px;
+    font-size: var(--fs-label);
     cursor: pointer;
   }
   .fkeys button:hover {
@@ -530,7 +502,7 @@
     border: 0;
     border-radius: var(--radius-sm);
     background: transparent;
-    font-size: 13px;
+    font-size: var(--fs-small);
     text-align: left;
     cursor: pointer;
   }
@@ -555,7 +527,7 @@
   .hint {
     flex: 1;
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
   }
   .guest-clip {
     display: flex;
@@ -568,23 +540,22 @@
   .guest-clip code {
     max-width: 100%;
     overflow-wrap: anywhere;
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .label {
     color: var(--text-2);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .spacer {
     flex: 1;
   }
   .seg {
     display: flex;
-    gap: 2px;
-    padding: 2px;
-    border-radius: var(--radius-sm);
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius);
     background: var(--surface-2);
-    border: 1px solid var(--border-strong);
-    box-shadow: var(--bevel-in);
   }
   .seg button {
     height: 26px;
@@ -593,24 +564,22 @@
     border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-2);
-    font-size: 12px;
+    font-size: var(--fs-label);
     cursor: pointer;
   }
   .seg button.on {
-    background: var(--metal);
-    outline: 1px solid var(--border-strong);
+    background: var(--surface-selected);
     color: var(--text);
-    box-shadow: var(--bevel);
   }
   .screen-wrap {
     position: relative;
-    flex: 1;
-    min-height: 480px;
-    background: #000;
+    height: max(480px, calc(100dvh - 300px));
+    background: var(--term-bg);
   }
   .standalone .screen-wrap,
   .console:fullscreen .screen-wrap {
-    min-height: 0;
+    flex: 1;
+    height: auto;
   }
   .screen {
     position: absolute;
@@ -631,12 +600,12 @@
     padding: 16px;
     background: color-mix(in srgb, var(--bg) 88%, transparent);
     color: var(--text-2);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
     text-align: center;
   }
   .overlay strong {
     color: var(--text);
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   .spin {
     width: 22px;

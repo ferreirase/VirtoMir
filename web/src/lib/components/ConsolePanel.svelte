@@ -143,7 +143,7 @@
 <style>
   .proto {
     margin: 0;
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     color: var(--text-3);
   }
   .link {
@@ -166,9 +166,10 @@
   .kinds {
     display: inline-flex;
     align-self: flex-start;
-    gap: 2px;
-    padding: 3px;
-    border-radius: var(--radius-sm);
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius);
     background: var(--surface-2);
   }
   .kinds button {
@@ -181,14 +182,13 @@
     border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 500;
     cursor: pointer;
   }
   .kinds button.on {
-    background: var(--surface);
+    background: var(--surface-selected);
     color: var(--text);
-    box-shadow: var(--bevel);
   }
   .kinds button:disabled {
     opacity: 0.4;
@@ -205,10 +205,10 @@
   }
   .msg strong {
     color: var(--text);
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   .small {
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .spin {
     width: 22px;

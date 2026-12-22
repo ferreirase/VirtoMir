@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Card from '../ui/Card.svelte'
   import { t } from '../i18n.svelte'
   // What happened to this machine, in one list: what people did, how its definition changed
   // (also outside VirtoMir), when it started, stopped, crashed or was paused and why, its
@@ -160,9 +161,8 @@
     </div>
   {:else}
     {#each days as d (d.day)}
-      <section class="day">
-        <h2>{d.day}</h2>
-        <ol class="ui-panel list">
+      <Card title={d.day} flush class="day">
+        <ol class="list">
           {#each d.items as e, i (e.time + e.kind + i)}
             <li class:bad={problem(e)}>
               <time datetime={e.time}>{clock(e.time)}</time>
@@ -207,7 +207,7 @@
             </li>
           {/each}
         </ol>
-      </section>
+      </Card>
     {/each}
     <p class="foot">{t('Starts, stops and crashes are listed from the time VirtoMir began to keep them, and not for the times it was not running.')}</p>
   {/if}
@@ -229,11 +229,11 @@
   .foot {
     margin: 0;
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .foot {
     margin-top: 4px;
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .note {
     margin-bottom: 12px;
@@ -242,30 +242,23 @@
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
-  .day {
-    margin-bottom: 16px;
-  }
-  h2 {
-    margin: 0 0 8px;
-    color: var(--text-3);
-    font-size: 12px;
-    font-weight: 600;
+  :global(.card.day) {
+    margin-bottom: var(--grid-gap);
   }
   .list {
     margin: 0;
     padding: 0;
     list-style: none;
-    overflow: hidden;
   }
   li {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
-    padding: 9px 16px;
-    border-top: 1px solid var(--border);
-    font-size: 13.5px;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--card-pad);
+    border-top: var(--border-w) solid var(--border-subtle);
+    font-size: var(--fs-small);
   }
   li:first-child {
     border-top: 0;
@@ -276,7 +269,7 @@
     white-space: nowrap;
     padding-top: 1px;
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     font-variant-numeric: tabular-nums;
   }
   .icon {
@@ -302,11 +295,11 @@
   }
   .dim {
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .err {
     color: var(--danger);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .tok {
     display: inline-flex;
@@ -317,7 +310,7 @@
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
   }
   .empty {
     display: flex;
@@ -326,7 +319,7 @@
     gap: 6px;
     padding: 36px 16px;
     color: var(--text-3);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .empty strong {
     color: var(--text);

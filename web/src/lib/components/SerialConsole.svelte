@@ -5,6 +5,7 @@
   // Reconnects by itself; takes over a console someone else left open (virsh console).
   import RefreshCw from '@lucide/svelte/icons/refresh-cw'
   import Eraser from '@lucide/svelte/icons/eraser'
+  import StatusBadge from '../ui/StatusBadge.svelte'
   import { theme } from '../theme.svelte'
   import type { Terminal as TerminalType } from '@xterm/xterm'
   import type { FitAddon as FitType } from '@xterm/addon-fit'
@@ -129,7 +130,7 @@
 
 <div class="serial" class:standalone>
   <div class="bar">
-    <span class="status {conn}"><span class="dot"></span>{conn === 'connected' ? 'Connected' : conn === 'connecting' ? 'Connecting…' : 'Reconnecting…'}</span>
+    <StatusBadge tone={conn === 'connected' ? 'ok' : 'info'}>{conn === 'connected' ? 'Connected' : conn === 'connecting' ? 'Connecting…' : 'Reconnecting…'}</StatusBadge>
     {#if devices.length > 1}
       <select class="ui-input dev" value={device || devices[0]} onchange={(e) => switchDevice(e.currentTarget.value)} aria-label={t('Console device')}>
         {#each devices as d (d)}<option value={d}>{d}</option>{/each}
@@ -148,12 +149,10 @@
     display: flex;
     flex-direction: column;
     background: var(--surface);
-    border: var(--frame) solid var(--border-strong);
-    border-radius: var(--radius-sm);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius);
     overflow: hidden;
-    box-shadow:
-      var(--bevel),
-      var(--shadow-hard);
+    box-shadow: var(--shadow-sm);
   }
   .serial.standalone {
     height: 100dvh;
@@ -167,24 +166,6 @@
     padding: 8px 10px;
     border-bottom: 1px solid var(--border);
   }
-  .status {
-    --c: var(--info);
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    color: var(--c);
-    font-size: 12.5px;
-    font-weight: 500;
-  }
-  .status.connected {
-    --c: var(--ok);
-  }
-  .dot {
-    width: 7px;
-    height: 7px;
-    border-radius: var(--radius-sm);
-    background: var(--c);
-  }
   .dev {
     width: auto;
     height: 30px;
@@ -194,30 +175,32 @@
   }
   .hint {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .tb {
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
-    border: 1px solid var(--border);
+    width: var(--control-h-sm);
+    height: var(--control-h-sm);
+    border: var(--border-w) solid var(--border-strong);
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--text-2);
+    font-size: var(--fs-label);
     cursor: pointer;
   }
   .tb:hover {
     color: var(--text);
   }
   .term {
-    flex: 1;
-    min-height: 460px;
-    padding: 8px;
+    height: max(460px, calc(100dvh - 300px));
+    min-height: 0;
+    padding: var(--space-3);
     background: var(--term-bg);
   }
   .standalone .term {
-    min-height: 0;
+    flex: 1;
+    height: auto;
   }
   @media (max-width: 760px) {
     .hint {

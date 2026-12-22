@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StatusBadge from '../ui/StatusBadge.svelte'
   import { t } from '../i18n.svelte'
   // SPICE console (ADR-0046) with spice-html5 over virtomird's WebSocket bridge. With the guest
   // agent (spice-vdagent) the guest's resolution follows the window and the clipboard is shared.
@@ -102,9 +103,9 @@
 
 <div class="spice" class:standalone>
   <div class="bar">
-    <span class="state" class:ok={conn === 'connected'} class:bad={conn === 'error'}>
+    <StatusBadge tone={conn === 'connected' ? 'ok' : conn === 'error' ? 'danger' : 'info'}>
       {conn === 'connected' ? `SPICE · ${name}` : conn === 'connecting' ? 'Connecting…' : t('Not connected{v} — retrying', { v: message ? ': ' + message : '' })}
-    </span>
+    </StatusBadge>
     {#if conn === 'connected'}
       <span class="hint">{agent ? 'Guest agent: resolution follows the window, clipboard shared' : t('No guest agent (install spice-vdagent for resizing and the clipboard)')}</span>
     {/if}
@@ -119,15 +120,52 @@
 </div>
 
 <style>
-  .spice { display: flex; flex-direction: column; gap: 8px; }
-  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; }
-  .state { font-weight: 600; }
-  .state.ok { color: var(--ok); }
-  .state.bad { color: var(--danger); }
-  .hint { color: var(--text-3); }
-  .spacer { flex: 1; }
-  .area { background: #000; min-height: 420px; overflow: auto; display: flex; justify-content: center; }
-  .standalone .area { min-height: calc(100vh - 48px); }
-  .screen { width: 100%; }
-  .screen :global(canvas) { display: block; margin: 0 auto; outline: none; }
+  .spice {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .spice.standalone {
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-bottom: var(--border-w) solid var(--border);
+    font-size: var(--fs-label);
+  }
+  .hint {
+    color: var(--text-3);
+  }
+  .spacer {
+    flex: 1;
+  }
+  .area {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    min-height: max(420px, calc(100dvh - 300px));
+    overflow: auto;
+    background: var(--term-bg);
+  }
+  .standalone .area {
+    min-height: 0;
+  }
+  .screen {
+    width: 100%;
+  }
+  .screen :global(canvas) {
+    display: block;
+    margin: 0 auto;
+    outline: none;
+  }
 </style>
