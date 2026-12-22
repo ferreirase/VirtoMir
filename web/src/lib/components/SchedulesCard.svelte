@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from '../i18n.svelte'
   // Automatic snapshots and backups of one machine: one schedule of each kind, edited in place.
-  import CalendarClock from '@lucide/svelte/icons/calendar-clock'
+  import Card from '../ui/Card.svelte'
   import Play from '@lucide/svelte/icons/play'
   import { api, errorText, type ScheduleInfo } from '../api'
   import { session } from '../session.svelte'
@@ -108,8 +108,7 @@
   }
 </script>
 
-<section class="ui-panel card">
-  <h2><CalendarClock size={16} /> {t('Automatic protection')}</h2>
+<Card title={t('Automatic protection')} class="sched-card">
   {#if error}
     <div class="ui-error-box">{error}</div>
   {:else if !list}
@@ -192,20 +191,11 @@
     </div>
     <p class="note">{t('Retention only removes what the schedule made itself — snapshots named')} <span class="mono">{t('auto-…')}</span> {t('and automatic backups. Your own are never touched.')}</p>
   {/if}
-</section>
+</Card>
 
 <style>
-  .card {
-    padding: 16px 18px;
-    margin-bottom: 16px;
-  }
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 12px;
-    font-size: 14.5px;
-    font-weight: 600;
+  :global(.card.sched-card) {
+    margin-bottom: var(--grid-gap);
   }
   .grid {
     display: grid;
@@ -235,7 +225,7 @@
     padding: 4px 9px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
-    font-size: 12.5px;
+    font-size: var(--fs-label);
     cursor: pointer;
   }
   .presets label.on {
@@ -248,7 +238,7 @@
   .what {
     margin: 0;
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-label);
   }
   .row {
     display: flex;
@@ -260,14 +250,14 @@
   .row .time {
     width: auto;
     height: 32px;
-    font-size: 12.5px;
+    font-size: var(--fs-label);
   }
   .keep {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-label);
   }
   .num {
     width: 60px;
@@ -281,7 +271,7 @@
     padding: 6px 10px;
     background: var(--surface-2);
     border-radius: var(--radius-sm);
-    font-size: 11.5px;
+    font-size: var(--fs-micro);
   }
   .gfs-title {
     font-weight: 600;
@@ -298,13 +288,13 @@
     width: 48px;
     height: 26px;
     padding: 2px 6px;
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .status {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .err {
     color: var(--danger);
@@ -320,7 +310,7 @@
   .note {
     margin: 10px 0 0;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   @media (max-width: 900px) {
     .grid {

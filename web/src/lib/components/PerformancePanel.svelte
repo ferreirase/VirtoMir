@@ -2,7 +2,8 @@
   import { t } from '../i18n.svelte'
   // Live performance of one machine: disk and network throughput (1 min), per-vCPU load
   // and per-device rates. Data comes from the 1 s snapshot stream.
-  import Activity from '@lucide/svelte/icons/activity'
+  import Card from '../ui/Card.svelte'
+  import StatusBadge from '../ui/StatusBadge.svelte'
   import type { Device, Domain } from '../api'
   import { isActive, live } from '../live.svelte'
   import { formatBps, formatKiB, formatPercent, formatRate } from '../format'
@@ -29,14 +30,8 @@
   const latency = (ms?: number) => (ms === undefined ? '—' : ms < 1 ? `${ms.toFixed(2)} ms` : `${ms.toFixed(1)} ms`)
 </script>
 
-<section class="perf">
-  <header class="head">
-    <h2><Activity size={15} /> {t('Performance')}</h2>
-    <span class="right">
-      {#if range === 'live' && active}<span class="hint">{t('updated every second')}</span>{/if}
-      <RangeTabs bind:value={range} />
-    </span>
-  </header>
+<Card title={t('Performance')} subtitle={range === 'live' && active ? t('updated every second') : ''} class="perf">
+  {#snippet actions()}<RangeTabs bind:value={range} />{/snippet}
 
   {#if range !== 'live'}
     <div class="charts">
@@ -46,8 +41,8 @@
         unit="percent"
         {range}
         lines={[
-          { key: vm('cpu'), label: t('CPU'), color: '--accent' },
-          { key: vm('mem'), label: t('Guest memory'), color: '--accent-2', dashed: true },
+          { key: vm('cpu'), label: t('CPU'), color: '--chart-2' },
+          { key: vm('mem'), label: t('Guest memory'), color: '--chart-4', dashed: true },
         ]}
       />
       </div>
@@ -56,8 +51,8 @@
         unit="bps"
         {range}
         lines={[
-          { key: vm('disk.read'), label: t('Read'), color: '--accent' },
-          { key: vm('disk.write'), label: t('Write'), color: '--accent-2', dashed: true },
+          { key: vm('disk.read'), label: t('Read'), color: '--chart-2' },
+          { key: vm('disk.write'), label: t('Write'), color: '--chart-4', dashed: true },
         ]}
       />
       <HistoryChart
@@ -65,8 +60,8 @@
         unit="bps"
         {range}
         lines={[
-          { key: vm('net.rx'), label: t('Receive'), color: '--accent' },
-          { key: vm('net.tx'), label: t('Send'), color: '--accent-2', dashed: true },
+          { key: vm('net.rx'), label: t('Receive'), color: '--chart-2' },
+          { key: vm('net.tx'), label: t('Send'), color: '--chart-4', dashed: true },
         ]}
       />
     </div>
@@ -76,15 +71,15 @@
     <div class="charts">
       <IOChart
         title={t('Disk')}
-        a={{ label: t('Read'), data: io.diskRead, color: '--accent' }}
-        b={{ label: t('Write'), data: io.diskWrite, color: '--accent-2' }}
+        a={{ label: t('Read'), data: io.diskRead, color: '--chart-2' }}
+        b={{ label: t('Write'), data: io.diskWrite, color: '--chart-4' }}
         tick={live.tick}
         empty={d.disks === undefined ? t('Collecting…') : t('No disks')}
       />
       <IOChart
         title={t('Network')}
-        a={{ label: t('Receive'), data: io.netRx, color: '--accent' }}
-        b={{ label: t('Send'), data: io.netTx, color: '--accent-2' }}
+        a={{ label: t('Receive'), data: io.netRx, color: '--chart-2' }}
+        b={{ label: t('Send'), data: io.netTx, color: '--chart-4' }}
         tick={live.tick}
         empty={d.nets === undefined ? t('Collecting…') : t('No network adapters')}
       />
@@ -117,9 +112,9 @@
                 <small class="mono">
                   {formatRate(x.readIops)} IOPS ·
                   {#if (x.readLatencyMs ?? 0) >= 50}
-                    <span class="badge-brutal danger" title={t('Critical read latency: >50ms')}>{latency(x.readLatencyMs)}</span>
+                    <StatusBadge tone="danger" dot={false} title={t('Critical read latency: >50ms')}>{latency(x.readLatencyMs)}</StatusBadge>
                   {:else if (x.readLatencyMs ?? 0) >= 20}
-                    <span class="badge-brutal warn" title={t('High read latency: >20ms')}>{latency(x.readLatencyMs)}</span>
+                    <StatusBadge tone="warn" dot={false} title={t('High read latency: >20ms')}>{latency(x.readLatencyMs)}</StatusBadge>
                   {:else}
                     {latency(x.readLatencyMs)}
                   {/if}
@@ -130,9 +125,9 @@
                 <small class="mono">
                   {formatRate(x.writeIops)} IOPS ·
                   {#if (x.writeLatencyMs ?? 0) >= 50}
-                    <span class="badge-brutal danger" title={t('Critical write latency: >50ms')}>{latency(x.writeLatencyMs)}</span>
+                    <StatusBadge tone="danger" dot={false} title={t('Critical write latency: >50ms')}>{latency(x.writeLatencyMs)}</StatusBadge>
                   {:else if (x.writeLatencyMs ?? 0) >= 20}
-                    <span class="badge-brutal warn" title={t('High write latency: >20ms')}>{latency(x.writeLatencyMs)}</span>
+                    <StatusBadge tone="warn" dot={false} title={t('High write latency: >20ms')}>{latency(x.writeLatencyMs)}</StatusBadge>
                   {:else}
                     {latency(x.writeLatencyMs)}
                   {/if}
@@ -171,111 +166,72 @@
       </div>
     {/if}
   {/if}
-</section>
+</Card>
 
 <style>
-  .perf {
-    padding: 16px 18px;
-    margin-bottom: 16px;
-    background: var(--surface);
-    border: var(--frame) solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    box-shadow:
-      var(--bevel),
-      var(--shadow-hard);
-  }
-  .head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin: -16px -18px 14px;
-    padding: 6px 10px 6px 18px;
-    border-bottom: var(--frame) solid var(--border-strong);
-    background: var(--metal-head);
-  }
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    font-size: 14px;
-    font-weight: 700;
-  }
-  h2 :global(svg) {
-    color: var(--accent);
-  }
-  .hint {
-    color: var(--text-3);
-    font-size: 12px;
+  :global(.card.perf) {
+    margin-bottom: var(--grid-gap);
   }
   .full {
     grid-column: 1 / -1;
   }
-  .right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
   .off {
     margin: 0;
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .charts {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
+    grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+    gap: var(--space-6);
   }
   .block {
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid var(--border);
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: var(--border-w) solid var(--border-subtle);
   }
   h3 {
-    margin: 0 0 10px;
+    margin: 0 0 var(--space-3);
     color: var(--text-2);
-    font-size: 12px;
-    font-weight: 600;
+    font-size: var(--fs-label);
+    font-weight: var(--fw-semibold);
   }
   .vcpus {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .vcpu {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
+    gap: var(--space-1);
     width: 34px;
   }
   .bar {
     position: relative;
     width: 14px;
     height: 56px;
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
     overflow: hidden;
+    border-radius: var(--radius-xs);
+    background: var(--surface-2);
   }
   .bar span {
     position: absolute;
-    left: 0;
     right: 0;
     bottom: 0;
-    background: var(--accent);
+    left: 0;
+    background: var(--chart-2);
     transition: height var(--dur) var(--ease-out);
   }
   .bar span.hot {
     background: var(--warn);
   }
-  .pct {
-    font-size: 11.5px;
-    color: var(--text);
+  .pct,
+  .idx {
+    font-size: var(--fs-micro);
   }
   .idx {
-    font-size: 10.5px;
     color: var(--text-3);
   }
   .table {
@@ -284,56 +240,51 @@
   .row {
     display: grid;
     grid-template-columns: minmax(160px, 1.2fr) 1fr 1fr;
-    gap: 16px;
     align-items: center;
-    padding: 8px 0;
-    border-top: 1px solid var(--border);
+    gap: var(--space-4);
+    padding: var(--space-2) 0;
+    border-top: var(--border-w) solid var(--border-subtle);
   }
   .row:first-child {
     border-top: 0;
   }
   .dev {
-    font-size: 13px;
-    font-weight: 500;
     overflow: hidden;
+    font-size: var(--fs-small);
+    font-weight: var(--fw-medium);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .cell {
     display: grid;
     grid-template-columns: auto 1fr;
-    column-gap: 8px;
     align-items: baseline;
+    column-gap: var(--space-2);
   }
   .cell small {
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--fs-micro);
   }
   .cell small:last-child {
     grid-column: 1 / -1;
   }
   .cell b {
-    font-size: 13px;
-    font-weight: 500;
+    font-size: var(--fs-small);
+    font-weight: var(--fw-medium);
   }
   .bad {
     color: var(--danger);
   }
   .mem-note {
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
+    margin-top: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: var(--border-w) solid var(--border-subtle);
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-label);
   }
   .mem-note b {
     color: var(--text);
-    font-weight: 500;
-  }
-  @media (max-width: 900px) {
-    .charts {
-      grid-template-columns: 1fr;
-    }
+    font-weight: var(--fw-medium);
   }
   @media (max-width: 600px) {
     .row {

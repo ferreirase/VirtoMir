@@ -56,6 +56,9 @@
   import { cluster } from '../cluster.svelte'
   import { machineHref } from '../router.svelte'
   import { toasts } from '../toast.svelte'
+  import Card from '../ui/Card.svelte'
+  import Tabs from '../ui/Tabs.svelte'
+  import Select from '../ui/Select.svelte'
 
   let { uuid }: { uuid: string } = $props()
 
@@ -457,7 +460,7 @@
 
   {#if detail.description}<p class="desc">{detail.description}</p>{/if}
 
-  <section class="stats">
+  <section class="stats grid-kpi">
     <StatCard
       label={t('CPU')}
       icon={Cpu}
@@ -535,8 +538,7 @@
   {#if tab === 'overview'}
     {#if liveDom}<PerformancePanel d={liveDom} devices={detail.devices} />{/if}
     <div class="grid" role="tabpanel">
-      <section class="panel">
-        <h2>{t('System')}</h2>
+      <Card title={t('System')}>
         <PropList props={systemProps} />
         {#if detail.system.bootOrder.length}
           <div class="sub-block">
@@ -561,19 +563,11 @@
             </div>
           {/if}
         {/if}
-      </section>
+      </Card>
       <div class="col">
-        <section class="panel">
-          <h2>{t('Processor')}</h2>
-          <PropList props={cpuProps} />
-        </section>
-        <section class="panel">
-          <h2>{t('Memory')}</h2>
-          <PropList props={memoryProps} />
-        </section>
-        <section class="panel">
-          <GuestPanel uuid={detail.uuid} running={active} />
-        </section>
+        <Card title={t('Processor')}><PropList props={cpuProps} /></Card>
+        <Card title={t('Memory')}><PropList props={memoryProps} /></Card>
+        <Card title={t('Inside the machine')}><GuestPanel uuid={detail.uuid} running={active} /></Card>
       </div>
     </div>
   {:else if tab === 'hardware'}
@@ -655,13 +649,18 @@
     </div>
   {:else}
     <div role="tabpanel">
-      <div class="subtabs" role="tablist" aria-label={t('Advanced sections')}>
-        <button role="tab" aria-selected={sub === 'changes'} class:on={sub === 'changes'} onclick={() => setSub('changes')}>{t('Change history')}</button>
-        <button role="tab" aria-selected={sub === 'timeline'} class:on={sub === 'timeline'} onclick={() => setSub('timeline')}>{t('Timeline')}</button>
-        {#if !container}
-          <button role="tab" aria-selected={sub === 'firewall'} class:on={sub === 'firewall'} onclick={() => setSub('firewall')}>{t('Firewall')}</button>
-        {/if}
-        <button role="tab" aria-selected={sub === 'xml'} class:on={sub === 'xml'} onclick={() => setSub('xml')}>{t('XML')}</button>
+      <div class="subtabs">
+        <Tabs
+          label={t('Advanced sections')}
+          value={sub}
+          onchange={setSub}
+          options={[
+            { key: 'changes', label: t('Change history') },
+            { key: 'timeline', label: t('Timeline') },
+            ...(container ? [] : [{ key: 'firewall' as Sub, label: t('Firewall') }]),
+            { key: 'xml', label: t('XML') },
+          ]}
+        />
       </div>
       {#if sub === 'firewall'}
         <FirewallPanel {uuid} name={dom.name} {active} />
@@ -689,18 +688,16 @@
     <p class="dlg-lead">
       {t('{name} moves with its disks; the target project\'s limits and allowed pools and networks apply.', { name: dom?.name })}
     </p>
-    <label class="ui-field">
-      <span class="label">{t('Project')}</span>
-      <select class="ui-input" bind:value={targetProject}>
-        <option value="">{t('No project (global)')}</option>
-        {#each projects.list as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
-      </select>
-      <span class="hint">{t('Only projects where you are an operator (or better) accept it.')}</span>
-    </label>
-    <div class="dlg-btns">
-      <button class="ui-btn" onclick={() => (projectDlg = false)}>{t('Cancel')}</button>
+    <Select
+      label={t('Project')}
+      bind:value={targetProject}
+      hint={t('Only projects where you are an operator (or better) accept it.')}
+      options={[{ value: '', label: t('No project (global)') }, ...projects.list.map((p) => ({ value: p.id, label: p.name }))]}
+    />
+    {#snippet footer()}
+      <button class="ui-btn ghost" onclick={() => (projectDlg = false)}>{t('Cancel')}</button>
       <button class="ui-btn primary" onclick={() => void saveProject()}>{t('Move')}</button>
-    </div>
+    {/snippet}
   </Dialog>
   {#if addOpen}
     <!-- Loaded on first use: keeps the main bundle small. -->
@@ -714,20 +711,15 @@
   .dlg-lead {
     margin: 0;
     color: var(--text-2);
-    font-size: 13px;
-  }
-  .dlg-btns {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
+    font-size: var(--fs-small);
   }
   .back {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    margin-bottom: 14px;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-small);
     text-decoration: none;
   }
   .back:hover {
@@ -735,101 +727,89 @@
   }
   .ident {
     display: flex;
-    gap: 14px;
+    gap: var(--space-3);
     min-width: 0;
   }
   .avatar {
-    flex: none;
     display: grid;
+    flex: none;
     place-items: center;
-    width: 44px;
-    height: 44px;
-    border: var(--frame) solid var(--border-strong);
-    background: var(--metal);
-    box-shadow: var(--bevel);
-    color: var(--text-2);
+    width: var(--control-h-lg);
+    height: var(--control-h-lg);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text-3);
   }
   .avatar.on {
-    background: var(--metal-accent);
-    color: var(--accent-contrast);
+    color: var(--ok);
   }
   h1 {
     display: flex;
-    align-items: center;
-    gap: 12px;
     flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    overflow-wrap: anywhere;
   }
   .copyable {
     cursor: copy;
-    font: inherit;
     font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: var(--fs-micro);
   }
   .copyable:hover {
-    color: var(--text);
     border-color: var(--border-strong);
+    color: var(--text);
   }
   .head-right {
     display: flex;
-    align-items: center;
-    gap: 12px;
     flex: none;
+    align-items: center;
+    gap: var(--space-3);
   }
   .desc {
-    margin: -8px 0 20px;
-    color: var(--text-2);
     max-width: 75ch;
+    margin: calc(-1 * var(--space-2)) 0 var(--space-5);
+    color: var(--text-2);
     white-space: pre-line;
   }
   .gone {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    margin-bottom: 18px;
-    border: var(--frame) solid var(--warn);
-    border-left-width: 6px;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: var(--border-w) solid var(--warn);
+    border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--warn) 10%, var(--surface));
-    color: var(--text);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .gone :global(svg) {
+    flex: none;
     color: var(--warn);
   }
   .stats {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-    margin-bottom: 22px;
-  }
-  .stats :global(.card) {
-    min-height: 128px;
+    margin-bottom: var(--space-5);
   }
   .tabs {
     display: flex;
-    gap: 3px;
-    margin-bottom: 0;
-    padding: 0 6px;
+    gap: var(--space-1);
+    margin-bottom: var(--space-5);
     overflow-x: auto;
-    border-bottom: var(--frame) solid var(--ink);
+    border-bottom: var(--border-w) solid var(--border);
   }
   .tabs button {
-    flex: none;
     display: flex;
+    flex: none;
     align-items: center;
-    gap: 7px;
-    height: 34px;
-    margin-bottom: -2px;
-    padding: 0 13px;
-    border: var(--frame) solid var(--ink);
-    border-bottom: 0;
-    background: var(--surface-2);
-    box-shadow: var(--bevel);
-    color: var(--text-2);
-    font-family: var(--font-display);
-    font-size: 15px;
-    font-stretch: 80%;
-    font-weight: 700;
+    gap: var(--space-2);
+    height: var(--control-h);
+    padding: 0 var(--space-3);
+    border: 0;
+    border-bottom: var(--focus-w) solid transparent;
+    background: none;
+    color: var(--text-3);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-medium);
     white-space: nowrap;
     cursor: pointer;
   }
@@ -837,195 +817,120 @@
     color: var(--text);
   }
   .tabs button.on {
-    position: relative;
-    z-index: 1;
-    height: 38px;
-    margin-top: -4px;
-    background: var(--invert-bg);
-    box-shadow: none;
-    color: var(--invert-fg);
-  }
-  .tabs button.on::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
-    background: var(--invert-bg);
-  }
-  .tabs + :global(*) {
-    margin-top: 22px;
+    border-bottom-color: var(--accent);
+    color: var(--text);
   }
   .subtabs {
-    display: inline-flex;
-    gap: 2px;
-    margin-bottom: 16px;
-    padding: 3px;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
-    box-shadow: var(--bevel-in);
-  }
-  .subtabs button {
-    height: 30px;
-    padding: 0 14px;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--text-2);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .subtabs button:hover {
-    color: var(--text);
-  }
-  .subtabs button.on {
-    background: var(--metal);
-    outline: 1px solid var(--border-strong);
-    box-shadow: var(--bevel);
-    color: var(--text);
+    margin-bottom: var(--space-4);
   }
   .count {
-    padding: 0 5px;
-    border: 1px solid currentColor;
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-xs);
+    background: var(--surface-2);
+    color: var(--text-3);
     font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
+    font-size: var(--fs-micro);
   }
   .grid {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: 16px;
     align-items: start;
+    gap: var(--grid-gap);
   }
   .col {
     display: grid;
-    gap: 16px;
-  }
-  .panel {
-    padding: 16px 18px 12px;
-    background: var(--surface);
-    border: var(--frame) solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    box-shadow:
-      var(--bevel),
-      var(--shadow-hard);
-  }
-  .panel h2 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: -16px -18px 10px;
-    padding: 8px 18px;
-    border-bottom: var(--frame) solid var(--border-strong);
-    background: var(--metal-head);
-    font-size: 14px;
-    font-weight: 700;
-  }
-  .panel h2::before,
-  .group h2::before {
-    content: '';
-    flex: none;
-    width: 8px;
-    height: 8px;
-    background: var(--accent);
-    outline: 1px solid var(--ink);
+    gap: var(--grid-gap);
+    min-width: 0;
   }
   .group h2 {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 0 0 10px;
-    padding-bottom: 6px;
-    border-bottom: var(--frame) solid var(--border-strong);
-    font-size: 14px;
-    font-weight: 700;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-semibold);
   }
   .sub-block {
-    margin-top: 10px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: var(--border-w) solid var(--border-subtle);
   }
   h3 {
-    margin: 0 0 8px;
+    margin: 0 0 var(--space-2);
     color: var(--text-2);
-    font-size: 12px;
-    font-weight: 700;
+    font-size: var(--fs-label);
+    font-weight: var(--fw-semibold);
   }
   .boot {
-    margin: 0 0 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
     padding: 0;
     list-style: none;
     counter-reset: boot;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
   }
   .boot li {
-    counter-increment: boot;
     display: flex;
     align-items: center;
-    gap: 7px;
-    padding: 3px 10px 3px 3px;
-    border: 1px solid var(--border-strong);
-    background: var(--surface-2);
-    box-shadow: var(--bevel);
-    font-size: 12.5px;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-label);
+    counter-increment: boot;
   }
   .boot li::before {
-    content: counter(boot);
     display: grid;
     place-items: center;
     width: 18px;
     height: 18px;
-    background: var(--accent);
-    color: var(--accent-contrast);
+    border-radius: var(--radius-xs);
+    background: var(--surface-2);
+    color: var(--text-2);
+    content: counter(boot);
     font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
+    font-size: var(--fs-micro);
   }
   .hw {
     display: grid;
-    gap: 22px;
+    gap: var(--space-5);
   }
   .hw-tools {
     display: flex;
-    align-items: center;
-    gap: 8px;
     flex-wrap: wrap;
-    margin-bottom: -8px;
+    align-items: center;
+    gap: var(--space-2);
   }
   .hw-hint {
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-label);
   }
   .devices {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
-    gap: 10px;
     align-items: start;
+    gap: var(--space-3);
   }
   .more {
-    justify-self: start;
     display: inline-flex;
+    justify-self: start;
     align-items: center;
-    gap: 8px;
-    height: 34px;
-    padding: 0 12px;
-    border: var(--frame) dashed var(--border-strong);
-    background: transparent;
+    gap: var(--space-2);
+    height: var(--control-h);
+    margin-top: var(--space-2);
+    padding: 0 var(--space-3);
+    border: var(--border-w) dashed var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: none;
     color: var(--text-2);
-    font-family: var(--font-display);
-    font-size: 12.5px;
-    font-weight: 700;
+    font-size: var(--fs-label);
+    font-weight: var(--fw-medium);
     cursor: pointer;
   }
   .more:hover {
-    color: var(--text);
     background: var(--surface-hover);
+    color: var(--text);
   }
   .chev {
     display: grid;
@@ -1038,27 +943,26 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    padding: 72px 16px;
+    gap: var(--space-2);
+    padding: 72px var(--space-4);
     color: var(--text-3);
     text-align: center;
   }
   .state-msg strong {
     color: var(--text);
-    font-size: 15px;
-    font-weight: 600;
+    font-weight: var(--fw-semibold);
   }
   .link {
+    padding: 0;
     border: 0;
     background: none;
     color: var(--accent);
     cursor: pointer;
-    padding: 0;
   }
   .skeleton {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-3);
   }
   .sk {
     display: block;
@@ -1070,12 +974,11 @@
   .sk-cards {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    margin-top: 12px;
+    gap: var(--grid-gap);
+    margin-top: var(--space-3);
   }
   .sk.card {
     height: 128px;
-    border-radius: var(--radius-sm);
   }
   @keyframes shimmer {
     50% {
@@ -1083,14 +986,13 @@
     }
   }
   @media (max-width: 1200px) {
-    .stats,
     .sk-cards {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   @media (max-width: 900px) {
     .grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   @media (max-width: 700px) {
@@ -1098,11 +1000,8 @@
       flex-direction: column;
     }
     .head-right {
-      width: 100%;
       justify-content: space-between;
-    }
-    .stats {
-      grid-template-columns: 1fr;
+      width: 100%;
     }
   }
 </style>

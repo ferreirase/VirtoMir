@@ -9,6 +9,10 @@
   import { api, errorText, type SnapshotInfo } from '../api'
   import { toasts } from '../toast.svelte'
   import ConfirmButton from './ConfirmButton.svelte'
+  import ConfirmDialog from '../ui/ConfirmDialog.svelte'
+  import Card from '../ui/Card.svelte'
+  import Button from '../ui/Button.svelte'
+  import StatusBadge from '../ui/StatusBadge.svelte'
   import { router } from '../router.svelte'
 
   let { uuid, active, onchange }: { uuid: string; active: boolean; onchange: () => void } = $props()
@@ -47,6 +51,15 @@
     }
   }
 
+  // Deleting asks first; a failure stays in that dialog.
+  let doomed = $state<string | null>(null)
+  async function remove() {
+    if (!doomed) return
+    await api.deleteSnapshot(uuid, doomed)
+    toasts.push({ kind: 'info', title: t('Snapshot {name} deleted', { name: doomed }) })
+    await load()
+  }
+
   // Depth-first order with indentation from the parent links.
   interface Row {
     s: SnapshotInfo
@@ -76,7 +89,7 @@
   const STATE: Record<string, string> = { running: 'taken while running', paused: 'taken while paused', shutoff: 'taken while off' }
 </script>
 
-<section class="ui-panel panel">
+<Card>
   <form class="take" onsubmit={take}>
     <div class="fields">
       <input class="ui-input" bind:value={name} placeholder={t('Name (optional, e.g. before-upgrade)')} pattern="[A-Za-z0-9][A-Za-z0-9._+-]*" spellcheck="false" />
@@ -99,8 +112,8 @@
     <p class="empty">{t('No snapshots yet. Take one before risky changes, then return to it in one click.')}</p>
   {:else}
     <div class="tree-header">
-      <span class="font-bold text-accent">{t('Snapshot tree')}</span>
-      <span class="text-muted text-xs">{t('{length} SNAPSHOT(S) CAPTURED', { length: rows.length })}</span>
+      <h2 class="t-card-title">{t('Snapshot tree')}</h2>
+      <span>{t('{length} SNAPSHOT(S) CAPTURED', { length: rows.length })}</span>
     </div>
     <ol class="tree">
       {#each rows as { s, depth } (s.name)}
@@ -108,14 +121,13 @@
           <div class="branch-guide" aria-hidden="true" style:width="{depth * 20}px"></div>
           <span class="node" aria-hidden="true"></span>
           <div class="info">
-            <span class="name font-mono">
-              <span class="tree-glyph">{depth > 0 ? '├─' : '●'}</span>
+            <span class="name">
               <strong>{s.name}</strong>
-              {#if s.current}<span class="badge-brutal accent" title={t('The machine was last reverted to or created from this snapshot')}>{t('● You are here')}</span>{/if}
-              {#if s.memory}<span class="badge-brutal ok" title={t('Includes memory: reverting resumes the running machine')}>{t('with memory')}</span>{/if}
+              {#if s.current}<StatusBadge tone="info" title={t('The machine was last reverted to or created from this snapshot')}>{t('● You are here').replace(/^●\s*/, '')}</StatusBadge>{/if}
+              {#if s.memory}<StatusBadge tone="ok" dot={false} title={t('Includes memory: reverting resumes the running machine')}>{t('with memory')}</StatusBadge>{/if}
             </span>
-            <span class="meta font-mono">{when(s.created)} // {STATE[s.state] ?? s.state}{s.location === 'external' ? ' // external' : ''}</span>
-            {#if s.description}<span class="desc font-mono">{s.description}</span>{/if}
+            <span class="meta">{when(s.created)} · {STATE[s.state] ?? s.state}{s.location === 'external' ? ' · external' : ''}</span>
+            {#if s.description}<span class="desc">{s.description}</span>{/if}
           </div>
           <div class="acts">
             <ConfirmButton
@@ -136,45 +148,40 @@
                 onchange()
               }}
             />
-            <ConfirmButton
-              label={t('Delete')}
-              confirm={t('Delete snapshot?')}
-              icon={Trash}
-              disabled={!session.can('admin')}
-              title={session.why('admin')}
-              failure={t('Could not delete {name}', { name: s.name })}
-              run={async () => {
-                await api.deleteSnapshot(uuid, s.name)
-                toasts.push({ kind: 'info', title: t('Snapshot {name} deleted', { name: s.name }) })
-                await load()
-              }}
-            />
+            <Button size="sm" variant="ghost" disabled={!session.can('admin')} title={session.why('admin')} onclick={() => (doomed = s.name)}><Trash size={14} /> {t('Delete')}</Button>
           </div>
         </li>
       {/each}
     </ol>
   {/if}
-</section>
+</Card>
+
+<ConfirmDialog
+  bind:open={() => doomed !== null, (open) => { if (!open) doomed = null }}
+  title={t('Delete snapshot?')}
+  confirm={t('Delete')}
+  danger
+  run={remove}
+>
+  <strong class="mono">{doomed}</strong>
+</ConfirmDialog>
 
 <style>
-  .panel {
-    padding: 16px 18px;
-  }
   .take {
     display: flex;
-    gap: 10px;
     align-items: center;
+    gap: var(--space-3);
   }
   .fields {
-    flex: 1;
     display: grid;
+    flex: 1;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .hint {
-    margin: 8px 0 14px;
+    margin: var(--space-2) 0 var(--space-4);
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-label);
   }
   .hint a {
     color: var(--accent);
@@ -183,82 +190,81 @@
   .muted,
   .empty {
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .empty {
-    padding: 24px 0 10px;
+    padding: var(--space-6) 0 var(--space-3);
     text-align: center;
   }
   .tree-header {
     display: flex;
-    align-items: center;
+    flex-wrap: wrap;
+    align-items: baseline;
     justify-content: space-between;
-    padding: 8px 12px;
-    background: var(--bg-elev);
-    border: 1px solid var(--border);
-    margin-bottom: 8px;
-    font-size: 11px;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
   }
-  .tree-glyph {
-    color: var(--accent);
-    font-family: var(--font-sans);
-    font-weight: 700;
+  .tree-header h2 {
+    margin: 0;
+  }
+  .tree-header span {
+    color: var(--text-3);
+    font-size: var(--fs-micro);
   }
   .tree {
     margin: 0;
     padding: 0;
+    border-top: var(--border-w) solid var(--border);
     list-style: none;
-    border-top: 1px solid var(--border);
   }
   .snap {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 10px 0 10px calc(var(--d) * 26px);
-    border-bottom: 1px solid var(--border);
+    gap: var(--space-3);
+    padding: var(--space-3) 0 var(--space-3) calc(var(--d) * var(--space-6));
+    border-bottom: var(--border-w) solid var(--border-subtle);
+  }
+  .snap:last-child {
+    border-bottom: 0;
   }
   .node {
     flex: none;
-    width: 12px;
-    height: 12px;
-    border: 2px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-    box-shadow:
-      var(--bevel),
-      var(--shadow-hard);
+    width: 10px;
+    height: 10px;
+    border: var(--focus-w) solid var(--border-strong);
+    border-radius: 50%;
   }
   .current .node {
     border-color: var(--accent);
     background: var(--accent);
-    box-shadow: 0 0 0 4px var(--accent-soft);
   }
   .info {
-    flex: 1;
-    min-width: 0;
     display: flex;
+    flex: 1;
     flex-direction: column;
-    gap: 1px;
+    min-width: 0;
   }
   .name {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 7px;
-    font-weight: 600;
-    font-size: 13.5px;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--fs-small);
+    overflow-wrap: anywhere;
   }
-  .meta {
+  .meta,
+  .desc {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .desc {
     color: var(--text-2);
-    font-size: 12.5px;
   }
   .acts {
     display: flex;
-    gap: 4px;
+    gap: var(--space-1);
   }
   @media (max-width: 760px) {
     .take {
@@ -273,7 +279,7 @@
     }
     .acts {
       width: 100%;
-      padding-left: 24px;
+      padding-left: var(--space-6);
     }
   }
 </style>

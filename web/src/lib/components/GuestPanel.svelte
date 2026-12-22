@@ -60,7 +60,6 @@
   }
 </script>
 
-<h2>{t('Inside the machine')}</h2>
 {#if !running}
   <p class="hint">{t('Start the machine to see what its guest agent reports.')}</p>
 {:else if error}
@@ -98,7 +97,7 @@
 <style>
   .fs {
     list-style: none;
-    margin: 12px 0;
+    margin: var(--space-3) 0;
     padding: 0;
     display: grid;
     gap: 6px;
@@ -108,11 +107,11 @@
     grid-template-columns: minmax(0, 1fr) minmax(60px, 2fr) auto;
     align-items: center;
     gap: 10px;
-    font-size: 0.85em;
+    font-size: var(--fs-label);
   }
   .bar {
     height: 6px;
-    border-radius: 3px;
+    border-radius: var(--radius-xs);
     background: var(--surface-2);
     overflow: hidden;
   }

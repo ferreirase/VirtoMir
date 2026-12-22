@@ -2,6 +2,7 @@
   import { t } from '../i18n.svelte'
   // The machine page's Backups tab: back up now, the machine's backups, its schedules.
   import Archive from '@lucide/svelte/icons/archive'
+  import Card from '../ui/Card.svelte'
   import { api, errorText, type BackupInfo } from '../api'
   import { track } from '../jobs'
   import { session } from '../session.svelte'
@@ -47,15 +48,12 @@
 
 <SchedulesCard {uuid} />
 
-<section class="ui-panel card">
-  <header class="head">
-    <div>
-      <h2><Archive size={16} /> {t('Backups')}</h2>
-      <p class="muted">
-        {t('Stored in')} <span class="mono">{dir || '…'}</span>.
-        {active ? 'Backing up a running machine does not stop it.' : t('The machine is off: its disks are copied as they are.')}
-      </p>
-    </div>
+<Card title={t('Backups')}>
+  <div class="head">
+    <p class="muted">
+      {t('Stored in')} <span class="mono">{dir || '…'}</span>.
+      {active ? 'Backing up a running machine does not stop it.' : t('The machine is off: its disks are copied as they are.')}
+    </p>
     <div class="now">
       <button class="ui-btn primary" disabled={!session.can('operator') || starting} title={session.why('operator')} onclick={backupNow}>
         <Archive size={15} /> {t('Back up now')}
@@ -64,7 +62,7 @@
         <input type="checkbox" bind:checked={incremental} /> {t('Only what changed')}
       </label>
     </div>
-  </header>
+  </div>
   {#if error}
     <div class="ui-error-box">{error}</div>
   {:else if backups === null}
@@ -74,42 +72,31 @@
   {:else}
     <BackupList {backups} onchange={load} />
   {/if}
-</section>
+</Card>
 
 <style>
-  .card {
-    padding: 16px 18px;
-  }
   .head {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 10px;
-    flex-wrap: wrap;
-  }
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 4px;
-    font-size: 14.5px;
-    font-weight: 600;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
   }
   .now {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 6px;
+    gap: var(--space-2);
   }
-  .muted {
+  .muted,
+  .empty {
     margin: 0;
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-label);
   }
   .empty {
-    margin: 8px 0 4px;
-    color: var(--text-3);
-    font-size: 13px;
+    margin-top: var(--space-2);
+    font-size: var(--fs-small);
   }
 </style>

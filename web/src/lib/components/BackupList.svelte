@@ -15,7 +15,7 @@
   import { cluster } from '../cluster.svelte'
   import { toasts } from '../toast.svelte'
   import Dialog from './Dialog.svelte'
-  import ConfirmButton from './ConfirmButton.svelte'
+  import ConfirmDialog from '../ui/ConfirmDialog.svelte'
 
   /** host: the cluster member the backups are on, when it is not necessarily the one shown. */
   /** offsite: this host copies backups off-site (ADR-0043); shows "Copy off-site". */
@@ -27,6 +27,15 @@
     } catch (err) {
       toasts.push({ kind: 'error', title: t('Could not copy off-site'), detail: errorText(err) })
     }
+  }
+
+  // Deleting asks first; a failure stays in that dialog.
+  let doomed = $state<BackupInfo | null>(null)
+  async function remove() {
+    if (!doomed) return
+    await api.deleteBackup(doomed.id, host)
+    toasts.push({ kind: 'info', title: t('Backup deleted') })
+    onchange()
   }
 
   const when = (s: string) => new Date(s).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -121,22 +130,22 @@
       <button class="ui-btn sm" disabled={!session.can('admin')} title={session.why('admin') || t('Create a new machine from this backup')} onclick={() => openRestore(b)}>
         <ArchiveRestore size={14} /> {t('Restore…')}
       </button>
-      <ConfirmButton
-        label={t('Delete')}
-        confirm={t('Delete backup?')}
-        icon={Trash}
-        disabled={!session.can('admin')}
-        title={session.why('admin')}
-        failure={t('Could not delete the backup')}
-        run={async () => {
-          await api.deleteBackup(b.id, host)
-          toasts.push({ kind: 'info', title: t('Backup deleted') })
-          onchange()
-        }}
-      />
+      <button class="ui-btn sm ghost" disabled={!session.can('admin')} title={session.why('admin')} onclick={() => (doomed = b)}>
+        <Trash size={14} /> {t('Delete')}
+      </button>
     </div>
   {/each}
 </div>
+
+<ConfirmDialog
+  bind:open={() => doomed !== null, (open) => { if (!open) doomed = null }}
+  title={t('Delete backup?')}
+  confirm={t('Delete')}
+  danger
+  run={remove}
+>
+  <span><strong class="mono">{doomed?.domain}</strong> · {doomed ? when(doomed.created) : ''}</span>
+</ConfirmDialog>
 
 <Dialog open={restoring !== null} title={t('Restore backup')} subtitle={restoring ? `${restoring.domain}, ${when(restoring.created)}` : ''} onclose={() => (restoring = null)}>
   <form id="restore-form" class="form" onsubmit={restore}>
@@ -177,10 +186,11 @@
   }
   .backup {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
     padding: 10px 2px;
-    border-top: 1px solid var(--border);
+    border-top: var(--border-w) solid var(--border-subtle);
   }
   .backup:first-child {
     border-top: 0;
@@ -195,14 +205,14 @@
     color: var(--accent);
   }
   .info {
-    flex: 1;
+    flex: 1 1 220px;
     min-width: 0;
     display: flex;
     flex-direction: column;
   }
   .when {
     font-weight: 500;
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .tag {
     margin-left: 6px;
@@ -210,7 +220,7 @@
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--text-3);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-weight: 400;
   }
   .tag.ok {
@@ -221,7 +231,7 @@
   }
   .meta {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .form {
     display: flex;
@@ -231,11 +241,11 @@
   .text {
     margin: 0;
     color: var(--text-2);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .hint {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .warn {
     color: var(--warn);

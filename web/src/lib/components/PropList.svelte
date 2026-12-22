@@ -29,9 +29,9 @@
   .row {
     display: grid;
     grid-template-columns: minmax(130px, 38%) 1fr;
-    gap: 16px;
-    padding: 7px 0;
-    border-top: 1px solid var(--border);
+    gap: var(--space-4);
+    padding: var(--space-2) 0;
+    border-top: var(--border-w) solid var(--border-subtle);
     outline: none;
   }
   .row:first-child {
@@ -41,14 +41,14 @@
     display: flex;
     flex-direction: column;
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .tech {
     max-height: 0;
     overflow: hidden;
     opacity: 0;
     color: var(--accent);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     transition:
       max-height var(--dur) var(--ease-out),
       opacity var(--dur) var(--ease-out);
@@ -61,11 +61,11 @@
   dd {
     margin: 0;
     color: var(--text);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
     overflow-wrap: anywhere;
   }
   dd.mono {
-    font-size: 12.5px;
+    font-size: var(--fs-label);
   }
   @media (max-width: 520px) {
     .row {

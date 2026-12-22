@@ -816,7 +816,6 @@ export const tr: Record<string, string> = {
   "Could not copy off-site": "Dışarıya kopyalanamadı",
   "Could not delete {name}": "{name} silinemedi",
   "Could not delete placement rule": "Yerleşim kuralı silinemedi",
-  "Could not delete the backup": "Yedek silinemedi",
   "Could not export": "Dışa aktarılamadı",
   "Could not list the machines": "Makineler listelenemedi",
   "Could not list the shares": "Paylaşımlar listelenemedi",

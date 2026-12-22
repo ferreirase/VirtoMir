@@ -95,7 +95,7 @@
   let id = $props.id()
 </script>
 
-<article class="device" class:open>
+<article class="ui-panel device" class:open>
   <button class="head" aria-expanded={open} aria-controls="{id}-body" onclick={() => (open = !open)}>
     <span class="icon"><Icon size={16} /></span>
     <span class="titles">
@@ -137,13 +137,8 @@
 
 <style>
   .device {
-    background: var(--surface);
-    border: var(--frame) solid var(--border-strong);
-    border-radius: var(--radius-sm);
+    min-width: 0;
     overflow: hidden;
-    box-shadow:
-      var(--bevel),
-      var(--shadow-hard);
   }
   .device:hover,
   .device.open {
@@ -181,19 +176,19 @@
     align-items: center;
     gap: 8px;
     font-weight: 600;
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .badge {
     padding: 1px 7px;
     border-radius: var(--radius-sm);
     background: var(--accent-soft);
     color: var(--accent);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-weight: 600;
   }
   .summary {
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-label);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -201,7 +196,7 @@
   .size {
     flex: none;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-label);
   }
   .chev {
     flex: none;
@@ -235,11 +230,11 @@
     border-radius: var(--radius-sm);
     background: var(--surface-2);
     color: var(--text);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .body {
     padding: 4px 14px 10px 58px;
-    border-top: 1px solid var(--border);
+    border-top: var(--border-w) solid var(--border-subtle);
     animation: reveal var(--dur) var(--ease-out);
   }
   .actions {
@@ -248,12 +243,12 @@
     flex-wrap: wrap;
     padding-top: 10px;
     margin-top: 6px;
-    border-top: 1px solid var(--border);
+    border-top: var(--border-w) solid var(--border-subtle);
   }
   .none {
     margin: 8px 0 4px;
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   @keyframes reveal {
     from {
