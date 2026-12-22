@@ -186,7 +186,7 @@
     .r :global(.power-bolt) {
       stroke: var(--term-black);
       stroke-width: 1.5;
-      animation: power-pulse 3s ease-in-out infinite;
+      animation: power-pulse 2.5s ease-in-out infinite;
     }
     .mercury {
       transform-origin: 12px 18px;
