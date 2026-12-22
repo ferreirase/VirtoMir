@@ -5,18 +5,16 @@
   interface Props {
     tone?: Tone
     dot?: boolean
-    /** The dot breathes: something is alive right now. */
-    pulse?: boolean
     /** A spinner instead of the dot: an operation is under way. */
     busy?: boolean
     title?: string
     children: Snippet
   }
-  let { tone = 'idle', dot = true, pulse = false, busy = false, title, children }: Props = $props()
+  let { tone = 'idle', dot = true, busy = false, title, children }: Props = $props()
 </script>
 
 <span class={['badge', busy ? 'info' : tone]} {title}>
-  {#if busy}<span class="spin"></span>{:else if dot}<span class="dot" class:pulse></span>{/if}
+  {#if busy}<span class="spin"></span>{:else if dot}<span class="dot"></span>{/if}
   {@render children()}
 </span>
 
@@ -57,19 +55,11 @@
     border-radius: var(--radius-pill);
     background: currentColor;
   }
-  .pulse {
-    animation: pulse 2s ease-in-out infinite;
-  }
   .spin {
     border: var(--focus-w) solid currentColor;
     border-right-color: transparent;
     background: none;
     animation: spin 0.8s linear infinite;
-  }
-  @keyframes pulse {
-    50% {
-      opacity: 0.35;
-    }
   }
   @keyframes spin {
     to {

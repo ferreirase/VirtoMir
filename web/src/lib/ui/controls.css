@@ -343,11 +343,45 @@ a.chip:hover {
   height: var(--space-2);
   border-radius: var(--radius-pill);
   background: currentColor;
-  animation: ui-pulse 2s ease-in-out infinite;
 }
-@keyframes ui-pulse {
+
+/* Only healthy status dots, including the host overlay and live readings. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(.live-dot, .badge.ok > .dot, .dot.ok, .dot.up, .dot.online,
+      .host-dot.up, .mdot.on:not(.paused, .crashed), .node-dot:not(.down)) {
+    position: relative;
+    border-radius: var(--radius-pill);
+    animation: status-pulse 2.8s ease-in-out infinite;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: var(--border-w) solid var(--ok);
+      border-radius: inherit;
+      pointer-events: none;
+      animation: status-wave 2.8s ease-out infinite;
+    }
+    &::after {
+      animation-delay: 0.48s;
+    }
+  }
+}
+@keyframes status-pulse {
   50% {
-    opacity: 0.35;
+    scale: 0.85;
+    opacity: 0.72;
+  }
+}
+@keyframes status-wave {
+  from {
+    scale: 1;
+    opacity: 0.65;
+  }
+  80%, to {
+    scale: 2.55;
+    opacity: 0;
   }
 }
 
