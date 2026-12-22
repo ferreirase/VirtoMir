@@ -109,6 +109,7 @@
           grid: { show: false },
           ticks: { stroke: grid, size: 4 },
           space: 80,
+          size: 28,
           // One short line per tick: times within a day, dates for longer ranges.
           values: (_u, splits) =>
             splits.map((t) =>

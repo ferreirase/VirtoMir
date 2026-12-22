@@ -6,6 +6,7 @@
   import { theme } from '../theme.svelte'
   import { toasts } from '../toast.svelte'
   import { api, errorText } from '../api'
+  import StatusBadge from '../ui/StatusBadge.svelte'
   import Search from '@lucide/svelte/icons/search'
   import Terminal from '@lucide/svelte/icons/terminal'
   import Monitor from '@lucide/svelte/icons/monitor'
@@ -208,6 +209,12 @@
     }
   }
 
+  // Arrow keys must not walk the selection out of view.
+  let listEl = $state<HTMLUListElement | null>(null)
+  $effect(() => {
+    listEl?.children[selectedIndex]?.scrollIntoView({ block: 'nearest' })
+  })
+
   $effect(() => {
     // Reset selection index when query changes
     if (query) selectedIndex = 0
@@ -226,7 +233,7 @@
       onclick={(e) => e.stopPropagation()}
     >
       <header class="bar">
-        <span class="prompt">>_</span>
+        <Search size={18} />
         <input
           bind:this={inputEl}
           bind:value={query}
@@ -238,7 +245,7 @@
         <button type="button" class="esc" onclick={close} aria-label={t('Close palette')}>{t('ESC')}</button>
       </header>
 
-      <ul class="results" role="listbox">
+      <ul class="results" role="listbox" bind:this={listEl}>
         {#each filteredItems as item, idx (item.id)}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <li
@@ -255,9 +262,9 @@
               <span class="detail">{item.detail}</span>
             </div>
             {#if item.badge}
-              <span class="tag-badge" class:online={item.badge === 'Running'} class:action={item.badge === 'Action'}>
-                [{item.badge}]
-              </span>
+              <StatusBadge tone={item.badge === 'Running' ? 'ok' : item.badge === 'Action' ? 'info' : 'idle'} dot={item.category === 'VM'}>
+                {item.badge}
+              </StatusBadge>
             {/if}
           </li>
         {:else}
@@ -279,158 +286,135 @@
   .backdrop {
     position: fixed;
     inset: 0;
-    z-index: 9999;
+    z-index: var(--z-modal);
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    padding-top: 80px;
-    background: rgba(0, 0, 0, 0.65);
-    animation: fade-in 100ms var(--ease-out);
+    padding: 12vh var(--space-4) var(--space-4);
+    background: var(--scrim);
+    animation: fade-in var(--dur-fast) var(--ease-out);
   }
   @keyframes fade-in {
     from {
       opacity: 0;
     }
-    to {
-      opacity: 1;
-    }
   }
   .palette {
-    width: 100%;
-    max-width: 640px;
-    border: var(--frame) solid var(--border-strong);
-    background: var(--surface);
-    box-shadow: 6px 6px 0px var(--ink);
     display: flex;
     flex-direction: column;
+    width: 100%;
+    max-width: 640px;
+    max-height: 100%;
     overflow: hidden;
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-pop);
   }
   .bar {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    background: var(--bg-elev);
-    border-bottom: 1px solid var(--border);
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: var(--border-w) solid var(--border);
+    color: var(--text-3);
   }
-  .prompt {
-    font-family: var(--font-sans);
-    font-weight: 700;
-    font-size: 14px;
-    color: var(--accent);
+  .bar > :global(svg) {
+    flex: none;
   }
   input {
     flex: 1;
     min-width: 0;
-    background: transparent;
-    border: none;
+    height: var(--control-h);
+    border: 0;
     outline: none;
+    background: transparent;
     color: var(--text);
-    font-family: var(--font-sans);
-    font-size: 13px;
+    font: inherit;
   }
   input::placeholder {
     color: var(--text-3);
-    font-style: italic;
-    font-size: 11px;
+    font-size: var(--fs-small);
   }
-  .esc {
-    padding: 2px 6px;
-    border: 1px solid var(--border);
+  .esc,
+  kbd {
+    padding: 0 var(--space-2);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius-xs);
     background: var(--surface);
     color: var(--text-3);
-    font-family: var(--font-sans);
-    font-size: 10px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-micro);
+  }
+  .esc {
+    flex: none;
+    height: var(--control-h-sm);
     cursor: pointer;
   }
+  .esc:hover {
+    color: var(--text);
+  }
   .results {
+    min-height: 0;
+    max-height: 400px;
     margin: 0;
-    padding: 4px 0;
-    list-style: none;
-    max-height: 380px;
+    padding: var(--space-2);
     overflow-y: auto;
+    list-style: none;
   }
   .item {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 14px;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
     cursor: pointer;
-    border-bottom: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
-    transition: background 40ms;
   }
   .item.active {
-    background: var(--surface-hover);
-    border-left: 3px solid var(--accent);
+    background: var(--surface-selected);
   }
   .cat-badge {
-    padding: 1px 5px;
-    border: 1px solid var(--border);
-    background: var(--bg-elev);
+    flex: none;
+    width: 68px;
     color: var(--text-3);
-    font-family: var(--font-sans);
-    font-size: 9.5px;
-    font-weight: 700;
+    font-size: var(--fs-micro);
   }
   .text {
-    flex: 1;
-    min-width: 0;
     display: flex;
+    flex: 1;
     flex-direction: column;
+    min-width: 0;
   }
   .title {
-    font-family: var(--font-sans);
-    font-weight: 600;
-    font-size: 13px;
-    color: var(--text);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-medium);
   }
   .detail {
-    font-size: 11px;
-    color: var(--text-3);
-    white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .tag-badge {
-    font-family: var(--font-sans);
-    font-size: 10px;
-    font-weight: 700;
     color: var(--text-3);
-  }
-  .tag-badge.online {
-    color: var(--ok);
-  }
-  .tag-badge.action {
-    color: var(--accent);
+    font-size: var(--fs-label);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .empty {
-    padding: 24px;
-    text-align: center;
+    padding: var(--space-6);
     color: var(--text-3);
-    font-family: var(--font-sans);
-    font-size: 12px;
+    font-size: var(--fs-small);
+    text-align: center;
   }
   .footer {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 14px;
-    background: var(--bg-elev);
-    border-top: 1px solid var(--border);
-    font-family: var(--font-sans);
-    font-size: 10.5px;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    border-top: var(--border-w) solid var(--border);
     color: var(--text-3);
+    font-size: var(--fs-micro);
   }
   kbd {
-    padding: 1px 4px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text-2);
-    font-size: 9.5px;
-    margin-right: 3px;
+    margin-right: var(--space-1);
   }
   .count {
-    color: var(--text-2);
-    font-weight: 600;
+    margin-left: auto;
   }
 </style>

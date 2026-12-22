@@ -136,9 +136,10 @@
   </section>
 {/if}
 
-<Card title={t('Host history')}>
+<Card title={t('Host history')} class="history">
   {#snippet actions()}<RangeTabs bind:value={histRange} live={false} />{/snippet}
   <div class="h-grid">
+    <div class="ui-panel h-card">
     <HistoryChart
       title={t('CPU and memory')}
       unit="percent"
@@ -148,6 +149,8 @@
         { key: 'host.mem', label: t('Memory'), color: '--chart-4', dashed: true },
       ]}
     />
+    </div>
+    <div class="ui-panel h-card">
     <HistoryChart
       title={t('Disks')}
       unit="bps"
@@ -157,6 +160,8 @@
         { key: 'host.disk.write', label: t('Write'), color: '--chart-4', dashed: true },
       ]}
     />
+    </div>
+    <div class="ui-panel h-card">
     <HistoryChart
       title={t('Network')}
       unit="bps"
@@ -166,6 +171,7 @@
         { key: 'host.net.tx', label: t('Send'), color: '--chart-4', dashed: true },
       ]}
     />
+    </div>
   </div>
 </Card>
 </div>
@@ -213,7 +219,27 @@
   .h-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
-    gap: var(--space-6);
+    gap: var(--grid-gap);
+  }
+  .h-card {
+    min-width: 0;
+    padding: var(--space-4);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow);
+  }
+  /* The host cards and each history chart come forward under the pointer, then settle back. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .ov-main :global(.ui-panel:not(.history)) {
+      transition:
+        transform 240ms var(--ease-out),
+        box-shadow 240ms var(--ease-out);
+    }
+    .ov-main :global(.ui-panel:not(.history):hover) {
+      position: relative;
+      z-index: var(--z-base);
+      transform: translateY(-3px) scale(1.008);
+      box-shadow: var(--shadow-pop);
+    }
   }
   .fleet {
     display: flex;
