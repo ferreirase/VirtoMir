@@ -39,7 +39,11 @@ export function tooltip(node: HTMLElement, text: string | undefined) {
     node.setAttribute('aria-describedby', id)
     addEventListener('scroll', hide, true)
   }
-  const enter = () => (timer = setTimeout(show, 80))
+  // One pending tip at a time: a timer left behind would show a tip that nothing removes.
+  const enter = () => {
+    clearTimeout(timer)
+    timer = setTimeout(show, 80)
+  }
   const key = (e: KeyboardEvent) => e.key === 'Escape' && hide()
 
   const events: [string, EventListener][] = [
