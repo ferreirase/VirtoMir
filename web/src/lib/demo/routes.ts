@@ -1734,6 +1734,8 @@ export function handle(method: string, url: URL, body: any): Reply {
       return json({ kinds: ['sev', 'sev-snp'] })
     case 'GET /api/v1/host/ksm':
       return json({ supported: true, active: true, pagesShared: 81234, pagesSharing: 412870, pagesUnshared: 96120, pagesVolatile: 2210, savedBytes: 412870 * 4096, sleepMillisecs: 20, pagesToScan: 100 })
+    case 'PUT /api/v1/host/ksm':
+      return json({ supported: true, active: !!body?.active, pagesShared: 81234, pagesSharing: 412870, pagesUnshared: 96120, pagesVolatile: 2210, savedBytes: body?.active ? 412870 * 4096 : 0, sleepMillisecs: 20, pagesToScan: 100 })
     case 'GET /api/v1/activity/siem':
       return json({ enabled: false, target: '', facility: 1, tag: 'virtomir', hostname: '' })
     case 'GET /api/v1/storage/zfs/replications':

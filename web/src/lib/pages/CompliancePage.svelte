@@ -15,6 +15,7 @@
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert'
   import ChevronDown from '@lucide/svelte/icons/chevron-down'
   import Lock from '@lucide/svelte/icons/lock'
+  import { list } from '../reply'
   import { api, errorText, type AuditVerification, type CheckSeverity, type CheckStatus, type FIPSInfo, type HostCompliance } from '../api'
   import { ent, type ReportFormat } from '../enterprise'
   import { session } from '../session.svelte'
@@ -412,16 +413,16 @@
         </div>
         <div class="tls-item">
           <span class="label">{t('Cipher suites')}</span>
-          {#if fips.cipherSuites.length}
-            <ul class="mono list">{#each fips.cipherSuites as s (s)}<li>{s}</li>{/each}</ul>
+          {#if list(fips.cipherSuites).length}
+            <ul class="mono list">{#each list(fips.cipherSuites) as s (s)}<li>{s}</li>{/each}</ul>
           {:else}
             <span class="muted">{t('All Go defaults')}</span>
           {/if}
         </div>
         <div class="tls-item">
           <span class="label">{t('Elliptic curves')}</span>
-          {#if fips.curves.length}
-            <span class="mono" title={fips.curves.join(', ')}>{fips.curves.join(', ')}</span>
+          {#if list(fips.curves).length}
+            <span class="mono" title={list(fips.curves).join(', ')}>{list(fips.curves).join(', ')}</span>
           {:else}
             <span class="muted">{t('All Go defaults')}</span>
           {/if}
