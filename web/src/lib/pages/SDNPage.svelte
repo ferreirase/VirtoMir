@@ -26,13 +26,13 @@
   } from '../sdn'
 
   let { tab = '' }: { tab?: string } = $props()
-  const TABS = [
+  const TABS = $derived([
     { key: 'vpcs', label: t('VPCs & subnets') },
     { key: 'security', label: t('Security groups') },
     { key: 'loadbalancers', label: t('Load balancers') },
     { key: 'floating-ips', label: t('Floating IPs') },
     { key: 'status', label: t('OVN & tunnels') },
-  ]
+  ])
   let view = $derived(TABS.some((x) => x.key === tab) ? tab : 'vpcs')
   const go = (k: string) => router.navigate(`/sdn${k === 'vpcs' ? '' : '#' + k}`, { replace: true })
 
@@ -189,7 +189,7 @@
     if (r.protocol !== 'tcp' && r.protocol !== 'udp') delete r.portMin, delete r.portMax
     if (await act(() => sdn.addRule(ruleFor!.group.id, r), t('Rule added'))) ruleFor = null
   }
-  const ACTION: Record<string, string> = { allow: t('allow'), 'allow-related': t('allow'), drop: t('drop'), reject: t('reject') }
+  const ACTION: Record<string, string> = $derived({ allow: t('allow'), 'allow-related': t('allow'), drop: t('drop'), reject: t('reject') })
 
   // ---- Load balancers ---------------------------------------------------------------------------
   // The health check's settings as typed: empty port = the member's own, empty source = the

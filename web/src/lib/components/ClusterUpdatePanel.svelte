@@ -79,7 +79,7 @@
     }
   }
 
-  const KIND: Record<LCMStepKind, string> = {
+  const KIND: Record<LCMStepKind, string> = $derived({
     precheck: t('Pre-check'),
     enter_maintenance: t('Enter maintenance'),
     evacuate: t('Move machines away'),
@@ -90,8 +90,8 @@
     exit_maintenance: t('Leave maintenance'),
     move_back: t('Move machines back'),
     aborted: t('Aborted'),
-  }
-  const STATE: Record<string, string> = {
+  })
+  const STATE: Record<string, string> = $derived({
     planned: t('planned'),
     running: t('running'),
     paused: t('paused'),
@@ -100,7 +100,7 @@
     aborted: t('aborted'),
     done: t('done'),
     skipped: t('skipped'),
-  }
+  })
   const TONE: Record<string, string> = { running: 'warn', paused: 'warn', succeeded: 'ok', done: 'ok', failed: 'danger', aborted: 'danger', skipped: 'idle', planned: 'idle' }
   let hostName = (id: string) => cluster.members.find((m) => m.id === id)?.name ?? id.slice(0, 8)
   let doneHosts = $derived(

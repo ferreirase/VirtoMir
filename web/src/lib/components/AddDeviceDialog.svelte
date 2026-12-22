@@ -10,13 +10,13 @@
 
   /** What each kind is for, in plain words. "once": a machine has at most one. */
   const KINDS: { kind: ExtraDeviceKind; title: string; text: string; icon: typeof Timer; once?: boolean }[] = [
-    { kind: 'filesystem', title: t('Shared folder'), text: t('A folder of this host, mounted inside the guest (virtiofs).'), icon: FolderSymlink },
-    { kind: 'clipboard', title: t('Clipboard sharing'), text: t('Copy and paste between the console and the guest.'), icon: ClipboardCopy, once: true },
-    { kind: 'video', title: t('Video card and monitors'), text: t('Change the display adapter or give the guest up to 4 monitors.'), icon: Gpu },
-    { kind: 'mdev', title: t('vGPU slice'), text: t('A share of a host graphics card split into mediated devices.'), icon: Layers },
-    { kind: 'watchdog', title: t('Watchdog'), text: t('Resets or stops the machine when the guest hangs (or changes what an existing one does).'), icon: Timer },
-    { kind: 'tpm', title: 'TPM 2.0', text: t('Trusted Platform Module, needed by Windows 11 and disk encryption.'), icon: ShieldCheck, once: true },
-    { kind: 'rng', title: t('Random number generator'), text: t('Gives the guest entropy from the host, so it boots and makes keys faster.'), icon: Dices, once: true },
+    { kind: 'filesystem', get title() { return t('Shared folder') }, get text() { return t('A folder of this host, mounted inside the guest (virtiofs).') }, icon: FolderSymlink },
+    { kind: 'clipboard', get title() { return t('Clipboard sharing') }, get text() { return t('Copy and paste between the console and the guest.') }, icon: ClipboardCopy, once: true },
+    { kind: 'video', get title() { return t('Video card and monitors') }, get text() { return t('Change the display adapter or give the guest up to 4 monitors.') }, icon: Gpu },
+    { kind: 'mdev', get title() { return t('vGPU slice') }, get text() { return t('A share of a host graphics card split into mediated devices.') }, icon: Layers },
+    { kind: 'watchdog', get title() { return t('Watchdog') }, get text() { return t('Resets or stops the machine when the guest hangs (or changes what an existing one does).') }, icon: Timer },
+    { kind: 'tpm', title: 'TPM 2.0', get text() { return t('Trusted Platform Module, needed by Windows 11 and disk encryption.') }, icon: ShieldCheck, once: true },
+    { kind: 'rng', get title() { return t('Random number generator') }, get text() { return t('Gives the guest entropy from the host, so it boots and makes keys faster.') }, icon: Dices, once: true },
   ]
 </script>
 

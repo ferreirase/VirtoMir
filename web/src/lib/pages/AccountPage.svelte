@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t as tt, lang, LANGS, setLang, type Lang } from '../i18n.svelte'
+  import { t as tt, i18n, LANGS, setLang, type Lang } from '../i18n.svelte'
   import { router } from '../router.svelte'
   import QuotasCard from '../components/QuotasCard.svelte'
   import IntegrationsCard from '../components/IntegrationsCard.svelte'
@@ -33,11 +33,11 @@
     void load()
   })
 
-  const ROLES: { key: Role; label: string; can: string }[] = [
+  const ROLES: { key: Role; label: string; can: string }[] = $derived([
     { key: 'viewer', label: tt('Viewer'), can: tt('Sees machines, metrics and XML. Changes nothing.') },
     { key: 'operator', label: tt('Operator'), can: tt('Also starts and stops machines, opens consoles, changes CDs, takes and reverts snapshots.') },
     { key: 'admin', label: tt('Admin'), can: tt('Also creates, deletes and reconfigures machines, storage and networks.') },
-  ]
+  ])
   let allowedRoles = $derived(ROLES.filter((r) => session.can(r.key)))
   let me = $derived(ROLES.find((r) => r.key === session.role))
 
@@ -98,7 +98,7 @@
   </div>
   <label class="lang-pick">
     <span>{tt('Language')}</span>
-    <select class="ui-input" value={lang} onchange={(e) => setLang(e.currentTarget.value as Lang)}>
+    <select class="ui-input" value={i18n.lang} onchange={(e) => setLang(e.currentTarget.value as Lang)}>
       {#each LANGS as l (l.id)}<option value={l.id}>{l.label}</option>{/each}
     </select>
   </label>

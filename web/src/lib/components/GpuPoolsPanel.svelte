@@ -33,7 +33,7 @@
     void load()
   })
 
-  const KIND: Record<GPUKind, string> = { whole: t('Whole card (passthrough)'), mdev: t('vGPU slice'), mig: t('MIG instance') }
+  const KIND: Record<GPUKind, string> = $derived({ whole: t('Whole card (passthrough)'), mdev: t('vGPU slice'), mig: t('MIG instance') })
 
   // Profiles the cluster's cards offer, for the form's picker.
   let mdevTypes = $derived([...new Map(gpus.flatMap((g) => g.mdevTypes ?? []).map((m) => [m.id, m])).values()])

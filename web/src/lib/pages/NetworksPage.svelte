@@ -89,7 +89,7 @@
     }
   }
 
-  const MODE: Record<string, { label: string; hint: string }> = {
+  const MODE: Record<string, { label: string; hint: string }> = $derived({
     nat: { label: t('NAT'), hint: t('Machines reach the outside world through the host; they are not reachable from the LAN.') },
     route: { label: t('Routed'), hint: t('Machines get their own subnet, routed by the host (needs a route on your router).') },
     open: { label: t('Open'), hint: t('Routed without any firewall rules from libvirt.') },
@@ -97,7 +97,7 @@
     bridge: { label: t('Bridged'), hint: t('Machines join the physical LAN through a host bridge, like real computers.') },
     vxlan: { label: t('VXLAN overlay'), hint: t('One layer-2 network spanning several hosts, tunnelled over their existing network (UDP 4789).') },
     hostdev: { label: t('SR-IOV'), hint: t('Each machine gets its own virtual function of an SR-IOV network card, passed through (Physical network page).') },
-  }
+  })
 
   // VXLAN carries guest frames between hosts as plain UDP (#33 tracks encrypting it); say so where it is chosen and shown.
   const VXLAN_PLAIN = "Guest traffic crosses the hosts' network unencrypted. Use it on a network you trust, or run the hosts over a VPN."

@@ -108,14 +108,14 @@
       toasts.push({ kind: 'error', title: t('Could not load the choices'), detail: errorText(e) })
     }
   }
-  const problems: Record<string, string> = {
+  const problems: Record<string, string> = $derived({
     name: t('The name is 3 to 30 lower-case letters, digits and dashes, starting with a letter.'),
     image: t('Choose the cloud image the nodes start from.'),
     network: t('Choose the network of the nodes.'),
     vip: t('Three control planes share one API address: give it, or an IP pool to take it from.'),
     'cp-size': t('A control plane needs at least 2 vCPUs and 1800 MiB of memory.'),
     workers: t('A cluster has 0 to 50 workers.'),
-  }
+  })
   let problem = $derived(form ? (problems[specProblem(form)] ?? '') : '')
   async function create() {
     if (!form || problem) return

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { t } from './i18n.svelte'
-import { tr } from './locales/tr'
+import { pt } from './locales/pt'
 import { untranslated } from './locales/untranslated'
 
 const placeholders = (s: string) => new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))
@@ -13,8 +13,8 @@ describe('i18n', () => {
     expect(t('{a}', { a: undefined })).toBe('')
   })
 
-  it('Turkish strings use only the placeholders of their key', () => {
-    const bad = Object.entries(tr).filter(([k, v]) => [...placeholders(v)].some((p) => !placeholders(k).has(p)))
+  it('Portuguese strings use only the placeholders of their key', () => {
+    const bad = Object.entries(pt).filter(([k, v]) => [...placeholders(v)].some((p) => !placeholders(k).has(p)))
     expect(bad).toEqual([])
   })
 
@@ -29,7 +29,7 @@ describe('i18n', () => {
     for (const [file, code] of Object.entries(sources)) {
       for (const m of code.matchAll(/\bt\(\s*(['"])((?:(?!\1)[^\\]|\\.)*)\1/g)) {
         const key = m[2].replace(/\\(['"\\])/g, '$1')
-        if (!(key in tr) && !untranslated.has(key)) missing.add(`${file}: ${key}`)
+        if (!(key in pt) && !untranslated.has(key)) missing.add(`${file}: ${key}`)
       }
     }
     expect([...missing]).toEqual([])
@@ -44,17 +44,17 @@ describe('i18n', () => {
       eager: true,
     }) as Record<string, string>
     const code = Object.values(sources).join('\n').replace(/\\(['"\\])/g, '$1')
-    const unused = [...Object.keys(tr), ...untranslated].filter((k) => !code.includes(k))
+    const unused = [...Object.keys(pt), ...untranslated].filter((k) => !code.includes(k))
     expect(unused).toEqual([])
   })
 
-  it('Turkish strings are not empty and differ from a blank key', () => {
-    expect(Object.entries(tr).filter(([k, v]) => !k.trim() || !v.trim())).toEqual([])
-    expect(Object.keys(tr).length).toBeGreaterThan(1000)
+  it('Portuguese strings are not empty and differ from a blank key', () => {
+    expect(Object.entries(pt).filter(([k, v]) => !k.trim() || !v.trim())).toEqual([])
+    expect(Object.keys(pt).length).toBeGreaterThan(1000)
   })
 
-  it('Turkish translations are sorted by key with no duplicates', () => {
-    const keys = Object.keys(tr)
+  it('Portuguese translations are sorted by key with no duplicates', () => {
+    const keys = Object.keys(pt)
     expect(keys.length).toBeGreaterThan(1900)
     for (let i = 1; i < keys.length; i++) {
       expect(keys[i].localeCompare(keys[i - 1], 'en')).toBeGreaterThanOrEqual(0)

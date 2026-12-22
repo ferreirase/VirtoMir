@@ -1,33 +1,39 @@
 // UI language (ADR-0047). The English text is the key (gettext style): t('Start') looks it up
 // in the active language and falls back to the English text, so an untranslated string is
-// never blank. {name} placeholders are filled from vars. Changing the language reloads the
-// page, so labels computed once in scripts follow too.
+// never blank. {name} placeholders are filled from vars. i18n.lang is reactive, so a
+// language change updates the page in place.
 
-import { tr } from './locales/tr'
+import { pt } from './locales/pt'
 
-export type Lang = 'en' | 'tr'
+export type Lang = 'en' | 'pt'
 export const LANGS: { id: Lang; label: string }[] = [
   { id: 'en', label: 'English' },
-  { id: 'tr', label: 'Türkçe' },
+  { id: 'pt', label: 'Português (BR)' },
 ]
 
 const KEY = 'virtomir.lang'
-const DICTS: Record<Lang, Record<string, string>> = { en: {}, tr }
+const DICTS: Record<Lang, Record<string, string>> = { en: {}, pt }
 
 function initial(): Lang {
   try {
     const saved = localStorage.getItem(KEY)
-    if (saved === 'en' || saved === 'tr') return saved
+    if (saved === 'en' || saved === 'pt') return saved
   } catch {
     /* storage blocked: follow the browser */
   }
   // Only in a browser: Node (tests) also has a navigator, with the machine's locale, and some
   // tests stub window for the router, so look for a document.
-  return typeof document !== 'undefined' && navigator.language?.toLowerCase().startsWith('tr') ? 'tr' : 'en'
+  return typeof document !== 'undefined' && navigator.language?.toLowerCase().startsWith('pt') ? 'pt' : 'en'
 }
 
-export const lang: Lang = initial()
-if (typeof document !== 'undefined') document.documentElement.lang = lang
+/** Reactive: whatever calls t() in a template or a $derived follows a language change.
+ *  A value computed once (a constant list) needs a getter or $derived to follow it too. */
+export const i18n = $state({ lang: initial() })
+
+function markDocument() {
+  if (typeof document !== 'undefined') document.documentElement.lang = i18n.lang === 'pt' ? 'pt-BR' : i18n.lang
+}
+markDocument()
 
 export function setLang(l: Lang) {
   try {
@@ -35,12 +41,13 @@ export function setLang(l: Lang) {
   } catch {
     /* not remembered; still switch for this page */
   }
-  location.reload()
+  i18n.lang = l
+  markDocument()
 }
 
 /** Translate an English UI string; {name} placeholders come from vars. */
 export function t(s: string, vars?: Record<string, unknown>): string {
-  let out = DICTS[lang][s] ?? s
+  let out = DICTS[i18n.lang][s] ?? s
   if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k] ?? "") : m))
   return out
 }

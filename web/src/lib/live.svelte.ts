@@ -30,14 +30,14 @@ function sum<T>(xs: T[] | undefined, f: (x: T) => number): number {
 
 /** Labels for actions: button text and the in-progress text. */
 export const ACTIONS: Record<Action, { label: string; progress: string }> = {
-  start: { label: t('Start'), progress: t('Starting…') },
-  shutdown: { label: t('Shut down'), progress: t('Shutting down…') },
-  reboot: { label: t('Reboot'), progress: t('Rebooting…') },
-  'force-off': { label: t('Force off'), progress: t('Powering off…') },
-  pause: { label: t('Pause'), progress: t('Pausing…') },
-  resume: { label: t('Resume'), progress: t('Resuming…') },
-  reset: { label: t('Reset'), progress: t('Resetting…') },
-  save: { label: t('Save to disk'), progress: t('Saving memory…') },
+  start: { get label() { return t('Start') }, get progress() { return t('Starting…') } },
+  shutdown: { get label() { return t('Shut down') }, get progress() { return t('Shutting down…') } },
+  reboot: { get label() { return t('Reboot') }, get progress() { return t('Rebooting…') } },
+  'force-off': { get label() { return t('Force off') }, get progress() { return t('Powering off…') } },
+  pause: { get label() { return t('Pause') }, get progress() { return t('Pausing…') } },
+  resume: { get label() { return t('Resume') }, get progress() { return t('Resuming…') } },
+  reset: { get label() { return t('Reset') }, get progress() { return t('Resetting…') } },
+  save: { get label() { return t('Save to disk') }, get progress() { return t('Saving memory…') } },
 }
 
 /** State an action is finished at; reboot has no visible end state. */

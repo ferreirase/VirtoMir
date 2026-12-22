@@ -20,7 +20,10 @@
 
   let newer = $state('')
   let quorum = $state<{ votes: number; total: number; ok: boolean } | null>(null)
-  let storageIssue = $state('')
+  let storage = $state<{ stopped: number; full?: { name: string; pct: number } }>({ stopped: 0 })
+  let storageIssue = $derived(
+    storage.stopped ? t('Stopped storage pools: {n}', { n: storage.stopped }) : storage.full ? t('{name} is {pct}% full', storage.full) : '',
+  )
   let running = $state(0)
 
   $effect(() => {
@@ -32,9 +35,9 @@
         const pools = await api.pools()
         const stopped = pools.filter((p) => !p.active)
         const full = pools.find((p) => p.active && poolFills(p) && p.capacityBytes > 0 && p.allocationBytes / p.capacityBytes > 0.9)
-        storageIssue = stopped.length ? t('Stopped storage pools: {n}', { n: stopped.length }) : full ? t('{name} is {pct}% full', { name: full.name, pct: Math.round((full.allocationBytes / full.capacityBytes) * 100) }) : ''
+        storage = { stopped: stopped.length, full: full && { name: full.name, pct: Math.round((full.allocationBytes / full.capacityBytes) * 100) } }
       } catch {
-        storageIssue = ''
+        storage = { stopped: 0 }
       }
       try {
         running = (await api.jobs()).filter((j: Job) => j.state === 'running').length
@@ -55,14 +58,14 @@
     return () => clearInterval(iv)
   })
 
-  const PAGE: Record<string, string> = {
+  const PAGE: Record<string, string> = $derived({
     overview: t('Overview'), machines: t('Machines'), new: t('New machine'), import: t('Import'), storage: t('Storage'),
     networks: t('Networks'), backups: t('Backups'), alerts: t('Alerts'), activity: t('Activity'), account: t('Account'),
     hardware: t('Hardware'), reports: t('Reports'), insights: t('Insights'), cluster: t('Cluster'), setup: t('Setup'),
     library: t('Content Library'), sdn: t('SDN'), ceph: t('Ceph'), physnet: t('Physical network'), k8s: t('Kubernetes'),
     baremetal: t('Bare metal'), projects: t('Projects'), catalog: t('Catalog'), settings: t('Host settings'),
     compliance: t('Compliance'), 'vmware-import': t('Import'),
-  }
+  })
   let hostName = $derived((cluster.clustered ? cluster.current?.name : null) ?? live.host?.hostname?.split('.')[0] ?? '')
   let machineName = $derived(
     router.route.name === 'machine' ? (live.snapshot?.domains.find((d) => d.uuid === (router.route as { uuid: string }).uuid)?.name ?? '') : '',

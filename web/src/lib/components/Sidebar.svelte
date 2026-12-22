@@ -1,7 +1,7 @@
 <script lang="ts">
   import { slide } from 'svelte/transition'
   import { cubicOut } from 'svelte/easing'
-  import { t, lang, LANGS, setLang } from '../i18n.svelte'
+  import { t, i18n, LANGS, setLang } from '../i18n.svelte'
   import Server from '@lucide/svelte/icons/server'
   import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard'
   import Sun from '@lucide/svelte/icons/sun'
@@ -31,7 +31,6 @@
   import Check from '@lucide/svelte/icons/check'
   import ChevronRight from '@lucide/svelte/icons/chevron-right'
   import Settings from '@lucide/svelte/icons/settings'
-  import MessageSquarePlus from '@lucide/svelte/icons/message-square-plus'
   import PanelLeftClose from '@lucide/svelte/icons/panel-left-close'
   import PanelLeftOpen from '@lucide/svelte/icons/panel-left-open'
   import X from '@lucide/svelte/icons/x'
@@ -42,37 +41,23 @@
   import { isActive, live } from '../live.svelte'
   import { machineHref, router } from '../router.svelte'
   import { theme, type ThemePref } from '../theme.svelte'
-  import { api } from '../api'
-  import { ent } from '../enterprise'
-  import { feedbackURL, type FeedbackSetup } from '../feedback'
 
 
   type Status = 'up' | 'degraded' | 'down' | 'pending'
-  // The feedback link opens the quick form with this host's versions filled in (never its name).
-  let fbSetup = $state<FeedbackSetup>({})
-  let fbLoaded = false
-  $effect(() => {
-    if (!session.ready || fbLoaded) return
-    fbLoaded = true
-    api.version().then((v) => (fbSetup.version = v.version)).catch(() => {})
-    ent.chassis().then((c) => (fbSetup.os = c.os)).catch(() => {})
-  })
-  let fbHref = $derived(feedbackURL({ ...fbSetup, libvirt: live.host?.libvirtVersion, qemu: live.host?.hypervisorVersion }, 'app'))
-
   let status = $derived<Status>(
     !live.streamOpen ? 'down' : live.snapshot?.connected === false ? 'degraded' : live.snapshot ? 'up' : 'pending',
   )
-  const STATUS_TEXT: Record<Status, string> = {
+  const STATUS_TEXT: Record<Status, string> = $derived({
     up: t('Connected'),
     degraded: t('libvirt unreachable'),
     down: t('VirtoMir unreachable'),
     pending: t('Connecting…'),
-  }
+  })
 
   type NavItem = { name: string; href: string; label: string; icon: typeof Server; role: 'viewer' | 'operator' | 'admin'; beta?: boolean }
   // Daily single-host work is always visible, under three headings; everything else lives in
   // groups that open on demand (P1: nothing is hidden for good, it is one click deeper).
-  const SECTIONS: { label: string; items: NavItem[] }[] = [
+  const SECTIONS: { label: string; items: NavItem[] }[] = $derived([
     {
       label: t('General'),
       items: [
@@ -95,7 +80,7 @@
         { name: 'backups', href: '/backups', label: t('Backups'), icon: Archive, role: 'viewer' },
       ],
     },
-  ]
+  ])
   type Group = { id: string; label: string; icon: typeof Server; items: NavItem[] }
   let GROUPS = $derived<Group[]>(
     [
@@ -165,6 +150,35 @@
     return () => cancelAnimationFrame(frame)
   })
 
+  // The wheel never reaches the page behind: it scrolls what is under the pointer inside the
+  // sidebar, and is swallowed when there is nothing left to scroll (Ctrl+wheel still zooms).
+  $effect(() => {
+    const aside = drawer
+    if (!aside) return
+    const onwheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return
+      for (let el = e.target as HTMLElement | null; el && el !== aside; el = el.parentElement) {
+        const room = e.deltaY < 0 ? el.scrollTop : el.scrollHeight - el.clientHeight - el.scrollTop
+        if (room >= 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return
+      }
+      e.preventDefault()
+    }
+    aside.addEventListener('wheel', onwheel, { passive: false })
+    return () => aside.removeEventListener('wheel', onwheel)
+  })
+
+  // Account, host settings and sign-out sit behind the user's picture.
+  let userOpen = $state(false)
+  let userShown = $derived(userOpen && nav.mode !== 'rail')
+  $effect(() => {
+    if (nav.mode === 'rail') userOpen = false
+  })
+  function toggleUser() {
+    if (nav.mode !== 'rail') return void (userOpen = !userOpen)
+    nav.toggleCollapsed()
+    userOpen = true
+  }
+
   // The phone drawer takes the focus while open and gives it back to its button.
   let drawer = $state<HTMLElement>()
   let wasOpen = false
@@ -224,11 +238,11 @@
   let current = $derived(router.route.name === 'machine' ? router.route.uuid : null)
 
 
-  const THEMES: { key: ThemePref; icon: typeof Sun; label: string }[] = [
+  const THEMES: { key: ThemePref; icon: typeof Sun; label: string }[] = $derived([
     { key: 'light', icon: Sun, label: t('Light') },
     { key: 'system', icon: MonitorCog, label: t('Match system') },
     { key: 'dark', icon: Moon, label: t('Dark') },
-  ]
+  ])
 </script>
 
 <svelte:window onclickcapture={clickOutside} />
@@ -394,18 +408,28 @@
 
   <footer>
     {#if session.info}
-      <a class="who" class:active={router.route.name === 'account'} href="/account" onclick={router.link} title={t('Your account, API tokens and updates')}>
-        <span class="avatar"><UserRound size={14} /></span>
-        <span class="uname">{session.info.user ?? t('dev mode')}<small>{session.role}</small></span>
-      </a>
-      {#if session.can('admin')}
-        <a class="icon" class:active={router.route.name === 'settings'} href="/settings" onclick={router.link} title={t('Host settings')} aria-label={t('Host settings')}><Settings size={15} /></a>
-      {/if}
-      {#if session.info.user}
-        <button class="icon" title={t('Sign out')} aria-label={t('Sign out')} onclick={() => session.logout()}><LogOut size={15} /></button>
-      {/if}
+      <div class="user">
+        {#if userShown}
+          <div class="umenu" transition:slide={unfold}>
+            <a class="item" class:active={router.route.name === 'account'} href="/account" title={t('Your account, API tokens and updates')} onclick={(e) => ((userOpen = false), router.link(e))}>
+              <UserRound size={16} /><span class="label">{t('Account')}</span>
+            </a>
+            {#if session.can('admin')}
+              <a class="item" class:active={router.route.name === 'settings'} href="/settings" onclick={(e) => ((userOpen = false), router.link(e))}>
+                <Settings size={16} /><span class="label">{t('Host settings')}</span>
+              </a>
+            {/if}
+            {#if session.info.user}
+              <button class="item" onclick={() => session.logout()}><LogOut size={16} /><span class="label">{t('Sign out')}</span></button>
+            {/if}
+          </div>
+        {/if}
+        <button class="who" class:active={userShown || router.route.name === 'account' || router.route.name === 'settings'} aria-expanded={userShown} title={session.info.user ?? t('dev mode')} onclick={toggleUser}>
+          <span class="avatar"><UserRound size={14} /></span>
+          <span class="uname">{session.info.user ?? t('dev mode')}<small>{session.role}</small></span>
+        </button>
+      </div>
     {/if}
-    <a class="icon feedback" href={fbHref} target="_blank" rel="noopener" title={t('Idea / Report a bug')} aria-label={t('Idea / Report a bug')}><MessageSquarePlus size={15} /></a>
     <div class="themes" role="radiogroup" aria-label={t('Theme')}>
       {#each THEMES as t (t.key)}
         {@const Icon = t.icon}
@@ -416,7 +440,7 @@
     </div>
     <div class="themes langs" role="radiogroup" aria-label="Language / Dil">
       {#each LANGS as l (l.id)}
-        <button role="radio" aria-checked={lang === l.id} class:active={lang === l.id} title={l.label} onclick={() => lang !== l.id && setLang(l.id)}>{l.id.toUpperCase()}</button>
+        <button role="radio" aria-checked={i18n.lang === l.id} class:active={i18n.lang === l.id} title={l.label} onclick={() => i18n.lang !== l.id && setLang(l.id)}>{l.id.toUpperCase()}</button>
       {/each}
     </div>
   </footer>
@@ -612,6 +636,7 @@
     margin-left: auto;
   }
   aside nav {
+    overscroll-behavior: contain;
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -763,7 +788,26 @@
     padding: var(--space-3);
     border-top: var(--border-w) solid var(--border);
   }
+  .user {
+    display: flex;
+    flex: 1 1 100%;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .umenu {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-bottom: var(--space-2);
+    border-bottom: var(--border-w) solid var(--border);
+  }
   .who {
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
     display: flex;
     flex: 1;
     align-items: center;
@@ -912,8 +956,7 @@
   .rail footer {
     flex-direction: column;
   }
-  .rail .themes,
-  .rail .feedback {
+  .rail .themes {
     display: none;
   }
   .rail .who {

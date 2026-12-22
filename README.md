@@ -156,7 +156,7 @@ Everything else, from alerts and reports to Kubernetes clusters and the VMware i
 
 <p align="center"><img src="docs/screenshots/mobile.png" alt="On a phone" width="260"></p>
 
-<sub>Screenshots from the <a href="https://onurbaydas.github.io/VirtoMir/demo/">online demo</a> (VirtoMir 1.2, made-up hosts and machines). Dark, light and "match system" themes; works on phones too. The UI speaks English and Turkish.</sub>
+<sub>Screenshots from the <a href="https://onurbaydas.github.io/VirtoMir/demo/">online demo</a> (VirtoMir 1.2, made-up hosts and machines). Dark, light and "match system" themes; works on phones too. The UI speaks English and Brazilian Portuguese.</sub>
 </details>
 
 ## How it works

@@ -174,12 +174,12 @@
     }
   }
 
-  const MODES = [
+  const MODES = $derived([
     { key: 'host-passthrough', label: t('Same as host'), hint: t('Fastest; the guest sees your real CPU. Live migration only to hosts with the identical CPU.') },
     { key: 'host-model', label: t('Closest to host'), hint: t('Nearly as fast, a bit more portable.') },
     { key: 'maximum', label: t('Everything supported'), hint: t('All features the hypervisor can offer.') },
     { key: 'custom', label: t('Named model'), hint: t('A fixed CPU model, e.g. for migration across different hosts.') },
-  ] as const
+  ] as const)
 
   // A model every host of the cluster runs, so the machine can be live-migrated anywhere.
   let baselineBusy = $state(false)

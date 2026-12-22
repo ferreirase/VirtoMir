@@ -14,11 +14,11 @@
   import StatusBadge from '../ui/StatusBadge.svelte'
   import ConfirmDialog from '../ui/ConfirmDialog.svelte'
 
-  const MODE_HINTS: Record<DRSMode, string> = {
+  const MODE_HINTS: Record<DRSMode, string> = $derived({
     manual: t('DRS only recommends; you apply each move.'),
     partially_automated: t('New machines are suggested the best host; moves stay recommendations.'),
     fully_automated: t('Every 5 minutes each host live-migrates one of its own machines when the cluster is out of balance (never the same machine twice within 30 minutes).'),
-  }
+  })
 
   let status = $state<DRSStatus | null>(null)
   let loading = $state(false)
@@ -39,11 +39,11 @@
       .filter((m) => !vmFilter.trim() || `${m.name} ${m.hostName}`.toLowerCase().includes(vmFilter.trim().toLowerCase()))
       .sort((a, b) => a.name.localeCompare(b.name)),
   )
-  const KIND_LABEL = {
+  const KIND_LABEL = $derived({
     vm_anti_affinity: t('Keep apart'),
     vm_affinity: t('Keep together'),
     vm_host_affinity: t('Keep on {host}'),
-  }
+  })
 
   async function openRuleDialog() {
     showRuleDialog = true

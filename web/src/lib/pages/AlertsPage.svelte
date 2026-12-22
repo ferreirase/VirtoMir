@@ -114,7 +114,7 @@
     }
   }
 
-  const KINDS: Record<AlertKind, { label: string; unit?: string; above?: boolean; target?: 'vm' | 'pool' }> = {
+  const KINDS: Record<AlertKind, { label: string; unit?: string; above?: boolean; target?: 'vm' | 'pool' }> = $derived({
     'host.cpu': { label: t('Host CPU above'), unit: '%', above: true },
     'host.mem': { label: t('Host memory above'), unit: '%', above: true },
     'vm.cpu': { label: t('Machine CPU above'), unit: '%', above: true, target: 'vm' },
@@ -125,7 +125,7 @@
     'vm.anomaly': { label: t('Machine behaves unusually (CPU, disk or network far from its usual)'), target: 'vm' },
     'ceph.health': { label: t('Ceph cluster not healthy (critical on HEALTH_ERR)') },
     'backup.failed': { label: t('Automatic backup failed (cleared by its next success)') },
-  }
+  })
   const machines = $derived(live.snapshot?.domains ?? [])
   let pools = $state<string[]>([])
   // The Ceph health rule only means something on a host that manages a Ceph cluster.
@@ -185,7 +185,7 @@
   // Every webhook format; url: the address VirtoMir uses when none is given (shown as the
   // placeholder), secret/target: the labels of the extra fields the service needs.
   type FormatKey = NonNullable<AlertChannel['format']>
-  const FORMATS: { key: FormatKey; label: string; group: 'chat' | 'push' | 'oncall' | 'other'; hint: string; url?: string; secret?: string; target?: string }[] = [
+  const FORMATS: { key: FormatKey; label: string; group: 'chat' | 'push' | 'oncall' | 'other'; hint: string; url?: string; secret?: string; target?: string }[] = $derived([
     { key: 'slack', label: 'Slack', group: 'chat', hint: t('Incoming webhook URL') },
     { key: 'mattermost', label: 'Mattermost', group: 'chat', hint: t('Incoming webhook URL') },
     { key: 'rocketchat', label: 'Rocket.Chat', group: 'chat', hint: t('Incoming webhook URL') },
@@ -201,13 +201,13 @@
     { key: 'opsgenie', label: 'Opsgenie', group: 'oncall', hint: t('API key of an API integration; EU accounts use https://api.eu.opsgenie.com'), url: 'https://api.opsgenie.com', secret: t('API key') },
     { key: 'alertmanager', label: 'Alertmanager', group: 'oncall', hint: t('Address of your Prometheus Alertmanager') },
     { key: 'json', label: t('Generic JSON'), group: 'other', hint: t('Any webhook receiver, n8n, Home Assistant…') },
-  ]
-  const GROUPS = [
+  ])
+  const GROUPS = $derived([
     { key: 'chat', label: t('Chat') },
     { key: 'push', label: t('Phone push') },
     { key: 'oncall', label: t('On-call') },
     { key: 'other', label: t('Other') },
-  ] as const
+  ] as const)
   const fmt = $derived(FORMATS.find((f) => f.key === editing?.format) ?? FORMATS[FORMATS.length - 1])
 </script>
 

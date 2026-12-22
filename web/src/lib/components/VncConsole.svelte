@@ -221,14 +221,14 @@
     keysOpen = false
   }
 
-  const SHORTCUTS: { label: string; keys: Key[] }[] = [
+  const SHORTCUTS: { label: string; keys: Key[] }[] = $derived([
     { label: t('Ctrl + Alt + Backspace'), keys: [K.ctrl, K.alt, K.bksp] },
     { label: t('Alt + Tab'), keys: [K.alt, K.tab] },
     { label: t('Windows / Super'), keys: [K.win] },
     { label: t('Print Screen'), keys: [K.print] },
     { label: t('Escape'), keys: [K.esc] },
     { label: t('Ctrl + Esc'), keys: [K.ctrl, K.esc] },
-  ]
+  ])
 
   // Typing: each character becomes the key (and Shift/AltGr) that produces it on the
   // guest's keyboard layout, sent as a physical key position (P6: correct layouts, also for

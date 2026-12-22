@@ -213,7 +213,7 @@
   }
 
   /** Devices the Remove button handles, with its question. The rest: the XML tab. */
-  const REMOVE: Partial<Record<string, string>> = {
+  const REMOVE: Partial<Record<string, string>> = $derived({
     disk: t('Detach from machine?'),
     cdrom: t('Detach from machine?'),
     'hostdev-pci': t('Give it back to the host?'),
@@ -225,7 +225,7 @@
     tpm: t('Remove the TPM and its keys?'),
     rng: 'Remove it?',
     clipboard: t('Turn clipboard sharing off?'),
-  }
+  })
   const NO_TARGET = new Set(['tpm', 'rng', 'clipboard'])
   const removable = (d: Device) => !!REMOVE[d.kind] && (d.kind === 'interface' ? !!d.mac : NO_TARGET.has(d.kind) || !!d.target)
 
@@ -260,21 +260,21 @@
 
   // ---- Overview cards -------------------------------------------------------------
 
-  const CPU_MODE: Record<string, string> = {
+  const CPU_MODE: Record<string, string> = $derived({
     'host-passthrough': t('Same as host (passthrough)'),
     'host-model': t('Closest to the host CPU'),
     maximum: t('Everything the hypervisor supports'),
     custom: t('Named CPU model'),
-  }
-  const POWER_EVENT: Record<string, string> = {
+  })
+  const POWER_EVENT: Record<string, string> = $derived({
     destroy: t('Power off'),
     restart: 'Restart',
     preserve: t('Keep for debugging'),
     'rename-restart': t('Rename and restart'),
     'coredump-destroy': t('Dump memory, then power off'),
     'coredump-restart': t('Dump memory, then restart'),
-  }
-  const FEATURE: Record<string, string> = {
+  })
+  const FEATURE: Record<string, string> = $derived({
     acpi: 'ACPI',
     apic: 'APIC',
     pae: 'PAE',
@@ -286,7 +286,7 @@
     vmcoreinfo: 'vmcoreinfo',
     pvspinlock: 'PV spinlocks',
     pmu: 'PMU',
-  }
+  })
 
   const p = (label: string, value: string | number | undefined | null, tech?: string): Prop | null =>
     value === undefined || value === null || value === '' ? null : { label, value: String(value), tech }
@@ -354,7 +354,7 @@
 
   // ---- Hardware --------------------------------------------------------------------
 
-  const GROUPS: { key: DeviceGroup; label: string; advanced?: boolean }[] = [
+  const GROUPS: { key: DeviceGroup; label: string; advanced?: boolean }[] = $derived([
     { key: 'storage', label: t('Storage') },
     { key: 'network', label: t('Network') },
     { key: 'display', label: t('Display') },
@@ -363,7 +363,7 @@
     { key: 'input', label: t('Input & sound') },
     { key: 'system', label: t('System devices'), advanced: true },
     { key: 'controller', label: t('Controllers'), advanced: true },
-  ]
+  ])
   let showAdvanced = $state(false)
   let grouped = $derived(
     GROUPS.map((g) => ({ ...g, devices: (detail?.devices ?? []).filter((d) => d.group === g.key) })).filter(
@@ -623,7 +623,7 @@
       {#if advancedCount}
         <button class="more" aria-expanded={showAdvanced} onclick={() => (showAdvanced = !showAdvanced)}>
           <span class="chev" class:up={showAdvanced}><ChevronDown size={15} /></span>
-          {showAdvanced ? t('Hide {device} and expert settings', { device: plural(advancedCount, 'more device') }) : t('Show {device} (controllers, balloon, RNG, TPM…) and expert settings', { device: plural(advancedCount, 'more device') })}
+          {showAdvanced ? t('Hide {device} and expert settings', { device: plural(advancedCount, 'more device', 'more devices') }) : t('Show {device} (controllers, balloon, RNG, TPM…) and expert settings', { device: plural(advancedCount, 'more device', 'more devices') })}
         </button>
       {/if}
       {#if detail.devices.length === 0}

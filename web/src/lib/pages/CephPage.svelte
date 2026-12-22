@@ -25,12 +25,12 @@
   } from '../ceph'
 
   let { tab = '' }: { tab?: string } = $props()
-  const TABS = [
+  const TABS = $derived([
     { key: 'overview', label: t('Health & capacity') },
     { key: 'hosts', label: t('Hosts & disks') },
     { key: 'pools', label: t('RBD pools') },
     { key: 'policies', label: t('Storage policies') },
-  ]
+  ])
   let view = $derived(TABS.some((x) => x.key === tab) ? tab : 'overview')
   const go = (k: string) => router.navigate(`/ceph${k === 'overview' ? '' : '#' + k}`, { replace: true })
   let admin = $derived(session.can('admin'))

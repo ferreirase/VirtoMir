@@ -40,25 +40,25 @@
   let query = $state('')
   let openId = $state('')
 
-  const SEVERITIES: Record<CheckSeverity, string> = {
+  const SEVERITIES: Record<CheckSeverity, string> = $derived({
     critical: t('Critical'),
     high: t('High'),
     medium: t('Medium'),
     low: t('Low'),
-  }
-  const STATUSES: Record<CheckStatus, { label: string; icon: typeof CircleCheck }> = {
+  })
+  const STATUSES: Record<CheckStatus, { label: string; icon: typeof CircleCheck }> = $derived({
     pass: { label: t('Pass'), icon: CircleCheck },
     fail: { label: t('Fail'), icon: CircleX },
     warn: { label: t('Warning'), icon: TriangleAlert },
     error: { label: t('Error'), icon: CircleAlert },
-  }
-  const CATEGORIES: Record<string, string> = {
+  })
+  const CATEGORIES: Record<string, string> = $derived({
     SSH: t('SSH'),
     Virtualization: t('Virtualization'),
     Firewall: t('Firewall'),
     Kernel: t('Kernel'),
     System: t('System'),
-  }
+  })
   const catLabel = (c: string) => CATEGORIES[c] ?? c
 
   async function loadChecks(refresh = false) {

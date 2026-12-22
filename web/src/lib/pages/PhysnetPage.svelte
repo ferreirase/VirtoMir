@@ -16,12 +16,12 @@
   import { physnet, poolUse, rangeSize, type BGPConfig, type BGPView, type DNSConfig, type IPPool, type SRIOVDevice } from '../physnet'
 
   let { tab = '' }: { tab?: string } = $props()
-  const TABS = [
+  const TABS = $derived([
     { key: 'pools', label: t('IP pools') },
     { key: 'dns', label: t('Dynamic DNS') },
     { key: 'bgp', label: t('BGP / EVPN') },
     { key: 'sriov', label: t('SR-IOV') },
-  ]
+  ])
   let view = $derived(TABS.some((x) => x.key === tab) ? tab : 'pools')
   const go = (k: string) => router.navigate(`/physnet${k === 'pools' ? '' : '#' + k}`, { replace: true })
   let admin = $derived(session.can('admin'))

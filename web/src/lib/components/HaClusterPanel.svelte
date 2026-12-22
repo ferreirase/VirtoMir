@@ -132,7 +132,7 @@
     const s = Math.max(0, Math.round((Date.now() - Date.parse(when)) / 1000))
     return s < 90 ? `${s}s ago` : s < 5400 ? t('{v} min ago', { v: Math.round(s / 60) }) : new Date(when).toLocaleString()
   }
-  const recoveryText: Record<string, string> = {
+  const recoveryText: Record<string, string> = $derived({
     fencing: t('Fencing through its BMC…'),
     'waiting-confirmation': t('Waiting for an admin to confirm it is off'),
     'waiting-watchdog': t('Waiting for its watchdog to reset it'),
@@ -140,7 +140,7 @@
     restarting: t('Restarting its machines elsewhere…'),
     done: t('Its machines run elsewhere'),
     failed: t('Recovery failed (see the log)'),
-  }
+  })
   let admin = $derived(session.can('admin'))
   let nameOf = $derived((id?: string) => status?.nodes.find((n) => n.id === id)?.name ?? id ?? '—')
 

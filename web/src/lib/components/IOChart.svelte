@@ -28,7 +28,7 @@
     /** Shown instead of the chart when there is no data at all. */
     empty?: string
   }
-  let { title, a, b, tick, height = 120, floor = 64 * 1024, empty = t('No data yet') }: Props = $props()
+  let { title, a, b, tick, height = 120, floor = 64 * 1024, empty }: Props = $props()
 
   let el: HTMLDivElement
   let plot: uPlot | undefined
@@ -92,7 +92,7 @@
   </header>
   <div class="wrap">
     <div class="plot" bind:this={el} style:height="{height}px" aria-hidden="true"></div>
-    {#if !hasData}<div class="empty">{empty}</div>{/if}
+    {#if !hasData}<div class="empty">{empty ?? t('No data yet')}</div>{/if}
   </div>
 </div>
 

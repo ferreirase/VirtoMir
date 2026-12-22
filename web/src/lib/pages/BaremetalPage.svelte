@@ -102,13 +102,13 @@
         }
       : null,
   )
-  const problems: Record<string, string> = {
+  const problems: Record<string, string> = $derived({
     name: t('The host name is up to 63 lower-case letters, digits and dashes.'),
     mac: t('Give the MAC address of the network card the machine boots from.'),
     access: t('Set a password or an SSH key for the user virtomir.'),
     password: t('The password has at least 8 characters.'),
     bmc: t('Give the BMC’s address.'),
-  }
+  })
   let problem = $derived(form && body ? (problems[hostProblem(body, !form.id)] ?? '') : '')
   async function save() {
     if (!form || !body || problem) return

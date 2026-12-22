@@ -75,12 +75,12 @@
 
   // ---- Backup retention presets: plain choices first, the raw GFS numbers under "Custom". ----
   type Preset = 'daily7' | 'weekly4' | 'gfs' | 'custom'
-  const PRESETS: { key: Preset; label: string }[] = [
+  const PRESETS: { key: Preset; label: string }[] = $derived([
     { key: 'daily7', label: t('Every night, keep 7') },
     { key: 'weekly4', label: t('Every week, keep 4') },
     { key: 'gfs', label: t('GFS: 7 daily, 4 weekly, 12 monthly') },
     { key: 'custom', label: t('Custom') },
-  ]
+  ])
   const PRESET_VALUES: Record<Exclude<Preset, 'custom'>, Partial<ScheduleInfo>> = {
     daily7: { every: 'daily', keep: 7, keepDaily: 0, keepWeekly: 0, keepMonthly: 0, keepYearly: 0 },
     weekly4: { every: 'weekly', keep: 4, keepDaily: 0, keepWeekly: 0, keepMonthly: 0, keepYearly: 0 },
@@ -100,12 +100,12 @@
   /** Upper bound of backups kept: the last N plus one per kept day, week, month and year. */
   const keptAtMost = (s: ScheduleInfo) => (s.keep || 0) + (s.keepDaily || 0) + (s.keepWeekly || 0) + (s.keepMonthly || 0) + (s.keepYearly || 0)
 
-  const DAYS = [t('Sunday'), t('Monday'), t('Tuesday'), t('Wednesday'), t('Thursday'), t('Friday'), t('Saturday')]
+  const DAYS = $derived([t('Sunday'), t('Monday'), t('Tuesday'), t('Wednesday'), t('Thursday'), t('Friday'), t('Saturday')])
   const when = (s?: string) => (s ? new Date(s).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')
-  const LABEL: Record<Kind, { title: string; what: string }> = {
+  const LABEL: Record<Kind, { title: string; what: string }> = $derived({
     snapshot: { title: t('Automatic snapshots'), what: t('Quick points to return to, stored inside the disk image. Not a backup: they live and die with the disk.') },
     backup: { title: t('Automatic backups'), what: t('Full copies of the disks and definition in the backup location — taken live, without stopping the machine.') },
-  }
+  })
 </script>
 
 <Card title={t('Automatic protection')} class="sched-card">

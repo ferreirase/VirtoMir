@@ -1,6 +1,6 @@
 // UI strings that stay as they are in every language: product and protocol names, commands,
 // key names and example values. i18n.test.ts fails for a t() string that is neither here
-// nor translated in tr.ts.
+// nor translated in pt.ts.
 export const untranslated = new Set<string>([
   "-set",
   "-tls auto",

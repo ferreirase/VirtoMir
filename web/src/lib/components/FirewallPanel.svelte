@@ -34,12 +34,12 @@
     void load()
   })
 
-  const PRESETS: { label: string; rule: FirewallRule }[] = [
+  const PRESETS: { label: string; rule: FirewallRule }[] = $derived([
     { label: t('SSH (22)'), rule: { direction: 'in', action: 'accept', protocol: 'tcp', ports: '22' } },
     { label: t('Web (80, 443)'), rule: { direction: 'in', action: 'accept', protocol: 'tcp', ports: '80' } },
     { label: t('RDP (3389)'), rule: { direction: 'in', action: 'accept', protocol: 'tcp', ports: '3389' } },
     { label: t('Ping'), rule: { direction: 'in', action: 'accept', protocol: 'icmp' } },
-  ]
+  ])
 
   function add(r?: FirewallRule) {
     if (!fw) return

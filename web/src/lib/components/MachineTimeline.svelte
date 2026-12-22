@@ -136,7 +136,7 @@
   })
   const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-  const SOURCE: Record<string, string> = { snapshots: t('snapshots'), backups: t('backups') }
+  const SOURCE: Record<string, string> = $derived({ snapshots: t('snapshots'), backups: t('backups') })
 </script>
 
 {#if error}

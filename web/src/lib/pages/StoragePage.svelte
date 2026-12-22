@@ -294,11 +294,11 @@
   }
 
   // Tools few single hosts need sit in the "more" menu instead of the header.
-  const moreTools: MenuItem[] = [
+  const moreTools: MenuItem[] = $derived([
     { label: t('From Content Library'), icon: BookOpen, hint: t('Browse cluster-wide content library'), run: () => router.navigate(router.scoped('/library')) },
     { label: t('ZFS Replication'), icon: RefreshCw, hint: t('Automated differential block-level storage replication between nodes'), run: () => (zfsOpen = true) },
     { label: t('NVMe/TCP'), icon: Cable, hint: t('Connect NVMe/TCP storage targets'), run: () => (nvmeOpen = true) },
-  ]
+  ])
 
   // A started pool of files (directory, NFS, SMB, carved) can be browsed folder by folder.
   let view = $state<'volumes' | 'files'>('volumes')

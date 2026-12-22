@@ -29,11 +29,11 @@
   import { projects } from '../projects.svelte'
 
   type OS = CreateSpec['os']
-  const OSES: { key: OS; label: string; hint: string }[] = [
+  const OSES: { key: OS; label: string; hint: string }[] = $derived([
     { key: 'linux', label: t('Linux'), hint: t('Debian, Ubuntu, Fedora, Arch… Fast VirtIO devices.') },
     { key: 'windows', label: t('Windows'), hint: t('Windows 10/11 and Server. UEFI, Secure Boot and TPM 2.0.') },
     { key: 'other', label: t('Other'), hint: t('BSD, older systems. Widely compatible devices.') },
-  ]
+  ])
   const DEFAULTS: Record<OS, { vcpus: number; memGiB: number; diskGiB: number; secureBoot: boolean; tpm: boolean }> = {
     linux: { vcpus: 2, memGiB: 2, diskGiB: 20, secureBoot: false, tpm: false },
     windows: { vcpus: 4, memGiB: 8, diskGiB: 64, secureBoot: true, tpm: true },
