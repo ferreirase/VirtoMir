@@ -83,6 +83,31 @@
   }
 }
 
+/* ---- A card that follows the page once scrolled past (ui/dock.ts) ---- */
+.dock-box {
+  display: flow-root; /* the card's margin is part of the height held open */
+}
+.dock-box.docked {
+  position: fixed;
+  z-index: var(--z-sticky);
+  top: var(--topbar-h);
+  left: calc(var(--dock-x, 0px) - var(--grid-gap));
+  width: calc(var(--dock-w, 100%) + 2 * var(--grid-gap));
+  padding: var(--grid-gap) var(--grid-gap) 0;
+  background: var(--bg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dock-box.docked {
+    animation: dock-in 280ms var(--ease-out);
+  }
+}
+@keyframes dock-in {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
 /* ---- Grids ---- */
 /* A row of headline numbers: as many as fit. */
 .grid-kpi {

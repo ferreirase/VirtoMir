@@ -22,6 +22,7 @@
   import { cluster } from '../cluster.svelte'
   import Card from '../ui/Card.svelte'
   import { tooltip } from '../ui/tooltip'
+  import { dock } from '../ui/dock'
 
   let histRange = $state<Range>('24h')
   let snap = $derived(live.snapshot)
@@ -67,7 +68,10 @@
 <!-- Wide screens: host and history on the left, what moves (busy machines, changes, DRS) on the right. -->
 <div class="ov">
 <div class="ov-main lift-cards">
-<HostChassisCard hostname={host?.hostname ?? ''} />
+<!-- The host card follows the page once it has scrolled out of sight. -->
+<div class="dock" use:dock>
+  <div class="dock-box"><HostChassisCard hostname={host?.hostname ?? ''} /></div>
+</div>
 
 <section class="stats grid-kpi">
   <StatCard label={t('Host CPU')} icon={Cpu} value={formatPercent(snap?.host.cpuPercent ?? 0)} unit="%" sub={topology} {loading}>
