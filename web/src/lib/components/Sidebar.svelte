@@ -28,6 +28,7 @@
   import FolderKanban from '@lucide/svelte/icons/folder-kanban'
   import ShoppingBag from '@lucide/svelte/icons/shopping-bag'
   import BookOpen from '@lucide/svelte/icons/book-open'
+  import Check from '@lucide/svelte/icons/check'
   import ChevronRight from '@lucide/svelte/icons/chevron-right'
   import Settings from '@lucide/svelte/icons/settings'
   import MessageSquarePlus from '@lucide/svelte/icons/message-square-plus'
@@ -193,6 +194,15 @@
     }
   }
   const holdsRoute = (g: Group) => g.items.some((n) => n.name === router.route.name)
+  let hostName = $derived((cluster.clustered ? cluster.current?.name : null) ?? live.host?.hostname?.split('.')[0] ?? '…')
+  let hostsOpen = $state(false)
+  let hostsShown = $derived(hostsOpen && cluster.clustered && nav.mode !== 'rail')
+  function toggleHosts() {
+    if (nav.mode !== 'rail') return void (hostsOpen = !hostsOpen)
+    nav.toggleCollapsed()
+    hostsOpen = true
+  }
+
   // The rail has no room for a group's items: its button opens the sidebar on that group.
   function openGroup(id: string) {
     if (nav.mode !== 'rail') return toggle(id)
@@ -250,30 +260,48 @@
     {/if}
   </div>
 
-  <div class="host">
-    <span class="host-dot {status}" title={STATUS_TEXT[status]}></span>
-    <div class="host-text">
-      <span class="host-name">{(cluster.clustered ? cluster.current?.name : null) ?? live.host?.hostname?.split('.')[0] ?? '…'}</span>
-      <span class="host-status">{status === 'up' ? (cluster.clustered ? t('{length} hosts in cluster', { length: cluster.members.length }) : t('Connected')) : STATUS_TEXT[status]}</span>
-    </div>
+  <div class="host" class:open={hostsShown}>
+    <!-- One card: the host on screen and, in a cluster, the list to switch to another. -->
+    <svelte:element
+      this={cluster.clustered ? 'button' : 'div'}
+      class="host-card"
+      role={cluster.clustered ? 'button' : 'group'}
+      type={cluster.clustered ? 'button' : undefined}
+      title={nav.mode === 'rail' ? `${hostName} · ${STATUS_TEXT[status]}` : undefined}
+      aria-expanded={cluster.clustered ? hostsShown : undefined}
+      onclick={cluster.clustered ? toggleHosts : undefined}
+    >
+      <span class="host-icon">
+        <Server size={16} />
+        <span class="host-dot {status}" title={STATUS_TEXT[status]}></span>
+        {#if cluster.clustered}<span class="host-count" class:crit={cluster.members.some((m) => !m.reachable)}>{cluster.members.length}</span>{/if}
+      </span>
+      <span class="host-text">
+        <span class="host-name">{hostName}</span>
+        <span class="host-status">{status === 'up' ? (cluster.clustered ? t('{length} hosts in cluster', { length: cluster.members.length }) : t('Connected')) : STATUS_TEXT[status]}</span>
+      </span>
+      {#if cluster.clustered}<ChevronRight size={13} class="host-chev" />{/if}
+    </svelte:element>
+    {#if hostsShown}
+      <div class="hosts" transition:slide={unfold} role="radiogroup" aria-label={t('Shown host')}>
+        {#each cluster.members as m (m.id)}
+          {@const here = m.id === cluster.current?.id}
+          <button
+            class="item other-host"
+            role="radio"
+            aria-checked={here}
+            disabled={!m.reachable && !here}
+            title={here ? undefined : m.reachable ? t('Show {name}', { name: m.name }) : (m.error ?? t('Not reachable'))}
+            onclick={() => ((hostsOpen = false), here || cluster.open(m.id))}
+          >
+            <span class="mdot" class:on={m.reachable} class:crashed={!m.reachable}></span>
+            <span class="mname">{m.name}</span>
+            {#if here}<Check size={13} />{/if}
+          </button>
+        {/each}
+      </div>
+    {/if}
   </div>
-  {#if cluster.clustered && nav.mode !== 'rail'}
-    <div class="hosts" transition:slide={unfold} role="radiogroup" aria-label={t('Shown host')}>
-      {#each cluster.members.filter((m) => m.id !== cluster.current?.id) as m (m.id)}
-        <button
-          class="item other-host"
-          role="radio"
-          aria-checked="false"
-          disabled={!m.reachable}
-          title={m.reachable ? t('Show {name}', { name: m.name }) : (m.error ?? t('Not reachable'))}
-          onclick={() => cluster.open(m.id)}
-        >
-          <span class="mdot" class:on={m.reachable} class:crashed={!m.reachable}></span>
-          <span class="mname">{m.name}</span>
-        </button>
-      {/each}
-    </div>
-  {/if}
 
   <nav aria-label={t('Main')} bind:this={list} onscroll={() => nav.mode === 'full' && !restoring && (kept = list!.scrollTop)}>
     {#each sections as section (section.label)}
@@ -471,12 +499,70 @@
   .host {
     display: flex;
     flex: none;
+    flex-direction: column;
+    margin: 0 var(--space-3) var(--space-2);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+  }
+  .host-card {
+    display: flex;
     align-items: center;
     gap: var(--space-3);
-    margin: 0 var(--space-3) var(--space-2);
-    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
-    border: var(--border-w) solid var(--border);
-    border-radius: var(--radius-sm);
+    width: 100%;
+    padding: var(--space-2);
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+  }
+  button.host-card {
+    cursor: pointer;
+  }
+  button.host-card:hover {
+    background: var(--surface-hover);
+  }
+  .host-icon {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--control-h-sm);
+    height: var(--control-h-sm);
+    color: var(--text-2);
+  }
+  .host-icon .host-dot {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+  }
+  .host-count {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    min-width: var(--space-3);
+    padding: 0 2px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-selected);
+    color: var(--text);
+    font-size: var(--fs-badge);
+    line-height: var(--space-3);
+    text-align: center;
+  }
+  .host-count.crit {
+    background: var(--danger);
+    color: var(--on-status);
+  }
+  .host :global(.host-chev) {
+    flex: none;
+    margin-left: auto;
+    color: var(--text-3);
+    transition: transform var(--dur) var(--ease-out);
+  }
+  .host.open :global(.host-chev) {
+    transform: rotate(90deg);
   }
   .host-dot,
   .mdot {
@@ -518,7 +604,12 @@
   .hosts {
     display: flex;
     flex-direction: column;
-    margin: 0 var(--space-3) var(--space-2);
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-top: var(--border-w) solid var(--border);
+  }
+  .hosts :global(svg) {
+    margin-left: auto;
   }
   aside nav {
     display: flex;
@@ -773,6 +864,23 @@
   .rail .host-text,
   .rail .gcount {
     opacity: 0;
+  }
+  .rail .host {
+    margin-inline: var(--space-2);
+  }
+  .rail .host-card {
+    justify-content: center;
+    gap: 0;
+    padding-inline: 0;
+  }
+  .rail .host-text,
+  .rail .host :global(.host-chev) {
+    position: absolute;
+    width: 0;
+    overflow: hidden;
+  }
+  .rail .host :global(.host-chev) {
+    display: none;
   }
   .rail .brand {
     justify-content: center;
