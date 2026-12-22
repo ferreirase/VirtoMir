@@ -11,7 +11,8 @@
 <script lang="ts">
   import { t } from '../i18n.svelte'
   import { session } from '../session.svelte'
-  import Search from '@lucide/svelte/icons/search'
+  import SearchInput from '../ui/SearchInput.svelte'
+  import Tabs from '../ui/Tabs.svelte'
   import Download from '@lucide/svelte/icons/download'
   import { downloadCSV } from '../csv'
   import { errorText } from '../reply'
@@ -211,7 +212,7 @@
   }
 </script>
 
-<section class="panel">
+<section class="panel ui-panel">
   {#if cluster.clustered}
     <div class="node-filters" role="group" aria-label={t('Filter by host')}>
       <button
@@ -241,32 +242,26 @@
   <header class="head">
     <h2>{t('Machines')}</h2>
     {#if counts.all > 0}
-      <div class="tabs" role="tablist">
-        {#each [['all', t('All')], ['running', t('Running')], ['stopped', t('Stopped')]] as [key, label] (key)}
-          <button
-            role="tab"
-            aria-selected={filter === key}
-            class:active={filter === key}
-            onclick={() => (filter = key as Filter)}
-          >
-            {label}<span class="count num">{counts[key as Filter]}</span>
-          </button>
-        {/each}
-      </div>
+      <Tabs
+        label={t('Machines')}
+        options={[
+          { key: 'all', label: `${t('All')} ${counts.all}` },
+          { key: 'running', label: `${t('Running')} ${counts.running}` },
+          { key: 'stopped', label: `${t('Stopped')} ${counts.stopped}` },
+        ]}
+        bind:value={filter}
+      />
       {#if projects.list.length}
         <label class="proj-filter">
           <span class="sr-only">{t('Filter by project')}</span>
-          <select bind:value={projectFilter} aria-label={t('Filter by project')}>
+          <select class="ui-input" bind:value={projectFilter} aria-label={t('Filter by project')}>
             <option value="">{t('All projects')}</option>
             <option value="none">{t('No project (global)')}</option>
             {#each projects.list as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
           </select>
         </label>
       {/if}
-      <label class="search">
-        <Search size={15} />
-        <input type="search" placeholder={t('Find by name or UUID')} bind:value={query} spellcheck="false" />
-      </label>
+      <div class="find"><SearchInput label={t('Find by name or UUID')} bind:value={query} /></div>
       <button class="ui-btn sm" disabled={exporting || !shown.length} onclick={exportCSV} title={t('Download the listed machines as a CSV file')}><Download size={14} /> {exporting ? t('Exporting…') : t('Export')}</button>
     {/if}
   </header>
@@ -334,99 +329,28 @@
 
 <style>
   .panel {
-    --cols: minmax(200px, 1.6fr) 150px 110px 80px 120px minmax(140px, 1.2fr) 190px;
-    background: var(--surface);
-    border: var(--frame) solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    box-shadow:
-      var(--bevel),
-      var(--shadow-hard);
+    --cols: minmax(200px, 1.6fr) 150px 110px 80px 120px minmax(140px, 1.2fr) 200px;
   }
   .head {
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding: 14px 16px;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--card-pad);
     flex-wrap: wrap;
   }
   h2 {
-    margin: 0 8px 0 0;
-    font-size: 16px;
-    font-weight: 600;
-  }
-  .tabs {
-    display: flex;
-    gap: 2px;
-    padding: 3px;
-    background: var(--surface-2);
-    border-radius: var(--radius-sm);
-  }
-  .tabs button {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    height: 28px;
-    padding: 0 11px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-2);
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition:
-      background var(--dur-fast),
-      color var(--dur-fast);
-  }
-  .tabs button:hover {
-    color: var(--text);
-  }
-  .tabs button.active {
-    background: var(--surface);
-    color: var(--text);
-    box-shadow: var(--bevel);
-  }
-  .count {
-    font-size: 11.5px;
-    color: var(--text-3);
+    margin: 0;
+    font-size: var(--fs-card-title);
   }
   .proj-filter select {
-    height: 34px;
-    padding: 0 8px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--bg-elev);
-    color: var(--text);
-    font-size: 13px;
-    outline: none;
+    width: auto;
   }
-  .proj-filter select:focus {
-    border-color: var(--accent);
-  }
-  .search {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  .find {
     width: min(280px, 100%);
-    height: 34px;
-    padding: 0 11px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--bg-elev);
-    color: var(--text-3);
-    transition: border-color var(--dur-fast);
+    margin-left: auto;
   }
-  .search:focus-within {
-    border-color: var(--accent);
-  }
-  .search input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    background: transparent;
-    outline: none;
-    font-size: 13.5px;
+  .panel :global(.row > :last-child) {
+    white-space: nowrap;
   }
   .bulk {
     display: flex;
@@ -440,7 +364,7 @@
   }
   .bulk strong {
     margin-right: 6px;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .spacer {
     flex: 1;
@@ -466,10 +390,15 @@
     display: grid;
     grid-template-columns: var(--cols);
     gap: 16px;
-    padding: 8px 16px;
-    border-top: 1px solid var(--border);
+    padding: var(--space-2) var(--space-4);
+    border-block: var(--border-w) solid var(--border);
+    /* Stays under the top bar while the list scrolls. */
+    position: sticky;
+    top: var(--topbar-h);
+    z-index: var(--z-sticky);
+    background: var(--surface);
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     font-weight: 600;
   }
   .sr {
@@ -527,7 +456,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 16px;
+    padding: var(--space-3) var(--card-pad);
     background: var(--surface-2);
     border-bottom: 1px solid var(--border);
     flex-wrap: wrap;
@@ -535,31 +464,29 @@
   .node-pill {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
+    gap: var(--space-2);
+    height: var(--control-h-sm);
+    padding: 0 var(--space-3);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius-pill);
     background: var(--surface);
-    border: 1px solid var(--border);
-    font-size: 11.5px;
-    font-weight: 700;
-    cursor: pointer;
     color: var(--text-2);
-    border-radius: var(--radius-sm);
-    transition: all var(--dur-fast);
+    font-size: var(--fs-label);
+    font-weight: var(--fw-medium);
+    cursor: pointer;
   }
   .node-pill:hover {
-    border-color: var(--accent);
+    background: var(--surface-hover);
     color: var(--text);
   }
   .node-pill.active {
-    background: var(--accent);
-    color: var(--accent-contrast);
-    border-color: var(--accent);
+    border-color: var(--border-strong);
+    background: var(--surface-selected);
+    color: var(--text);
   }
   .pill-count {
-    padding: 1px 5px;
-    background: color-mix(in srgb, currentColor 18%, transparent);
-    font-size: 10.5px;
-    font-weight: 800;
+    color: var(--text-3);
+    font-size: var(--fs-micro);
   }
   .node-dot {
     width: 6px;

@@ -8,6 +8,7 @@
   import { formatKiB, formatPercent, plural } from '../format'
   import { machineHref, router } from '../router.svelte'
   import StatePill from './StatePill.svelte'
+  import StatusBadge from '../ui/StatusBadge.svelte'
   import Sparkline from './Sparkline.svelte'
   import MachineActions from './MachineActions.svelte'
   import type { PlacementViolation } from '../enterprise'
@@ -42,12 +43,10 @@
       <div class="title-line">
         <a class="title" href={machineHref(d.uuid)} onclick={router.link}>{d.name}</a>
         {#if d.kind === 'container'}
-          <span class="kind-badge lxc" title={t('System Container (LXC)')}>LXC</span>
+          <StatusBadge tone="info" dot={false} title={t('System Container (LXC)')}>LXC</StatusBadge>
         {/if}
         {#if hostName}
-          <span class="host-badge" title={t('Running on {host}', { host: hostName })}>
-            <span class="host-dot"></span>{hostName}
-          </span>
+          <StatusBadge tone="ok" title={t('Running on {host}', { host: hostName })}>{hostName}</StatusBadge>
         {/if}
       </div>
       <span class="uuid mono" title={d.uuid}>
@@ -146,7 +145,7 @@
   }
   .title {
     font-weight: 600;
-    font-size: 14.5px;
+    font-size: var(--fs-body);
     color: var(--text);
     text-decoration: none;
     overflow: hidden;
@@ -158,42 +157,6 @@
     align-items: center;
     gap: 6px;
     min-width: 0;
-  }
-  .host-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    color: var(--accent);
-    padding: 1px 6px;
-    letter-spacing: 0.05em;
-    flex-shrink: 0;
-  }
-  .kind-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 1px 5px;
-    border-radius: var(--radius-sm);
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    flex-shrink: 0;
-  }
-  .kind-badge.lxc {
-    background: color-mix(in srgb, var(--info) 15%, transparent);
-    color: var(--info);
-    border: 1px solid color-mix(in srgb, var(--info) 30%, transparent);
-  }
-  .host-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--ok);
   }
   .title:hover {
     color: var(--accent);
@@ -208,7 +171,7 @@
     position: relative;
   }
   .uuid {
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     color: var(--text-3);
   }
   .viol-badge {
@@ -217,7 +180,7 @@
     display: inline-flex;
     align-items: center;
     padding: 0 4px;
-    font-size: 10px;
+    font-size: var(--fs-micro);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -243,11 +206,12 @@
     display: inline-block;
     max-width: 110px;
     overflow: hidden;
-    padding: 1px 6px;
-    border: 1px solid var(--border);
+    padding: 1px var(--space-2);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius-pill);
     background: var(--surface-2);
     color: var(--text-2);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     text-overflow: ellipsis;
   }
   .proj.none {
@@ -271,7 +235,7 @@
   .cpu-val {
     width: 48px;
     text-align: right;
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .cpu-val small {
     color: var(--text-3);

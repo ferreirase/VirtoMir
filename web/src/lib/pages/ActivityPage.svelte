@@ -8,6 +8,7 @@
   import KeyRound from '@lucide/svelte/icons/key-round'
   import Download from '@lucide/svelte/icons/download'
   import Radio from '@lucide/svelte/icons/radio'
+  import Card from '../ui/Card.svelte'
   import Dialog from '../components/Dialog.svelte'
   import { toasts } from '../toast.svelte'
   import { api, errorText, type ActivityEntry, type SIEMConfig } from '../api'
@@ -194,9 +195,8 @@
   </div>
 {:else}
   {#each days as d (d.day)}
-    <section class="day">
-      <h2>{d.day}</h2>
-      <ol class="ui-panel list">
+    <Card title={d.day} flush class="day">
+      <ol class="list">
         {#each d.items as e, i (e.time + i)}
           {@const info = describe(e, names)}
           {@const ok = e.status > 0 && e.status < 400}
@@ -215,7 +215,7 @@
           </li>
         {/each}
       </ol>
-    </section>
+    </Card>
   {/each}
 {/if}
 
@@ -279,16 +279,16 @@
   .host-chip {
     margin-right: 4px;
     padding: 1px 8px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     background: var(--surface-2);
     color: var(--text-2);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-weight: 600;
   }
   .lead {
     margin: 0;
     color: var(--text-3);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .tools {
     display: flex;
@@ -298,28 +298,24 @@
   .tools select {
     width: 160px;
   }
-  .day {
-    margin-bottom: 18px;
-  }
-  h2 {
-    margin: 0 0 8px;
-    color: var(--text-3);
-    font-size: 12px;
-    font-weight: 600;
+  :global(.card.day) {
+    margin-bottom: var(--grid-gap);
   }
   .list {
     margin: 0;
     padding: 0;
     list-style: none;
-    overflow: hidden;
   }
   li {
     display: flex;
     align-items: flex-start;
     gap: 12px;
-    padding: 10px 16px;
-    border-top: 1px solid var(--border);
-    font-size: 13.5px;
+    padding: var(--space-3) var(--card-pad);
+    border-top: var(--border-w) solid var(--border-subtle);
+    font-size: var(--fs-small);
+  }
+  li:hover {
+    background: var(--surface-hover);
   }
   li:first-child {
     border-top: 0;
@@ -355,19 +351,19 @@
     gap: 4px;
     margin-left: 6px;
     padding: 0 7px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     background: var(--surface-2);
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
   }
   .err {
     color: var(--danger);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .meta {
     flex: none;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .muted {
     color: var(--text-3);

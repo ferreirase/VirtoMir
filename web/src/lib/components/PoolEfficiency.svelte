@@ -165,9 +165,9 @@
     gap: 6px;
   }
   .tier select {
-    height: 28px;
     width: auto;
-    padding: 0 6px;
+    min-width: 112px;
+    height: var(--control-h-sm);
   }
   .muted {
     color: var(--text-3);

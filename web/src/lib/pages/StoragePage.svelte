@@ -23,6 +23,9 @@
   import { formatBytes, plural } from '../format'
   import { router } from '../router.svelte'
   import { toasts } from '../toast.svelte'
+  import ConfirmDialog from '../ui/ConfirmDialog.svelte'
+  import Meter from '../ui/Meter.svelte'
+  import StatusBadge from '../ui/StatusBadge.svelte'
   import Dialog from '../components/Dialog.svelte'
   import ConfirmButton from '../components/ConfirmButton.svelte'
   import Download from '@lucide/svelte/icons/download'
@@ -302,6 +305,9 @@
   const browsable = (p: Pool) => p.active && ['dir', 'fs', 'netfs'].includes(p.type)
   const usedPct = (p: Pool) => (p.capacityBytes ? (p.allocationBytes / p.capacityBytes) * 100 : 0)
   const fmtLabel = (v: Volume) => (v.format === 'iso' ? 'ISO image' : v.format ? v.format.toUpperCase() : v.type)
+
+  let doomedVol = $state<string | null>(null)
+  let doomedPool = $state<{ name: string; free: boolean } | null>(null)
 </script>
 
 <ObjectXmlDialog
@@ -360,7 +366,7 @@
   <div class="pools" role="tablist" aria-label={t('Storage pools')}>
     {#each pools as p (p.name)}
       <button
-        class="pool"
+        class="pool ui-panel"
         class:active={current?.name === p.name}
         role="tab"
         aria-selected={current?.name === p.name}
@@ -369,11 +375,11 @@
         <span class="p-head">
           <span class="p-name">{p.name}</span>
           {#if tiers[p.name]}<span class="tier mono">{tiers[p.name].toUpperCase()}</span>{/if}
-          <span class="state" class:on={p.active}>{p.active ? 'active' : 'stopped'}</span>
+          <StatusBadge tone={p.active ? 'ok' : 'idle'}>{p.active ? t('active') : t('stopped')}</StatusBadge>
         </span>
         <span class="p-path mono">{p.path ?? p.type}</span>
         {#if p.active && poolFills(p)}
-          <span class="bar"><span style:width="{usedPct(p)}%" class:full={usedPct(p) > 90}></span></span>
+          <Meter compact value={usedPct(p)} label={p.name} />
           <span class="p-sub num">{t('{free} free of {size}', { free: formatBytes(p.availableBytes), size: formatBytes(p.capacityBytes) })} · {plural(p.volumes, 'volume')}</span>
         {:else if p.active}
           <span class="p-sub num">{formatBytes(p.capacityBytes)} · {plural(p.volumes, 'LUN')}</span>
@@ -405,27 +411,9 @@
               <button class="ui-btn sm primary" onclick={openVolume}><Plus size={14} /> {t('New volume')}</button>
             {/if}
           {:else}
-            <ConfirmButton
-              label={t('Remove pool')}
-              confirm={t('Forget this pool? (files stay)')}
-              icon={Trash}
-              run={async () => {
-                await api.deletePool(current!.name)
-                router.navigate('/storage', { replace: true })
-                await loadPools()
-              }}
-            />
+            <button class="ui-btn sm ghost" onclick={() => (doomedPool = { name: current!.name, free: false })}><Trash size={14} /> {t('Remove pool')}</button>
             {#if current.origin === 'carved'}
-              <ConfirmButton
-                label={t('Remove and free the space')}
-                confirm={t('Delete its volume and give the space back? This cannot be undone.')}
-                icon={Trash}
-                run={async () => {
-                  await api.deletePool(current!.name, true)
-                  router.navigate('/storage', { replace: true })
-                  await loadPools()
-                }}
-              />
+              <button class="ui-btn sm danger-soft" onclick={() => (doomedPool = { name: current!.name, free: true })}><Trash size={14} /> {t('Remove and free the space')}</button>
             {/if}
             <button class="ui-btn sm primary" onclick={() => poolAction(current!, 'start')}><Play size={14} /> {t('Start')}</button>
           {/if}
@@ -479,19 +467,11 @@
                 {#if v.format !== 'iso' && v.usedBy.length === 0 && !v.writing && poolFills(current)}
                   <button class="ui-btn sm ghost" onclick={() => openGrow(v)} title={t('Make this volume bigger')}><Maximize2 size={14} /> {t('Grow')}</button>
                 {/if}
-                {#if !v.writing && poolFills(current)}<ConfirmButton
-                  label={t('Delete')}
-                  confirm={t('Delete for good?')}
-                  icon={Trash}
-                  disabled={v.usedBy.length > 0}
-                  title={v.usedBy.length ? t('In use by a machine') : t('Delete this volume')}
-                  failure={t('Could not delete {name}', { name: v.name })}
-                  run={async () => {
-                    await api.deleteVolume(current!.name, v.name)
-                    toasts.push({ kind: 'info', title: `${v.name} deleted` })
-                    await refresh()
-                  }}
-                />{/if}
+                {#if !v.writing && poolFills(current)}
+                  <button class="ui-btn sm danger-soft" disabled={v.usedBy.length > 0} title={v.usedBy.length ? t('In use by a machine') : t('Delete this volume')} onclick={() => (doomedVol = v.name)}>
+                    <Trash size={14} /> {t('Delete')}
+                  </button>
+                {/if}
               </span>
             </div>
           {/each}
@@ -500,6 +480,38 @@
     </section>
   {/if}
 {/if}
+
+<ConfirmDialog
+  bind:open={() => doomedVol !== null, (o) => { if (!o) doomedVol = null }}
+  title={t('Delete this volume')}
+  confirm={t('Delete')}
+  danger
+  run={async () => {
+    const name = doomedVol!
+    await api.deleteVolume(current!.name, name)
+    toasts.push({ kind: 'info', title: `${name} deleted` })
+    await refresh()
+  }}
+>
+  <p><strong class="mono">{doomedVol}</strong></p>
+  <p>{t('Delete for good?')}</p>
+</ConfirmDialog>
+
+<ConfirmDialog
+  bind:open={() => doomedPool !== null, (o) => { if (!o) doomedPool = null }}
+  title={doomedPool?.free ? t('Remove and free the space') : t('Remove pool')}
+  confirm={doomedPool?.free ? t('Remove and free the space') : t('Remove pool')}
+  danger
+  run={async () => {
+    const p = doomedPool!
+    await (p.free ? api.deletePool(p.name, true) : api.deletePool(p.name))
+    router.navigate('/storage', { replace: true })
+    await loadPools()
+  }}
+>
+  <p><strong class="mono">{doomedPool?.name}</strong></p>
+  <p>{doomedPool?.free ? t('Delete its volume and give the space back? This cannot be undone.') : t('Forget this pool? (files stay)')}</p>
+</ConfirmDialog>
 
 <Dialog open={volDlg} title={t('New volume')} subtitle={t('An empty disk image in {name}', { name: current?.name })} onclose={() => (volDlg = false)}>
   <form id="vol-form" class="form" onsubmit={createVolume}>
@@ -709,29 +721,28 @@
   .seg {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    padding: 3px;
-    border-radius: var(--radius-sm);
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius);
     background: var(--surface-2);
-    border: 1px solid var(--border-strong);
-    box-shadow: var(--bevel-in);
   }
   .seg button {
     flex: 1;
-    height: 32px;
-    border: none;
+    height: var(--control-h-sm);
+    padding: 0 var(--space-3);
+    border: 0;
     border-radius: var(--radius-sm);
     background: none;
     color: var(--text-2);
     font: inherit;
-    font-weight: 500;
+    font-size: var(--fs-small);
+    font-weight: var(--fw-medium);
     cursor: pointer;
   }
   .seg button.on {
-    background: var(--metal);
-    outline: 1px solid var(--border-strong);
+    background: var(--surface-selected);
     color: var(--text);
-    box-shadow: var(--bevel);
   }
   .seg.view {
     max-width: 360px;
@@ -757,15 +768,15 @@
     padding: 10px 12px;
     border-radius: var(--radius-sm);
     background: var(--surface-2);
-    border-left: 3px solid var(--warn);
+    border-left: var(--focus-w) solid var(--warn);
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .check {
     display: flex;
     align-items: flex-start;
     gap: 8px;
-    font-size: 13px;
+    font-size: var(--fs-small);
     color: var(--text-2);
   }
   .check input {
@@ -774,7 +785,7 @@
   .lead {
     margin: 0;
     color: var(--text-3);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .pools {
     display: grid;
@@ -785,26 +796,21 @@
   .pool {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 14px 16px;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--card-pad);
     min-height: 104px;
-    border: var(--frame) solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
     text-align: left;
     cursor: pointer;
-    box-shadow:
-      var(--bevel),
-      var(--shadow-hard);
   }
   .pool:hover {
-    border-color: var(--border-strong);
+    background: var(--surface-hover);
   }
   .pool.active {
     border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
+    box-shadow: 0 0 0 var(--border-w) var(--accent);
   }
   .pool.sk {
+    border-radius: var(--radius);
     background: var(--skeleton);
     animation: shimmer 1.4s ease-in-out infinite;
   }
@@ -816,52 +822,33 @@
   }
   .p-name {
     font-weight: 600;
-    font-size: 14.5px;
-  }
-  .state {
-    font-size: 11.5px;
-    color: var(--text-3);
+    font-size: var(--fs-body);
   }
   .tier {
     margin-left: auto;
-    padding: 0 6px;
-    border: var(--frame) solid var(--ink);
-    font-size: 10.5px;
-    font-weight: 600;
+    padding: 0 var(--space-2);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--radius-pill);
     color: var(--text-2);
-  }
-  .state.on {
-    color: var(--ok);
+    font-size: var(--fs-micro);
+    font-weight: var(--fw-semibold);
   }
   .p-path {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .p-sub {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
-  .bar {
-    display: block;
-    height: 5px;
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
-    overflow: hidden;
-  }
-  .bar span {
-    display: block;
-    height: 100%;
-    background: var(--accent);
-    transition: width var(--dur) var(--ease-out);
-  }
-  .bar span.full {
-    background: var(--warn);
+  .pool :global(.meter.compact) {
+    width: 100%;
   }
   .vols {
-    padding: 14px 16px;
+    padding: var(--card-pad);
   }
   .v-head {
     display: flex;
@@ -879,11 +866,11 @@
   }
   h2 {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--fs-card-title);
     font-weight: 600;
   }
   .small {
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     color: var(--text-2);
   }
   .v-actions {
@@ -901,14 +888,23 @@
     align-items: center;
     min-height: 52px;
     padding: 6px 4px;
-    border-top: 1px solid var(--border);
-    font-size: 13px;
+    border-top: var(--border-w) solid var(--border-subtle);
+    font-size: var(--fs-small);
+  }
+  .row:not(.head):hover {
+    background: var(--surface-hover);
+  }
+  .row > .num {
+    text-align: right;
+  }
+  .row.head > :nth-child(3) {
+    text-align: right;
   }
   .row.head {
     min-height: 0;
     padding: 8px 4px;
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     font-weight: 600;
   }
   .name {
@@ -929,7 +925,7 @@
   }
   .vp {
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

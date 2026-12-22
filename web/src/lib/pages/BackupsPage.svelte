@@ -268,8 +268,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 8px 2px;
-    border-top: 1px solid var(--border);
+    padding: var(--space-2) 0;
+    border-top: var(--border-w) solid var(--border-subtle);
   }
   .row a {
     color: var(--text);
@@ -281,7 +281,7 @@
   .failing h2 {
     margin: 0 0 6px;
     color: var(--danger);
-    font-size: 15px;
+    font-size: var(--fs-card-title);
   }
   .low {
     color: var(--danger);
@@ -290,26 +290,26 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     color: var(--text-2);
   }
   .host-chip {
     margin-right: 6px;
     padding: 1px 8px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     background: var(--surface-2);
     color: var(--text-2);
-    font-size: 11px;
+    font-size: var(--fs-micro);
     font-weight: 600;
   }
   .lead {
     margin: 0;
     color: var(--text-3);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .card {
-    padding: 14px 16px;
-    margin-bottom: 14px;
+    padding: var(--card-pad);
+    margin-bottom: var(--grid-gap);
   }
   .loc {
     display: flex;
@@ -333,7 +333,7 @@
     max-width: 560px;
   }
   .label {
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 600;
   }
   .total {
@@ -342,13 +342,13 @@
     align-items: flex-end;
   }
   .num {
-    font-size: 20px;
+    font-size: var(--fs-section);
     font-weight: 600;
   }
   .hint,
   .muted {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   .g-head {
     display: flex;

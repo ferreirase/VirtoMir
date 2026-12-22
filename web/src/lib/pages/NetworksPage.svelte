@@ -15,6 +15,7 @@
   import { api, errorText, type Lease, type NetworkSpec, type VNetwork, type WifiBridge } from '../api'
   import { cluster } from '../cluster.svelte'
   import { toasts } from '../toast.svelte'
+  import StatusBadge from '../ui/StatusBadge.svelte'
   import Dialog from '../components/Dialog.svelte'
   import ConfirmButton from '../components/ConfirmButton.svelte'
   import Radio from '@lucide/svelte/icons/radio'
@@ -348,7 +349,7 @@
             <span class="name">{n.name} <span class="mode" title={MODE[n.mode]?.hint}>{modeLabel(n.mode)}</span>{#if n.mode === 'vxlan'} <span class="mode unenc" title={t(VXLAN_PLAIN)}>{t('unencrypted')}</span>{/if}</span>
             <span class="sub mono">{netLine(n)}</span>
           </span>
-          <span class="state" class:on={n.active}>{n.active ? t('active') : t('stopped')}</span>
+          <span class="state"><StatusBadge tone={n.active ? 'ok' : 'idle'}>{n.active ? t('active') : t('stopped')}</StatusBadge></span>
           <span class="users">{n.usedBy.length ? plural(n.usedBy.length, 'machine') : t('unused')}</span>
           <span class="chev"><ChevronDown size={16} /></span>
         </button>
@@ -629,14 +630,14 @@
   .wiring > summary {
     margin-bottom: 10px;
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--fs-small);
     font-weight: 600;
     cursor: pointer;
   }
   .lead {
     margin: 0;
     color: var(--text-3);
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .list {
     display: grid;
@@ -647,7 +648,7 @@
   }
   .head {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) 80px 110px auto;
+    grid-template-columns: auto minmax(0, 1fr) 100px 110px auto;
     align-items: center;
     gap: 14px;
     width: 100%;
@@ -656,6 +657,9 @@
     background: transparent;
     text-align: left;
     cursor: pointer;
+  }
+  .head:hover {
+    background: var(--surface-hover);
   }
   .icon {
     display: grid;
@@ -680,14 +684,14 @@
     align-items: center;
     gap: 8px;
     font-weight: 600;
-    font-size: 14.5px;
+    font-size: var(--fs-body);
   }
   .mode {
-    padding: 1px 8px;
-    border-radius: var(--radius-sm);
+    padding: 1px var(--space-2);
+    border-radius: var(--radius-pill);
     background: var(--surface-2);
     color: var(--text-2);
-    font-size: 11.5px;
+    font-size: var(--fs-label);
     font-weight: 500;
   }
   .mode.unenc {
@@ -701,22 +705,18 @@
     border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--warn) 10%, transparent);
     color: var(--text);
-    font-size: 12.5px;
+    font-size: var(--fs-small);
   }
   .sub {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .state,
   .users {
     color: var(--text-3);
-    font-size: 12.5px;
-  }
-  .state.on {
-    color: var(--ok);
+    font-size: var(--fs-small);
   }
   .chev {
     display: grid;
@@ -728,12 +728,12 @@
   }
   .body {
     padding: 4px 16px 16px 66px;
-    border-top: 1px solid var(--border);
+    border-top: var(--border-w) solid var(--border-subtle);
   }
   .hint {
     margin: 10px 0;
     color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--fs-small);
   }
   .controls {
     display: flex;
@@ -745,7 +745,7 @@
     flex: 1;
   }
   .small {
-    font-size: 12.5px;
+    font-size: var(--fs-small);
     color: var(--text-2);
   }
   .block {
@@ -754,7 +754,7 @@
   h3 {
     margin: 0 0 8px;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
     font-weight: 600;
   }
   .leases {
@@ -803,8 +803,8 @@
     align-items: center;
     gap: 12px;
     padding: 6px 0;
-    border-top: 1px solid var(--border);
-    font-size: 13px;
+    border-top: var(--border-w) solid var(--border-subtle);
+    font-size: var(--fs-small);
   }
   .lease:first-child {
     border-top: 0;
@@ -863,11 +863,11 @@
     outline-offset: 1px;
   }
   .mode-opt strong {
-    font-size: 13.5px;
+    font-size: var(--fs-small);
   }
   .mode-opt span {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
   }
   @media (max-width: 760px) {
     .head {
@@ -889,7 +889,7 @@
   }
   .wifi {
     margin: 0 0 10px;
-    font-size: 13px;
+    font-size: var(--fs-small);
     overflow-wrap: anywhere;
   }
 </style>
