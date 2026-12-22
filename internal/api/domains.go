@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/onurbaydas/virtomir/internal/auth"
 	"github.com/onurbaydas/virtomir/internal/jobs"
+	"github.com/onurbaydas/virtomir/internal/netfwd"
 	"github.com/onurbaydas/virtomir/internal/physnet"
 	"github.com/onurbaydas/virtomir/internal/project"
 	"github.com/onurbaydas/virtomir/internal/respool"
@@ -21,6 +21,7 @@ import (
 func (s *Server) domainRoutes(mux *routeMux) {
 	mux.HandleFunc("GET /api/v1/domains", s.listDomains)
 	mux.HandleFunc("GET /api/v1/containers/images", s.containerImages)
+	mux.HandleFunc("GET /api/v1/images", s.listImages)
 	mux.HandleFunc("GET /api/v1/host/confidential", s.confidentialKinds)
 	mux.HandleFunc("POST /api/v1/domains", s.createDomain)
 	mux.HandleFunc("GET /api/v1/domains/{uuid}", s.getDomain)
@@ -50,18 +51,11 @@ func (s *Server) listDomains(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := identity(r)
-	if id.Role == auth.Member {
-		filtered := []virt.Domain{}
-		if s.projects != nil {
-			myProjects := s.projects.ProjectsFor(id.Name, s.groupsOf(id.Name))
-			allowed := make(map[string]bool, len(myProjects))
-			for _, p := range myProjects {
-				allowed[p.ID] = true
-			}
-			for _, d := range doms {
-				if d.Project != "" && allowed[d.Project] {
-					filtered = append(filtered, d)
-				}
+	if !seesAll(id) {
+		view, filtered := s.view(id), []virt.Domain{}
+		for _, d := range doms {
+			if d, ok := view(d); ok {
+				filtered = append(filtered, d)
 			}
 		}
 		doms = filtered
@@ -82,12 +76,33 @@ func (s *Server) createDomain(w http.ResponseWriter, r *http.Request) {
 		// IP gives the adapter a fixed address of an IP pool, set through cloud-init and
 		// registered in DNS (ADR-0075).
 		IP *IPRequest `json:"ip,omitempty"`
+		// Profiles the machine starts with; their sizes and cloud-init count from the start.
+		Profiles []string `json:"profiles,omitempty"`
 	}
 	if !s.decode(w, r, &spec) {
 		return
 	}
+	profiles, err := s.profilesByID(spec.Profiles)
+	if err != nil {
+		s.writeError(w, err)
+		return
+	}
+	if len(profiles) > 0 && spec.Kind == "container" {
+		s.writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "profiles are for virtual machines"})
+		return
+	}
+	startFromProfiles(&spec.CreateSpec, profiles)
+	img, fromCatalog, err := s.catalogImage(r.Context(), spec.BaseImage)
+	if err != nil {
+		s.writeError(w, err)
+		return
+	}
 	// Files the new machine boots from or uses as is.
-	for _, f := range []*string{&spec.DiskPath, &spec.BaseImage, &spec.ISO, &spec.DriverISO} {
+	files := []*string{&spec.DiskPath, &spec.ISO, &spec.DriverISO}
+	if !fromCatalog {
+		files = append(files, &spec.BaseImage)
+	}
+	for _, f := range files {
 		p, err := s.confineImage(identity(r), spec.Project, *f)
 		if err != nil {
 			s.writeError(w, err)
@@ -107,6 +122,11 @@ func (s *Server) createDomain(w http.ResponseWriter, r *http.Request) {
 	if spec.DiskPath == "" {
 		newDisk = spec.DiskGiB // a new disk or a copy of a cloud image, grown to this size
 	}
+	for _, p := range profiles {
+		for _, d := range p.Disks {
+			newDisk += d.SizeGiB
+		}
+	}
 	if !s.checkQuota(w, r, 1, max(spec.VCPUs, 1), max(spec.MemoryMiB, 1024), newDisk) {
 		return
 	}
@@ -123,6 +143,11 @@ func (s *Server) createDomain(w http.ResponseWriter, r *http.Request) {
 	var networks []string
 	if spec.Network != nil {
 		networks = []string{spec.Network.Network}
+	}
+	for _, p := range profiles {
+		for _, n := range p.Networks {
+			networks = append(networks, orDefault(n.Network, n.Bridge))
+		}
 	}
 	demand := project.Usage{
 		Machines: 1, VCPUs: max(spec.VCPUs, 1), MemoryMiB: int64(max(spec.MemoryMiB, 1024)), DiskGiB: int64(newDisk),
@@ -163,10 +188,6 @@ func (s *Server) createDomain(w http.ResponseWriter, r *http.Request) {
 	var ovnNIC *virt.NICSpec
 	startAfter := false
 	if spec.Network != nil && spec.Network.OVNSubnet != "" {
-		if spec.GPU != nil {
-			s.writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "a GPU machine cannot start on an SDN subnet yet; add the adapter once it is created"})
-			return
-		}
 		if !s.ovnNICAllowed(w, r, *spec.Network, spec.Project) {
 			return
 		}
@@ -174,10 +195,13 @@ func (s *Server) createDomain(w http.ResponseWriter, r *http.Request) {
 		ovnNIC, spec.Network = &nic, nil
 		startAfter, spec.Start = spec.Start, false
 	}
+	if len(profiles) > 0 && ovnNIC == nil {
+		startAfter, spec.Start = spec.Start, false // its first start already has everything
+	}
 	var addr physnet.Allocation
 	if spec.IP != nil {
 		var ok bool
-		if addr, ok = s.fixedAddress(w, &spec.CreateSpec, *spec.IP); !ok {
+		if addr, ok = s.fixedAddress(r.Context(), w, &spec.CreateSpec, *spec.IP); !ok {
 			return
 		}
 	}
@@ -185,8 +209,15 @@ func (s *Server) createDomain(w http.ResponseWriter, r *http.Request) {
 	// above and CheckCreate already answered every mistake the caller can make.
 	var res virt.CreateResult
 	var createErr error
-	job := s.jobs.Start("create", "Create machine "+spec.Name, func(ctx context.Context, _ func(string)) (string, error) {
-		res, createErr = s.finishCreate(r.WithContext(ctx), spec.CreateSpec, spec.GPU, spec.IP, addr, ovnNIC, startAfter, rp, spec.Project)
+	job := s.jobs.Start("create", "Create machine "+spec.Name, func(ctx context.Context, report func(string)) (string, error) {
+		if fromCatalog {
+			if spec.BaseImage, createErr = s.imageInPool(ctx, img, orDefault(spec.Pool, "default"), report); createErr != nil {
+				s.dropAddress(spec.IP, addr)
+				return "", createErr
+			}
+			report("Creating the machine")
+		}
+		res, createErr = s.finishCreate(r.WithContext(ctx), spec.CreateSpec, spec.GPU, spec.IP, addr, ovnNIC, startAfter, rp, spec.Project, spec.Profiles)
 		if createErr != nil {
 			return "", createErr
 		}
@@ -229,7 +260,7 @@ func (e *httpError) Error() string { return e.msg }
 
 // finishCreate makes the machine and everything that hangs on it. It runs in a job, so
 // it cannot answer the HTTP request itself.
-func (s *Server) finishCreate(r *http.Request, spec virt.CreateSpec, gpu *GPURequest, ip *IPRequest, addr physnet.Allocation, ovnNIC *virt.NICSpec, startAfter bool, rp, projectID string) (virt.CreateResult, error) {
+func (s *Server) finishCreate(r *http.Request, spec virt.CreateSpec, gpu *GPURequest, ip *IPRequest, addr physnet.Allocation, ovnNIC *virt.NICSpec, startAfter bool, rp, projectID string, profiles []string) (virt.CreateResult, error) {
 	var res virt.CreateResult
 	if gpu != nil {
 		rec := httptest.NewRecorder()
@@ -262,11 +293,20 @@ func (s *Server) finishCreate(r *http.Request, spec virt.CreateSpec, gpu *GPUReq
 			res.StartError = "created without its network adapter: " + err.Error()
 		} else {
 			s.pushSDN(r.Context())
-			if startAfter {
-				if err := s.backend.DomainAction(res.UUID, virt.ActionStart); err != nil {
-					res.StartError = err.Error()
-				}
-			}
+		}
+	}
+	if len(profiles) > 0 && res.StartError == "" {
+		done, err := s.setProfiles(res.UUID, profiles)
+		if err == nil {
+			err = done.failed()
+		}
+		if err != nil {
+			res.StartError = "created, but not everything of its profiles: " + err.Error()
+		}
+	}
+	if startAfter && res.StartError == "" {
+		if err := s.backend.DomainAction(res.UUID, virt.ActionStart); err != nil {
+			res.StartError = err.Error()
 		}
 	}
 	return res, nil
@@ -364,6 +404,9 @@ func (s *Server) deleteDomain(w http.ResponseWriter, r *http.Request) {
 	}
 	s.unplugOVN(r.Context(), uuid, "")
 	s.releaseAddresses(r.Context(), uuid)
+	if s.forwards != nil {
+		s.forwards.Drop(r.Context(), func(f netfwd.Forward) bool { return f.Machine == uuid })
+	}
 	// Its automatic snapshots and backups go with it (its backups stay until deleted).
 	if s.schedules != nil {
 		if n := s.schedules.DeleteForDomain(uuid); n > 0 {
@@ -595,7 +638,13 @@ func (s *Server) listSnapshots(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, err)
 		return
 	}
-	s.writeJSON(w, http.StatusOK, map[string]any{"snapshots": snaps})
+	out := map[string]any{"snapshots": snaps}
+	if b, ok := s.backend.(interface{ SnapshotsUnsupported(uuid string) string }); ok {
+		if why := b.SnapshotsUnsupported(r.PathValue("uuid")); why != "" {
+			out["unsupported"] = why
+		}
+	}
+	s.writeJSON(w, http.StatusOK, out)
 }
 
 func (s *Server) createSnapshot(w http.ResponseWriter, r *http.Request) {

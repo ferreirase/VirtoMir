@@ -34,10 +34,19 @@
   import Gauge from '@lucide/svelte/icons/gauge'
   import ConfirmButton from '../components/ConfirmButton.svelte'
   import Dialog from '../components/Dialog.svelte'
+  import ArchiveDialogs, { type ArchiveDialog } from '../components/ArchiveDialogs.svelte'
+  import CopyToHypervisor from '../components/CopyToHypervisor.svelte'
+  import FileDown from '@lucide/svelte/icons/file-down'
+  import Boxes from '@lucide/svelte/icons/boxes'
+  import CloudUpload from '@lucide/svelte/icons/cloud-upload'
+  import Send from '@lucide/svelte/icons/send'
   import ManageDialogs, { type ManageDialog } from '../components/ManageDialogs.svelte'
   import ChangesPanel from '../components/ChangesPanel.svelte'
   import MachineTimeline from '../components/MachineTimeline.svelte'
   import QemuArgsCard from '../components/QemuArgsCard.svelte'
+  import ContainerSettings from '../components/ContainerSettings.svelte'
+  import PermissionsPanel from '../components/PermissionsPanel.svelte'
+  import MachineProfiles from '../components/MachineProfiles.svelte'
   import FirewallPanel from '../components/FirewallPanel.svelte'
   import type { MenuItem } from '../components/ActionMenu.svelte'
   import Pencil from '@lucide/svelte/icons/pencil'
@@ -118,20 +127,17 @@
   // Six everyday tabs; firewall, change history and raw XML live one level deeper under
   // "Advanced". Their old links (#firewall, #changes, #xml) still open them there.
   type Tab = 'overview' | 'console' | 'settings' | 'hardware' | 'snapshots' | 'backups' | 'advanced'
-  type Sub = 'firewall' | 'changes' | 'timeline' | 'xml'
+  type Sub = 'permissions' | 'firewall' | 'changes' | 'timeline' | 'profiles' | 'xml'
   const TABS: Tab[] = ['overview', 'console', 'settings', 'hardware', 'snapshots', 'backups', 'advanced']
-  const SUBS: Sub[] = ['changes', 'timeline', 'firewall', 'xml']
-  // A system container (ADR-0055) has no VM settings, firewall, snapshots or backups.
-  const VM_ONLY: Tab[] = ['settings', 'snapshots', 'backups']
+  const SUBS: Sub[] = ['changes', 'timeline', 'firewall', 'profiles', 'permissions', 'xml']
   let container = $derived(detail?.kind === 'container')
   let hash = $derived(router.route.name === 'machine' ? router.route.tab : '')
   let tab = $derived.by<Tab>(() => {
-    const want: Tab = SUBS.includes(hash as Sub) ? 'advanced' : TABS.includes(hash as Tab) ? (hash as Tab) : 'overview'
-    return container && VM_ONLY.includes(want) ? 'overview' : want
+    return SUBS.includes(hash as Sub) ? 'advanced' : TABS.includes(hash as Tab) ? (hash as Tab) : 'overview'
   })
   let sub = $derived.by<Sub>(() => {
     const want: Sub = SUBS.includes(hash as Sub) ? (hash as Sub) : 'changes'
-    return container && want === 'firewall' ? 'changes' : want
+    return container && (want === 'firewall' || want === 'profiles') ? 'changes' : want
   })
 
   // ---- Management ---------------------------------------------------------------------
@@ -146,6 +152,8 @@
     if (!projects.loaded) void projects.load().catch(() => {})
   })
 
+  let archiveDlg = $state<ArchiveDialog>(null)
+  let toHypervisor = $state(false)
   let manageItems = $derived.by((): MenuItem[] => {
     if (!detail) return []
     const admin = session.why('admin') || undefined
@@ -155,8 +163,12 @@
     ]
     if (cluster.clustered && detail.persistent)
       items.push({ label: t('Move to another host…'), icon: ArrowRightLeft, run: () => (dlg = 'move'), disabled: admin })
-    if (detail.persistent)
+    if (detail.persistent && !container)
       items.push(
+        { label: t('Export…'), icon: FileDown, run: () => (archiveDlg = 'export'), disabled: admin },
+        { label: t('Copy to another VirtoMir…'), icon: Send, run: () => (archiveDlg = 'copy'), disabled: admin },
+        { label: t('Copy to a cloud…'), icon: CloudUpload, run: () => (archiveDlg = 'cloud'), disabled: admin },
+        { label: t('Copy to another hypervisor…'), icon: Boxes, run: () => (toHypervisor = true), disabled: admin },
         dom?.template
           ? { label: t('Turn into a normal machine'), icon: LayoutTemplate, run: () => void setTemplate(false), disabled: admin }
           : { label: t('Make template…'), icon: LayoutTemplate, run: () => (dlg = 'template'), disabled: admin },
@@ -175,7 +187,7 @@
         run: () => void setAutostart(!(liveDom?.autostart ?? detail!.autostart)),
         disabled: admin,
       })
-    items.push({ label: t('Delete…'), icon: Trash, run: () => (dlg = 'delete'), disabled: session.whyManage(dom) || undefined })
+    items.push({ label: t('Delete…'), icon: Trash, run: () => (dlg = 'delete'), disabled: session.canDelete(dom) ? undefined : session.why('admin') })
     return items
   })
 
@@ -522,22 +534,18 @@
         {t('Console')}
       </button>
     {/if}
-    {#if !container}
     <button role="tab" aria-selected={tab === 'settings'} class:on={tab === 'settings'} onclick={() => setTab('settings')}>
       {t('Settings')}
     </button>
-    {/if}
     <button role="tab" aria-selected={tab === 'hardware'} class:on={tab === 'hardware'} onclick={() => setTab('hardware')}>
       {t('Hardware')} <span class="count num">{detail.devices.length}</span>
     </button>
-    {#if !container}
     <button role="tab" aria-selected={tab === 'snapshots'} class:on={tab === 'snapshots'} onclick={() => setTab('snapshots')}>
       {t('Snapshots')}
     </button>
     <button role="tab" aria-selected={tab === 'backups'} class:on={tab === 'backups'} onclick={() => setTab('backups')}>
       {t('Backups')}
     </button>
-    {/if}
     <button role="tab" aria-selected={tab === 'advanced'} class:on={tab === 'advanced'} onclick={() => setTab('advanced')}>{t('Advanced')}</button>
   </div>
   </div>
@@ -646,15 +654,19 @@
     </div>
   {:else if tab === 'settings'}
     <div role="tabpanel">
-      <SettingsPanel {uuid} {active} onsaved={load} ondirty={(d) => (settingsDirty = d)} />
+      {#if container}
+        <ContainerSettings {uuid} name={dom.name} {active} onsaved={load} />
+      {:else}
+        <SettingsPanel {uuid} {active} onsaved={load} ondirty={(d) => (settingsDirty = d)} />
+      {/if}
     </div>
   {:else if tab === 'backups'}
     <div role="tabpanel">
-      <BackupsPanel {uuid} name={dom.name} {active} />
+      <BackupsPanel {uuid} name={dom.name} {active} {container} />
     </div>
   {:else if tab === 'snapshots'}
     <div role="tabpanel">
-      <SnapshotsPanel {uuid} {active} onchange={load} />
+      <SnapshotsPanel {uuid} {active} {container} onchange={load} />
     </div>
   {:else}
     <div role="tabpanel">
@@ -667,12 +679,18 @@
             { key: 'changes', label: t('Change history') },
             { key: 'timeline', label: t('Timeline') },
             ...(container ? [] : [{ key: 'firewall' as Sub, label: t('Firewall') }]),
+            ...(container ? [] : [{ key: 'profiles' as Sub, label: t('Profiles') }]),
+            ...(session.can('admin') ? [{ key: 'permissions' as Sub, label: t('Permissions') }] : []),
             { key: 'xml', label: t('XML') },
           ]}
         />
       </div>
       {#if sub === 'firewall'}
         <FirewallPanel {uuid} name={dom.name} {active} />
+      {:else if sub === 'profiles'}
+        <MachineProfiles {uuid} current={detail.profiles ?? []} onchange={load} />
+      {:else if sub === 'permissions' && session.can('admin')}
+        <PermissionsPanel object={{ kind: 'machine', id: uuid, name: dom.name }} />
       {:else if sub === 'xml'}
         <XmlView {uuid} name={dom.name} {active} persistent={dom.persistent} version={stateKey} onsaved={load} />
       {:else if sub === 'timeline'}
@@ -691,6 +709,8 @@
     </div>
   {/if}
 
+  {#if toHypervisor}<CopyToHypervisor {uuid} name={detail.name} {active} disks={disks.length} onclose={() => (toHypervisor = false)} />{/if}
+  <ArchiveDialogs which={archiveDlg} {uuid} name={detail.name} {active} onclose={() => (archiveDlg = null)} />
   <ManageDialogs which={dlg} {detail} drive={mediaDrive} {active} onclose={() => (dlg = null)} onchange={load} />
 
   <Dialog open={projectDlg} title={t('Move to project')} width={440} onclose={() => (projectDlg = false)}>

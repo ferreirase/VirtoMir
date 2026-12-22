@@ -76,6 +76,11 @@ export interface DemoMachine {
   owner?: string
   /** The project this machine belongs to (ADR-0060); empty = global. */
   project?: string
+  /** Its profiles (#60) and what it has of theirs. */
+  profiles?: string[]
+  profileParts?: string[]
+  /** A system or application container (#65). */
+  container?: import('../api').ContainerSet
   profile: Profile
   network: string
   mac: string
@@ -228,7 +233,7 @@ export const projects: Project[] = [
 export const machines: DemoMachine[] = [
   // hv-01 / hv-02
   machine({
-    uuid: '4f1c2a7e-9b3d-4c21-8e5f-0a1b2c3d4e01', host: HOSTS[1].id, name: 'web-01', title: 'Public web (nginx)',
+    uuid: '4f1c2a7e-9b3d-4c21-8e5f-0a1b2c3d4e01', host: HOSTS[1].id, name: 'web-01', profiles: ['web-servers'], title: 'Public web (nginx)',
     description: 'Front end for the company site. Behind the load balancer with web-02.',
     os: 'debian', state: 'running', vcpus: 2, memoryMiB: 4096, diskGiB: 40, autostart: true, profile: 'web', project: 'prod',
     mac: '52:54:00:3a:11:01', ip: '192.168.122.11',
@@ -246,7 +251,7 @@ export const machines: DemoMachine[] = [
     ],
   }),
   machine({
-    uuid: '4f1c2a7e-9b3d-4c21-8e5f-0a1b2c3d4e02', host: HOSTS[1].id, name: 'web-02', title: 'Public web (nginx)',
+    uuid: '4f1c2a7e-9b3d-4c21-8e5f-0a1b2c3d4e02', host: HOSTS[1].id, name: 'web-02', profiles: ['web-servers'], title: 'Public web (nginx)',
     os: 'debian', state: 'running', vcpus: 2, memoryMiB: 4096, diskGiB: 40, autostart: true, profile: 'web', project: 'prod',
     mac: '52:54:00:3a:11:02', ip: '192.168.122.12',
   }),
@@ -358,6 +363,8 @@ export function liveDomain(m: DemoMachine, i: number): Domain {
     linkedFrom: m.linkedFrom,
     owner: m.owner,
     project: m.project,
+    profiles: m.profiles,
+    ...(m.container ? { kind: 'container' as const } : {}),
     cpuPercent: 0,
   }
   if (!running(m.state)) return base
@@ -477,6 +484,10 @@ export function detail(m: DemoMachine): DomainDetail {
         { label: 'Port', value: 'automatic', tech: 'graphics@port' },
       ],
     },
+    ...(m.profileParts ?? []).filter((p) => p.startsWith('net/')).map((p, i): Device => {
+      const [, , name, net] = p.split('/')
+      return { kind: 'interface', group: 'network', title: 'Network adapter', mac: `52:54:00:9f:${(i + 16).toString(16)}:${m.mac.slice(15)}`, summary: `Virtual network ${net} · VirtIO`, props: [{ label: 'Connected to', value: `Virtual network ${net}`, tech: 'source@network' }, { label: 'From profile', value: name, tech: 'alias@name' }] }
+    }),
     { kind: 'video', group: 'display', title: 'Video card', summary: win ? 'QXL' : 'VirtIO', props: [{ label: 'Model', value: win ? 'qxl' : 'virtio', tech: 'model@type' }, { label: 'Monitors', value: '1', tech: 'model@heads' }] },
     { kind: 'serial', group: 'console', title: 'Serial port', summary: 'pty', props: [{ label: 'Type', value: 'pty', tech: 'serial@type' }] },
     { kind: 'channel', group: 'console', title: 'Guest agent channel', summary: 'org.qemu.guest_agent.0', props: [{ label: 'Name', value: 'org.qemu.guest_agent.0', tech: 'target@name' }] },
@@ -509,6 +520,8 @@ export function detail(m: DemoMachine): DomainDetail {
     template: m.template,
     linkedFrom: m.linkedFrom,
     owner: m.owner,
+    profiles: m.profiles,
+    ...(m.container ? { kind: 'container' as const } : {}),
     project: m.project,
     title: m.title,
     description: m.description,
@@ -1686,6 +1699,10 @@ export const bgpView: BGPView = {
     enabled: true, localAs: 65011, routerId: '10.0.0.11', evpn: true, appliedAs: 65011, announce: ['10.20.0.0/24'],
     neighbors: [{ address: '10.0.0.1', remoteAs: 65000, description: 'leaf1 eth49', bfd: true }, { address: '10.0.0.2', remoteAs: 65000, description: 'leaf2 eth49', bfd: true }],
   },
+  suggestions: [
+    { prefix: '192.168.122.0/24', kind: 'network', name: 'default' },
+    { prefix: '203.0.113.21/32', kind: 'floating', name: 'shop' },
+  ],
   frr: { installed: true, version: '10.2.1', bgpd: true },
   sessions: [
     { address: '10.0.0.1', remoteAs: 65000, description: 'leaf1 eth49', state: 'Established', uptime: '6d02h11m', prefixesReceived: 14, prefixesSent: 3, families: ['ipv4Unicast', 'l2VpnEvpn'] },

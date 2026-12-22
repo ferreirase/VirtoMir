@@ -6,6 +6,7 @@
   import { session } from './lib/session.svelte'
   import { alerts } from './lib/alerts.svelte'
   import { cluster } from './lib/cluster.svelte'
+  import ProfilesPage from './lib/pages/ProfilesPage.svelte'
   import ClusterPage from './lib/pages/ClusterPage.svelte'
   import ImportPage from './lib/pages/ImportPage.svelte'
   import VMwareImportPage from './lib/pages/VMwareImportPage.svelte'
@@ -18,6 +19,7 @@
   import DeployDialog from './lib/components/DeployDialog.svelte'
   import Overview from './lib/pages/Overview.svelte'
   import MachinesPage from './lib/pages/MachinesPage.svelte'
+  import MyMachines from './lib/pages/MyMachines.svelte'
   import MachinePage from './lib/pages/MachinePage.svelte'
   import NewMachine from './lib/pages/NewMachine.svelte'
   import StoragePage from './lib/pages/StoragePage.svelte'
@@ -26,6 +28,11 @@
   import SDNPage from './lib/pages/SDNPage.svelte'
   import CephPage from './lib/pages/CephPage.svelte'
   import PhysnetPage from './lib/pages/PhysnetPage.svelte'
+  import ContainersPage from './lib/pages/ContainersPage.svelte'
+  import ContainerPage from './lib/pages/ContainerPage.svelte'
+  import PlatformImportPage from './lib/pages/PlatformImportPage.svelte'
+  import HypervisorsPage from './lib/pages/HypervisorsPage.svelte'
+  import HypervisorMachinePage from './lib/pages/HypervisorMachinePage.svelte'
   import K8sPage from './lib/pages/K8sPage.svelte'
   import BaremetalPage from './lib/pages/BaremetalPage.svelte'
   import ProjectsPage from './lib/pages/ProjectsPage.svelte'
@@ -76,6 +83,7 @@
       alerts.start()
       cluster.start()
       void session.loadQuota()
+      void session.loadAccess()
     } else {
       live.stop()
       alerts.stop()
@@ -146,7 +154,9 @@
       <main class="app-main" data-template={TEMPLATES[route.name]}>
         <ConnectionBanner />
 
-        {#if route.name === 'overview'}
+        {#if session.role === 'member' && (route.name === 'overview' || route.name === 'machines')}
+          <MyMachines />
+        {:else if route.name === 'overview'}
           <Overview />
         {:else if route.name === 'machines'}
           <MachinesPage />
@@ -158,10 +168,22 @@
           <NewMachine />
         {:else if route.name === 'import'}
           <ImportPage />
+        {:else if route.name === 'platform-import'}
+          {#key route.kind}<PlatformImportPage kind={route.kind} />{/key}
         {:else if route.name === 'vmware-import'}
           <VMwareImportPage />
         {:else if route.name === 'storage'}
           <StoragePage pool={route.pool} />
+        {:else if route.name === 'containers'}
+          <ContainersPage tab={route.tab} />
+        {:else if route.name === 'container'}
+          {#key route.engine + route.id}<ContainerPage engine={route.engine} id={route.id} tab={route.tab} />{/key}
+        {:else if route.name === 'hypervisors'}
+          <HypervisorsPage tab={route.tab} />
+        {:else if route.name === 'hypervisor-machine'}
+          {#key route.hypervisor + '/' + route.id}<HypervisorMachinePage hypervisor={route.hypervisor} id={route.id} tab={route.tab} />{/key}
+        {:else if route.name === 'profiles'}
+          <ProfilesPage />
         {:else if route.name === 'library'}
           <ContentLibraryPage />
         {:else if route.name === 'networks'}

@@ -41,7 +41,7 @@
   const when = (s: string) => new Date(s).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
   const took = (s: number) => (s < 60 ? `${Math.round(s)} s` : `${Math.round(s / 60)} min`)
 
-  const RESTORE_POOLS = ['dir', 'netfs', 'fs', 'logical', 'zfs']
+  const RESTORE_POOLS = ['dir', 'netfs', 'fs', 'logical', 'zfs', 'linstor']
 
   async function verify(b: BackupInfo) {
     try {
@@ -115,6 +115,8 @@
           {#if b.automatic}<span class="tag">{t('automatic')}</span>{/if}
           {#if b.checkError}<span class="tag bad" title={b.checkError}>{t('check failed')}</span>
           {:else if b.verified}<span class="tag ok" title={t('Files checked {time}', { time: when(b.verified) })}>{t('verified')}</span>{/if}
+          {#if b.consistency === 'frozen'}<span class="tag ok" title={t('The guest agent flushed and froze the file systems while the backup began; on Windows with VSS, so databases are consistent too.')}>{t('file systems frozen')}</span>
+          {:else if b.consistency === 'crash'}<span class="tag" title={t('Like a disk after a power cut, because the file systems could not be frozen: {why} Install the QEMU guest agent in the machine for clean backups.', { why: b.consistencyNote ?? '' })}>{t('crash-consistent')}</span>{/if}
           {#if b.incremental}<span class="tag" title={t('Holds only what changed since the backup before it, which it needs to be restored.')}>{t('incremental')}</span>{/if}
         </span>
         <span class="meta">{formatBytes(b.sizeBytes)} · {b.disks.map((d) => d.target).join(', ')} · {b.live ? 'live' : 'offline'} · took {took(b.durationSec)}</span>
@@ -183,6 +185,7 @@
 <style>
   .list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
   .backup {
     display: flex;
@@ -249,5 +252,13 @@
   }
   .warn {
     color: var(--warn);
+  }
+  @media (max-width: 640px) {
+    .backup {
+      flex-wrap: wrap;
+    }
+    .info {
+      flex-basis: 70%;
+    }
   }
 </style>

@@ -92,9 +92,15 @@ type Feature struct {
 // Features VirtoMir installs by itself. The names are the API's.
 var Features = map[string]Feature{
 	"offsite":   {Title: "Off-site copies (restic)", Apt: []string{"restic"}, Dnf: []string{"restic"}, Commands: []string{"restic"}},
+	"borg":      {Title: "Off-site copies (BorgBackup)", Apt: []string{"borgbackup"}, Dnf: []string{"borgbackup"}, Commands: []string{"borg"}},
+	"rclone":    {Title: "Off-site copies (rclone)", Apt: []string{"rclone"}, Dnf: []string{"rclone"}, Commands: []string{"rclone"}},
 	"physnet":   {Title: "BGP / EVPN routing (FRR)", Apt: []string{"frr"}, Dnf: []string{"frr"}, Commands: []string{"vtysh"}},
 	"baremetal": {Title: "Network installs (dnsmasq + iPXE)", Apt: []string{"dnsmasq", "ipxe"}, Dnf: []string{"dnsmasq", "ipxe-bootimgs-x86"}, Commands: []string{"dnsmasq"}, AnyFile: []string{"/usr/lib/ipxe/undionly.kpxe", "/usr/share/ipxe/undionly.kpxe"}},
-	"ceph":      {Title: "Ceph (cephadm + podman)", Apt: []string{"cephadm", "podman"}, Dnf: []string{"cephadm", "podman"}, Commands: []string{"cephadm", "podman"}},
+	// Fedora calls Docker's engine moby-engine; RHEL has none in its repositories.
+	"docker": {Title: "Docker", Apt: []string{"docker.io"}, Dnf: []string{"moby-engine"}, Commands: []string{"dockerd"}},
+	"podman": {Title: "Podman", Apt: []string{"podman"}, Dnf: []string{"podman"}, Commands: []string{"podman"}},
+	"snmp":   {Title: "SNMP (Net-SNMP)", Apt: []string{"snmpd"}, Dnf: []string{"net-snmp"}, Commands: []string{"snmpd"}},
+	"ceph":   {Title: "Ceph (cephadm + podman)", Apt: []string{"cephadm", "podman"}, Dnf: []string{"cephadm", "podman"}, Commands: []string{"cephadm", "podman"}},
 }
 
 // Installed tells whether every command of the feature is on PATH.

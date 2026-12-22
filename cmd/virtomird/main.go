@@ -8,6 +8,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -31,26 +32,39 @@ import (
 	"github.com/onurbaydas/virtomir/internal/compliance"
 	"github.com/onurbaydas/virtomir/internal/confighist"
 	"github.com/onurbaydas/virtomir/internal/content"
+	"github.com/onurbaydas/virtomir/internal/dnszone"
 	"github.com/onurbaydas/virtomir/internal/drs"
 	"github.com/onurbaydas/virtomir/internal/gpool"
 	"github.com/onurbaydas/virtomir/internal/ha"
 	"github.com/onurbaydas/virtomir/internal/history"
 	"github.com/onurbaydas/virtomir/internal/hostinfo"
 	"github.com/onurbaydas/virtomir/internal/hostnet"
+	"github.com/onurbaydas/virtomir/internal/hypervisors"
+	"github.com/onurbaydas/virtomir/internal/images"
+	"github.com/onurbaydas/virtomir/internal/imports"
 	"github.com/onurbaydas/virtomir/internal/insights"
 	"github.com/onurbaydas/virtomir/internal/jobs"
 	"github.com/onurbaydas/virtomir/internal/k8s"
 	"github.com/onurbaydas/virtomir/internal/lcm"
+	"github.com/onurbaydas/virtomir/internal/linstor"
 	"github.com/onurbaydas/virtomir/internal/live"
+	"github.com/onurbaydas/virtomir/internal/netacl"
+	"github.com/onurbaydas/virtomir/internal/netfwd"
+	"github.com/onurbaydas/virtomir/internal/objstore"
 	"github.com/onurbaydas/virtomir/internal/offsite"
+	"github.com/onurbaydas/virtomir/internal/overlay"
+	"github.com/onurbaydas/virtomir/internal/perm"
 	"github.com/onurbaydas/virtomir/internal/physnet"
 	"github.com/onurbaydas/virtomir/internal/placement"
+	"github.com/onurbaydas/virtomir/internal/profile"
 	"github.com/onurbaydas/virtomir/internal/project"
 	"github.com/onurbaydas/virtomir/internal/quota"
+	"github.com/onurbaydas/virtomir/internal/remotes"
 	"github.com/onurbaydas/virtomir/internal/reports"
 	"github.com/onurbaydas/virtomir/internal/respool"
 	"github.com/onurbaydas/virtomir/internal/schedule"
 	"github.com/onurbaydas/virtomir/internal/sdn"
+	"github.com/onurbaydas/virtomir/internal/sharedstore"
 	"github.com/onurbaydas/virtomir/internal/storageeff"
 	"github.com/onurbaydas/virtomir/internal/systemd"
 	"github.com/onurbaydas/virtomir/internal/timeline"
@@ -77,7 +91,10 @@ type config struct {
 	name                     string
 	updateRepo               string
 	drExperimental           bool
+	guestExec                bool
+	imageCatalog             string
 	ovnNorthbound            string
+	otelEndpoint             string
 }
 
 func main() {
@@ -100,8 +117,12 @@ func main() {
 	flag.StringVar(&c.stateDir, "state-dir", "/var/lib/virtomir", "where virtomird keeps its own files (TLS certificate)")
 	flag.StringVar(&c.name, "name", "", "how this host is called in a cluster (default: its hostname)")
 	flag.StringVar(&c.updateRepo, "update-repo", "onurbaydas/VirtoMir", `GitHub repository whose releases the Updates card offers ("" turns the check off); a private one needs VIRTOMIR_GITHUB_TOKEN`)
+	flag.StringVar(&c.imageCatalog, "image-catalog", "", "`file` or https:// address with your own entries for the image catalogue (docs/image-catalog.md), e.g. a local mirror")
+	flag.BoolVar(&c.guestExec, "guest-exec", true, "let administrators run programs and copy files in machines through the guest agent (Kubernetes clusters need it); -guest-exec=false refuses both")
 	flag.BoolVar(&c.drExperimental, "dr-experimental", false, "turn on disaster recovery (protection groups, recovery plans, failover); not tested on real hosts yet")
 	flag.StringVar(&c.ovnNorthbound, "ovn-nb", "", `OVN northbound database for the SDN, e.g. "tcp:10.0.0.11:6641" (default: the local one); the SDN is experimental`)
+	flag.StringVar(&c.otelEndpoint, "otel-endpoint", "", `push metrics, the activity log, alerts and traces to this OpenTelemetry collector over OTLP/HTTP, e.g. "http://collector:4318"; headers such as a token come from OTEL_EXPORTER_OTLP_HEADERS`)
+	logFormat := flag.String("log-format", "text", `the daemon's own log: "text" or "json" (one object per line, for Vector, Fluent Bit or Promtail)`)
 	debug := flag.Bool("debug", false, "verbose logging")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	witness := flag.String("witness", "", `run only as the HA lease witness of a two-member cluster, listening on this address (e.g. ":8421"); members name it "lease://<this host>:8421"`)
@@ -115,7 +136,11 @@ func main() {
 	if *debug {
 		level = slog.LevelDebug
 	}
-	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
+	log, err := newLogger(os.Stderr, *logFormat, level)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "virtomird:", err)
+		os.Exit(2)
+	}
 	slog.SetDefault(log) // helpers without a logger of their own log the same way
 
 	if *witness != "" {
@@ -139,6 +164,18 @@ func main() {
 	}
 }
 
+// newLogger is the daemon's log in the format -log-format names.
+func newLogger(w io.Writer, format string, level slog.Level) (*slog.Logger, error) {
+	opts := &slog.HandlerOptions{Level: level}
+	switch format {
+	case "text":
+		return slog.New(slog.NewTextHandler(w, opts)), nil
+	case "json":
+		return slog.New(slog.NewJSONHandler(w, opts)), nil
+	}
+	return nil, fmt.Errorf(`-log-format %q: use "text" or "json"`, format)
+}
+
 func run(c config, log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -154,7 +191,12 @@ func run(c config, log *slog.Logger) error {
 		log.Warn("projects store", "err", err)
 	}
 
-	authMgr, err := setupAuth(c, pjStore, log)
+	perms, err := perm.Open(filepath.Join(c.stateDir, "permissions.json"))
+	if perms == nil {
+		return fmt.Errorf("permissions: %w", err)
+	}
+	logStoreErr(log, "permissions", err)
+	authMgr, err := setupAuth(c, pjStore, perms, log)
 	if err != nil {
 		return err
 	}
@@ -206,7 +248,12 @@ func run(c config, log *slog.Logger) error {
 	if err != nil {
 		log.Warn("Ceph", "err", err)
 	}
-	watchAlerts(ctx, log, hub, alertEngine, client, insightsEngine, cephStore)
+	physStore, err := physnet.Open(filepath.Join(c.stateDir, "physnet.json"))
+	if err != nil {
+		log.Warn("physical network", "err", err)
+		physStore = nil
+	}
+	watchAlerts(ctx, log, hub, alertEngine, client, insightsEngine, cephStore, physStore)
 
 	jobManager := jobs.New(ctx)
 	jobManager.Log = log
@@ -221,12 +268,16 @@ func run(c config, log *slog.Logger) error {
 	logStoreErr(log, "schedules", err)
 	if alertEngine != nil {
 		scheduler.OnResult = func(sc schedule.Schedule, err error) {
-			if sc.Kind != schedule.Backups {
+			if sc.Kind == schedule.Snapshots {
 				return
 			}
 			name := sc.Domain
 			if d, derr := client.DomainDetail(sc.Domain); derr == nil {
 				name = d.Name
+			}
+			if sc.Kind == schedule.RestoreTests {
+				alertEngine.RestoreTest(sc.Domain, name, err)
+				return
 			}
 			alertEngine.ScheduledBackup(sc.Domain, name, err)
 		}
@@ -305,6 +356,12 @@ func run(c config, log *slog.Logger) error {
 	if c, ok := any(conv).(api.VMConverter); ok {
 		opts.VMwareConverter = c
 	}
+	if hv, err := hypervisors.Open(c.stateDir, log); err != nil {
+		log.Error("other hypervisors are off", "err", err)
+	} else {
+		opts.Hypervisors = hv
+		safeGo(ctx, log, "hypervisors", hv.Run)
+	}
 	opts.Updater = update.New(c.updateRepo, version, os.Getenv("VIRTOMIR_GITHUB_TOKEN"))
 	opts.Updater.Busy = func() bool { return jobManager.Running() > 0 } // a restart would kill them
 	opts.StateDir = c.stateDir
@@ -319,8 +376,13 @@ func run(c config, log *slog.Logger) error {
 		logStoreErr(log, "respools store", err)
 		opts.Respools = rpStore
 	}
+	opts.Perms = perms
 	if pjStore != nil {
 		opts.Projects = pjStore
+	}
+	if st, err := zfsrep.OpenReplicas(filepath.Join(c.stateDir, "zfs-replicas.json")); st != nil {
+		opts.ZFSReplicas = st
+		logStoreErr(log, "ZFS replicas", err)
 	}
 	if zr, err := zfsrep.Open(filepath.Join(c.stateDir, "zfs-replication.json"), zfsrep.Exec{}, log); zr == nil {
 		log.Warn("zfs replication", "err", err)
@@ -377,6 +439,51 @@ func run(c config, log *slog.Logger) error {
 		opts.LCM = st
 	}
 	opts.Upgrader = &systemd.Upgrader{Log: log}
+	if st, err := profile.Open(filepath.Join(c.stateDir, "profiles.json")); st != nil {
+		opts.Profiles = st
+		logStoreErr(log, "profiles", err)
+	} else {
+		log.Error("profiles", "err", err)
+	}
+	if sec, err := overlay.OpenSecure(filepath.Join(c.stateDir, "overlay.key"), overlay.Exec{}); err != nil {
+		log.Error("key for encrypted overlays", "err", err)
+	} else {
+		opts.SecureOverlay = sec
+	}
+	if st, err := netacl.Open(filepath.Join(c.stateDir, "network-acls.json")); st != nil {
+		opts.NetACLs = st
+		logStoreErr(log, "rule sets", err)
+	} else {
+		log.Error("rule sets", "err", err)
+	}
+	if st, err := netfwd.Open(filepath.Join(c.stateDir, "port-forwards.json")); st != nil {
+		opts.Forwards = &netfwd.Manager{Store: st, Runner: ceph.Exec{}, Log: log}
+		logStoreErr(log, "port forwards", err)
+	} else {
+		log.Error("port forwards", "err", err)
+	}
+	if eps, err := sharedstore.Open[objstore.Endpoint]("object storage", filepath.Join(c.stateDir, "object-storage.json")); eps != nil {
+		logStoreErr(log, "object storage", err)
+		if bs, err := sharedstore.Open[objstore.Bucket]("bucket", filepath.Join(c.stateDir, "s3-buckets.json")); bs != nil {
+			logStoreErr(log, "S3 buckets", err)
+			opts.Buckets = &objstore.Store{Endpoints: eps, Buckets: bs}
+		} else {
+			log.Error("S3 buckets", "err", err)
+		}
+	} else {
+		log.Error("object storage", "err", err)
+	}
+	if host, err := os.Hostname(); err == nil {
+		lin := &linstor.Manager{Runner: ceph.Exec{}, Log: log, Path: filepath.Join(c.stateDir, "linstor-pools.json"),
+			Base: virt.BlockPoolBase, Tmpfiles: "/etc/tmpfiles.d/virtomir-linstor.conf", Refresh: client.RefreshBlockPool, Node: host}
+		logStoreErr(log, "LINSTOR pools", lin.Open())
+		virt.Block, opts.LINSTOR = lin, lin
+		safeGo(ctx, log, "LINSTOR pools", lin.Run)
+	}
+	opts.DNSZone = &dnszone.Server{Path: filepath.Join(c.stateDir, "dns-zone.json"), Log: log}
+	if err := opts.DNSZone.Load(); err != nil {
+		log.Error("DNS server settings", "err", err)
+	}
 	if gp, err := gpool.Open(filepath.Join(c.stateDir, "gpools.json")); err != nil {
 		log.Warn("GPU pools", "err", err)
 	} else {
@@ -400,10 +507,8 @@ func run(c config, log *slog.Logger) error {
 			}
 		}()
 	}
-	if st, err := physnet.Open(filepath.Join(c.stateDir, "physnet.json")); err != nil {
-		log.Warn("physical network", "err", err)
-	} else {
-		opts.Physnet, opts.PhysRunner, opts.SRIOV = st, physnet.Exec{}, physnet.Host
+	if physStore != nil {
+		opts.Physnet, opts.PhysRunner, opts.SRIOV = physStore, physnet.Exec{}, physnet.Host
 	}
 	if st, err := baremetal.Open(filepath.Join(c.stateDir, "baremetal.json")); err != nil {
 		log.Warn("bare-metal onboarding", "err", err)
@@ -415,16 +520,42 @@ func run(c config, log *slog.Logger) error {
 	} else {
 		opts.K8s = st
 	}
+	opts.GuestExecOff = !c.guestExec
+	logStoreErr(log, "thin pools", virt.OpenThinPools(filepath.Join(c.stateDir, "thin-pools.json")))
+	remoteStore, err := remotes.Open(filepath.Join(c.stateDir, "remotes.json"))
+	logStoreErr(log, "other installations", err)
+	opts.Remotes = remoteStore
+	clouds, err := imports.OpenAccounts(filepath.Join(c.stateDir, "clouds.enc"))
+	logStoreErr(log, "cloud accounts", err)
+	opts.Clouds = clouds
+	opts.Images = images.Catalog{Extra: c.imageCatalog}
 	apiServer := api.NewServer(opts)
+	if c.otelEndpoint != "" {
+		sent, err := apiServer.EnableOTel(ctx, c.otelEndpoint, os.Getenv("OTEL_EXPORTER_OTLP_HEADERS"))
+		if err != nil {
+			return err
+		}
+		defer func() { stop(); <-sent }() // the last entries, before the process ends
+		jobManager.OnFinish(apiServer.JobFinished)
+		if alertEngine != nil {
+			alertEngine.OnEvent(apiServer.AlertChanged)
+		}
+	}
 	safeGo(ctx, log, "cluster sync", func(ctx context.Context) { syncCluster(ctx, apiServer) })
 	safeGo(ctx, log, "report schedules", apiServer.RunReportSchedules)
 	safeGo(ctx, log, "DRS", apiServer.RunDRS)
+	safeGo(ctx, log, "heartbeat", apiServer.RunHeartbeat)
+	safeGo(ctx, log, "snmp", apiServer.RunSNMP)
 	safeGo(ctx, log, "DR RPO", apiServer.RunDRRPO)
 	apiServer.RunLCM(ctx)
 	apiServer.RunK8s(ctx)
 	apiServer.RunBaremetal(ctx)
 	safeGo(ctx, log, "wifi bridges", apiServer.RunWifiBridges)
-	safeGo(ctx, log, "tunnels", func(ctx context.Context) { keepTunnels(ctx, client, log) })
+	if opts.Forwards != nil {
+		safeGo(ctx, log, "port forwards", opts.Forwards.Run)
+	}
+	safeGo(ctx, log, "DNS server", opts.DNSZone.Run)
+	safeGo(ctx, log, "tunnels", func(ctx context.Context) { keepTunnels(ctx, client, opts.SecureOverlay, log) })
 	if opts.Updater != nil {
 		opts.Updater.InitConfig(c.stateDir)
 		go opts.Updater.StartAutoUpdater(ctx, c.stateDir, func(action, details string) {
@@ -528,6 +659,7 @@ func run(c config, log *slog.Logger) error {
 			log.Info("closing the connections still open", "reason", err)
 			_ = srv.Close()
 		}
+		client.EndSessions() // backup software's: the machines' backup jobs end
 		// Jobs were cancelled with ctx. They get the time to clean up after themselves (a
 		// half-written copy, a partial backup) before the process ends.
 		if n := jobManager.Running(); n > 0 {
@@ -635,7 +767,7 @@ func saveHistory(ctx context.Context, h *history.Store, log *slog.Logger) {
 	}
 }
 
-func setupAuth(c config, pj *project.Store, log *slog.Logger) (*auth.Manager, error) {
+func setupAuth(c config, pj *project.Store, perms *perm.Store, log *slog.Logger) (*auth.Manager, error) {
 	switch c.authMode {
 	case "none":
 		log.Warn("SIGN-IN IS DISABLED (-auth=none): anyone who can reach " + c.listen + " controls every VM on this host. Use only for development.")
@@ -645,7 +777,7 @@ func setupAuth(c config, pj *project.Store, log *slog.Logger) (*auth.Manager, er
 			return nil, errors.New("this build has no PAM support; rebuild with CGO_ENABLED=1 -tags pam, or use -auth=none for development")
 		}
 		groups := auth.Groups{Admin: c.authGroup, Operator: c.operatorGroup, Viewer: c.viewerGroup}
-		roleOf := api.RoleOfWithProjects(groups.RoleOf, pj, auth.UserGroups)
+		roleOf := api.RoleOfWithProjects(groups.RoleOf, pj, perms, auth.UserGroups)
 		m := auth.New(auth.PAM{Service: c.pamService}, roleOf)
 		if err := m.SetSessionLimits(c.sessionIdle, c.sessionMax); err != nil {
 			return nil, fmt.Errorf("-session-idle / -session-max: %w", err)
@@ -655,9 +787,7 @@ func setupAuth(c config, pj *project.Store, log *slog.Logger) (*auth.Manager, er
 		if err != nil {
 			return nil, refuseSecurityFile("sign-in settings", err)
 		}
-		if pj != nil {
-			ext.SetRoleFallback(api.ExternalRoleFallback(pj))
-		}
+		ext.SetRoleFallback(api.ExternalRoleFallback(pj, perms))
 		m.SetExternal(ext)
 		tf, err := auth.OpenTwoFactor(filepath.Join(c.stateDir, "twofactor.json"))
 		if err != nil {

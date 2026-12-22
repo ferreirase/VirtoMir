@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -42,12 +43,13 @@ const (
 	LibvirtDown Kind = "libvirt.down" // virtomird cannot reach libvirt
 	VMAnomaly   Kind = "vm.anomaly"   // a machine's metric far from its usual (robust z-score, ADR-0066)
 	CephHealth  Kind = "ceph.health"  // the Ceph cluster is not HEALTH_OK (critical on HEALTH_ERR, ADR-0073)
+	BGPSession  Kind = "bgp.session"  // a BGP neighbor of this host is not connected (#52)
 	// BackupFailed: a scheduled backup failed (Target: one machine UUID or all). Not from
 	// observations: ScheduledBackup raises it, and the schedule's next success resolves it.
 	BackupFailed Kind = "backup.failed"
 )
 
-var kinds = []Kind{HostCPU, HostMem, VMCPU, VMCrashed, VMDown, PoolFree, LibvirtDown, VMAnomaly, CephHealth, BackupFailed}
+var kinds = []Kind{HostCPU, HostMem, VMCPU, VMCrashed, VMDown, PoolFree, LibvirtDown, VMAnomaly, CephHealth, BGPSession, BackupFailed}
 
 // eventKind: alerts of these kinds are raised and resolved by events, not by Observe.
 func eventKind(k Kind) bool { return k == BackupFailed }
@@ -101,6 +103,7 @@ func DefaultRules() []Rule {
 		{ID: "vm-cpu", Kind: VMCPU, Enabled: false, Threshold: 95, ForSec: 600, Severity: Warning},
 		{ID: "vm-anomaly", Kind: VMAnomaly, Enabled: false, Severity: Warning},
 		{ID: "ceph-health", Kind: CephHealth, Enabled: true, ForSec: 60, Severity: Warning},
+		{ID: "bgp-session", Kind: BGPSession, Enabled: true, ForSec: 120, Severity: Critical},
 		{ID: "backup-failed", Kind: BackupFailed, Enabled: true, Severity: Warning},
 	}
 }
@@ -136,6 +139,8 @@ type Observation struct {
 	// Ceph is the health of the Ceph cluster this host manages; nil = not read this round
 	// (the last reading stays), or no cluster.
 	Ceph *Ceph
+	// BGPDown are the neighbors FRR has no session with, by address, with what is wrong.
+	BGPDown map[string]string
 }
 
 // Ceph is Ceph's verdict (HEALTH_OK, HEALTH_WARN, HEALTH_ERR) and why.
@@ -172,6 +177,7 @@ type Engine struct {
 	notify func(Event) // nil: no notifications (tests)
 
 	mu      sync.Mutex
+	onEvent func(Event)
 	cfg     Config
 	alerts  []Alert // oldest first
 	pending map[pendingKey]time.Time
@@ -216,7 +222,11 @@ func Open(path string, log *slog.Logger) (*Engine, error) {
 	// Alerts that were active at shutdown get resolved by the first observations if fine.
 	for _, a := range e.alerts {
 		if a.Resolved == nil {
-			e.active[pendingKey{a.RuleID, a.SubjectID}] = a.ID
+			key := a.SubjectID
+			if strings.HasPrefix(a.Message, "Restore test of ") {
+				key += "/restore-test"
+			}
+			e.active[pendingKey{a.RuleID, key}] = a.ID
 		}
 	}
 	return e, nil
@@ -479,6 +489,13 @@ func (e *Engine) Observe(o Observation) {
 	e.publishLocked(events)
 }
 
+// OnEvent sets a function that hears of every alert that opens or resolves, besides the channels.
+func (e *Engine) OnEvent(fn func(Event)) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.onEvent = fn
+}
+
 // publishLocked stores new and resolved alerts and sends their events. It is called with
 // e.mu held and releases it.
 func (e *Engine) publishLocked(events []Event) {
@@ -493,8 +510,14 @@ func (e *Engine) publishLocked(events []Event) {
 		e.saveLocked()
 	}
 	channels, smtp := slices.Clone(e.cfg.Channels), e.cfg.SMTP
-	notify := e.notify
+	notify, onEvent := e.notify, e.onEvent
 	e.mu.Unlock()
+
+	if onEvent != nil {
+		for _, ev := range events {
+			onEvent(ev)
+		}
+	}
 
 	if notify == nil {
 		return
@@ -509,6 +532,17 @@ func (e *Engine) publishLocked(events []Event) {
 // the backup-failed alert for it (once, until resolved), a success resolves it. machine is
 // the display name.
 func (e *Engine) ScheduledBackup(machineUUID, machine string, runErr error) {
+	e.backupResult(machineUUID, machine, "Scheduled backup of "+machine, runErr)
+}
+
+// RestoreTest is ScheduledBackup for a restore test; it is an alert of its own, which a good
+// backup does not resolve.
+func (e *Engine) RestoreTest(machineUUID, machine string, runErr error) {
+	e.backupResult(machineUUID+"/restore-test", machine, "Restore test of "+machine, runErr)
+}
+
+func (e *Engine) backupResult(key, machine, what string, runErr error) {
+	machineUUID, _, _ := strings.Cut(key, "/")
 	if e == nil {
 		return
 	}
@@ -519,14 +553,14 @@ func (e *Engine) ScheduledBackup(machineUUID, machine string, runErr error) {
 		if r.Kind != BackupFailed {
 			continue
 		}
-		k := pendingKey{r.ID, machineUUID}
+		k := pendingKey{r.ID, key}
 		id, active := e.active[k]
 		fails := runErr != nil && r.Enabled && (r.Target == "" || strings.EqualFold(r.Target, machineUUID))
 		switch {
 		case fails && !active:
 			a := Alert{
 				ID: newID(), RuleID: r.ID, Kind: r.Kind, Severity: r.Severity,
-				Subject: machine, SubjectID: machineUUID, Message: "Scheduled backup of " + machine + " failed: " + runErr.Error(), Started: now,
+				Subject: machine, SubjectID: machineUUID, Message: what + " failed: " + runErr.Error(), Started: now,
 			}
 			e.alerts = append(e.alerts, a)
 			e.active[k] = a.ID
@@ -597,6 +631,10 @@ func evaluate(r Rule, o Observation) []condition {
 				out = append(out, condition{key: key(p.Name), subject: "Pool " + p.Name, subjectID: p.Name, value: p.FreePct,
 					message: fmt.Sprintf("Pool %s has %.0f %% free (%s left; threshold %.0f %%)", p.Name, p.FreePct, gib(p.FreeBytes), r.Threshold)})
 			}
+		}
+	case BGPSession:
+		for _, a := range slices.Sorted(maps.Keys(o.BGPDown)) {
+			out = append(out, condition{key: key(a), subject: "BGP neighbor " + a, subjectID: a, message: "BGP session with " + a + " is down: " + o.BGPDown[a]})
 		}
 	case CephHealth:
 		if o.Ceph != nil && o.Ceph.Status != "" && o.Ceph.Status != "HEALTH_OK" {

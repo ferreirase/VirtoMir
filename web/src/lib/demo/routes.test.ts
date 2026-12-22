@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { handle } from './routes'
 
+// The demo's list of import sources needs the API client, whose router belongs to a page.
+vi.mock('../router.svelte', () => ({ router: {} }))
+
 const call = (method: string, path: string, body?: unknown) => {
   const r = handle(method, new URL('http://demo' + path), body)
   return { status: r.status, json: r.body && r.type?.startsWith('application/json') ? JSON.parse(r.body) : r.body }
@@ -841,6 +844,89 @@ describe('demo API', () => {
       const d = call('GET', `/api/v1/domains/${DB1}`).json
       expect(d.state).toBe('shutoff')
       expect(call('POST', `/api/v1/domains/${DB1}/template/prepare`).status).toBe(409)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('runs containers like a host with Docker and Podman', () => {
+    vi.useFakeTimers()
+    try {
+      const list = () => call('GET', '/api/v1/containers').json.containers as { id: string; engine: string; name: string; state: string }[]
+      const find = (name: string) => list().find((c) => c.name === name)!
+      expect(call('GET', '/api/v1/engines').json.engines.map((e: { id: string }) => e.id)).toEqual(['docker', 'podman', 'containerd'])
+      const web = find('shop-web-1')
+      const at = `/api/v1/containers/docker/${web.id}`
+      expect(call('GET', at).json.mounts).toHaveLength(1)
+      expect(call('GET', `${at}/logs?tail=2`).json.trim().split('\n')).toHaveLength(2)
+      expect(call('POST', `${at}/actions/start`).status).toBe(409)
+      expect(call('POST', `${at}/actions/stop`).status).toBe(204)
+      expect(find('shop-web-1').state).toBe('exited')
+      expect(call('GET', '/api/v1/containers/stats').json.stats.some((s: { id: string }) => s.id === web.id)).toBe(false)
+      expect(call('POST', `${at}/actions/start`).status).toBe(204)
+      const osd = list().find((c) => c.name.endsWith('osd-0'))!
+      expect(call('DELETE', `/api/v1/containers/podman/${osd.id}?force=true`).status).toBe(409)
+
+      const spec = { name: 'blog', image: 'ghost', restart: 'always', memoryMiB: 256, cpus: 1, ports: [{ hostPort: 2368, containerPort: 2368, protocol: 'tcp' }], mounts: [{ type: 'volume', source: 'blog', target: '/data' }], env: [], command: [], network: '' }
+      expect(call('POST', '/api/v1/containers/docker', { ...spec, memoryMiB: 1e9 }).status).toBe(422)
+      expect(call('POST', '/api/v1/containers/docker', { ...spec, name: 'shop-web-1' }).status).toBe(409)
+      expect(call('POST', '/api/v1/containers/docker', spec).status).toBe(202)
+      const clash = call('POST', '/api/v1/containers/docker', { ...spec, name: 'clash', ports: [{ hostPort: 8080, containerPort: 80, protocol: 'tcp' }] })
+      vi.advanceTimersByTime(5000)
+      expect(find('blog').state).toBe('running')
+      expect(find('clash')).toBeUndefined()
+      expect(call('GET', `/api/v1/jobs/${clash.json.id}`).json.state).toBe('failed')
+      expect(call('GET', '/api/v1/engines/images').json.images.some((i: { tags: string[] }) => i.tags.includes('ghost:latest'))).toBe(true)
+      expect(call('DELETE', '/api/v1/engines/docker/volumes/blog').status).toBe(409)
+      expect(call('DELETE', '/api/v1/engines/docker/networks/bridge').status).toBe(409)
+      expect(call('POST', '/api/v1/engines/docker/prune/images').json.freedBytes).toBeGreaterThan(0)
+
+      const other = '/api/v1/hosts/b2c3d4e5f6071829'
+      expect(call('GET', `${other}/engines`).json.engines[0].state).toBe('missing')
+      call('POST', `${other}/host/setup/packages/docker`)
+      vi.advanceTimersByTime(5000)
+      expect(call('GET', `${other}/engines`).json.engines[0].state).toBe('running')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('imports machines from other platforms', () => {
+    vi.useFakeTimers()
+    try {
+      const xen = { kind: 'xen', address: 'xcp', username: 'root', password: 'x' }
+      const first = call('POST', '/api/v1/imports/inventory', xen).json
+      expect(first.machines).toEqual([])
+      expect(call('POST', '/api/v1/imports/inventory', { ...xen, fingerprint: first.fingerprint }).json.machines.length).toBeGreaterThan(0)
+      const pve = { kind: 'proxmox', address: 'root@pve', pool: 'default', os: 'linux', networks: {} }
+      expect(call('POST', '/api/v1/imports/machines', { ...pve, machine: '103', name: 'a' }).status).toBe(422)
+      expect(call('POST', '/api/v1/imports/machines', { ...pve, machine: '100', name: 'from-pve' }).status).toBe(202)
+      vi.advanceTimersByTime(6000)
+      expect(call('POST', '/api/v1/imports/machines', { ...pve, machine: '100', name: 'from-pve' }).status).toBe(409)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('runs the machines of other hypervisors', () => {
+    vi.useFakeTimers()
+    try {
+      const at = '/api/v1/hypervisors/incus/machines/default%3Aold-wiki'
+      expect(call('GET', '/api/v1/hypervisors').json.hypervisors.length).toBeGreaterThan(6)
+      expect(call('GET', at).json.actions).toEqual(['start'])
+      expect(call('POST', `${at}/actions/pause`).status).toBe(409)
+      expect(call('POST', `${at}/actions/start`).status).toBe(204)
+      expect(call('DELETE', at).status).toBe(409)
+      expect(call('POST', `${at}/snapshots`, { name: 'a' }).status).toBe(204)
+      expect(call('POST', `${at}/snapshots/a/revert`).status).toBe(204)
+      expect(call('POST', '/api/v1/hypervisors/xen%40xen-01/machines/legacy-erp/snapshots', { name: 'a' }).status).toBe(409)
+      expect(call('POST', '/api/v1/hypervisors/remotes', { kind: 'xen', name: 'b', address: 'root@b' }).status).toBe(422)
+      const o = call('GET', '/api/v1/hypervisors/incus/options').json
+      const spec = { name: 'new', type: 'container', image: o.images[0].value, vcpus: 1, memoryMiB: 512, diskGiB: 5, start: true }
+      expect(call('POST', '/api/v1/hypervisors/incus/machines', spec).status).toBe(202)
+      vi.advanceTimersByTime(5000)
+      expect(call('GET', '/api/v1/hypervisors/machines').json.machines.some((m: { name: string }) => m.name === 'new')).toBe(true)
+      expect(call('GET', '/api/v1/hosts/b2c3d4e5f6071829/hypervisors/machines').json.machines).toEqual([])
     } finally {
       vi.useRealTimers()
     }

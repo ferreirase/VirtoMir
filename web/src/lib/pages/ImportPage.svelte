@@ -7,6 +7,8 @@
   import HardDrive from '@lucide/svelte/icons/hard-drive'
   import Server from '@lucide/svelte/icons/server'
   import { api, errorText, type Pool } from '../api'
+  import ArchiveImport from '../components/ArchiveImport.svelte'
+  import { IMPORT_NAMES, importWay, type ImportKind, type ImportWay } from '../imports'
   import { activePools } from '../media'
   import { machineHref, router } from '../router.svelte'
   import { session } from '../session.svelte'
@@ -68,12 +70,14 @@
     }
   }
   const admin = $derived(session.can('admin'))
+  const kinds = Object.keys(IMPORT_NAMES) as ImportKind[]
+  const by = (...ways: ImportWay[]) => kinds.filter((k) => ways.includes(importWay(k)))
 </script>
 
 <header class="page-head">
   <div>
     <h1>{t('Import a machine')}</h1>
-    <p class="lead">{t('Bring a machine over from VMware, VirtualBox or another libvirt host.')}</p>
+    <p class="lead">{t('Bring a machine over from VMware, Proxmox VE, Hyper-V, XCP-ng, VirtualBox or another libvirt host.')}</p>
   </div>
 </header>
 
@@ -81,6 +85,8 @@
 {#if poolErr}<div class="ui-error-box">{poolErr}</div>{/if}
 
 <div class="cards">
+  <ArchiveImport />
+
   <section class="ui-panel card">
     <h2><PackageOpen size={16} /> {t('OVA appliance')}</h2>
     <p class="hint">{t('An')} <span class="mono">.ova</span> {t('file exported from VMware, VirtualBox or a vendor. Its disks are converted to qcow2; processors, memory, firmware and the guest OS are taken over.')}</p>
@@ -148,6 +154,17 @@
       <a class="ui-btn" href={router.scoped('/machines/import/vmware')} onclick={router.link}>{t('Start VMware migration')}</a>
     </div>
   </section>
+
+  <section class="ui-panel card">
+    <h2><Server size={16} /> {t('Another platform')} <span class="fmt-pill">{t('experimental')}</span></h2>
+    <p class="hint">{t('Copies machines with their disks, processors, memory, firmware and network adapters. The originals are only read.')}</p>
+    {#each [{ title: t('Servers and clusters'), kinds: by('ssh', 'signin') }, { title: t('Desktop hypervisors'), kinds: by('folder') }, { title: t('Other hypervisors'), kinds: by('hypervisor') }, { title: t('Backups and exports as files'), kinds: by('files') }, { title: t('Public clouds'), kinds: by('cloud') }] as g (g.title)}
+      <h3>{g.title}</h3>
+      <div class="platforms">
+        {#each g.kinds as kind (kind)}<a class="ui-btn sm" href={router.scoped(`/machines/import/${kind}`)} onclick={router.link}>{IMPORT_NAMES[kind]}</a>{/each}
+      </div>
+    {/each}
+  </section>
 </div>
 
 <style>
@@ -192,6 +209,16 @@
     justify-content: flex-end;
     gap: 8px;
     margin-top: auto;
+  }
+  .platforms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .card h3 {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: var(--text-2);
   }
   .hint {
     margin: 0;

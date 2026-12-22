@@ -1,5 +1,6 @@
 <script lang="ts">
   import Skeleton from '../ui/Skeleton.svelte'
+  import { physnet } from '../physnet'
   import { allFailed } from '../reply'
   import { t } from '../i18n.svelte'
   import BellRing from '@lucide/svelte/icons/bell-ring'
@@ -125,18 +126,21 @@
     'libvirt.down': { label: t('libvirt unreachable') },
     'vm.anomaly': { label: t('Machine behaves unusually (CPU, disk or network far from its usual)'), target: 'vm' },
     'ceph.health': { label: t('Ceph cluster not healthy (critical on HEALTH_ERR)') },
+    'bgp.session': { label: t('BGP neighbor not connected') },
     'backup.failed': { label: t('Automatic backup failed (cleared by its next success)') },
   })
   const machines = $derived(live.snapshot?.domains ?? [])
   let pools = $state<string[]>([])
   // The Ceph health rule only means something on a host that manages a Ceph cluster.
   let cephManaged = $state(false)
+  let bgpOn = $state(false)
   $effect(() => {
     if (view !== 'rules') return
     void api.pools().then((p) => (pools = p.map((x) => x.name))).catch(() => {})
+    void physnet.bgp().then((b) => (bgpOn = b.config.enabled)).catch(() => (bgpOn = false))
     void cephOn().status().then((s) => (cephManaged = s.managed)).catch(() => (cephManaged = false))
   })
-  const shown = (kind: string) => kind !== 'ceph.health' || cephManaged
+  const shown = (kind: string) => (kind !== 'ceph.health' || cephManaged) && (kind !== 'bgp.session' || bgpOn)
 
   function addRule(kind: AlertKind) {
     cfg?.rules.push({ id: '', kind, enabled: true, threshold: KINDS[kind].unit ? 90 : undefined, forSec: 300, severity: 'warning', target: '' })
@@ -146,14 +150,19 @@
   let editing = $state<AlertChannel | null>(null)
   let editIndex = $state(-1)
   let testing = $state(false)
-  function newChannel(kind: 'webhook' | 'email') {
+  function newChannel(kind: AlertChannel['kind']) {
     editIndex = -1
     editing = kind === 'webhook'
       ? { id: '', name: '', kind, enabled: true, minSeverity: 'warning', url: '', format: 'json', resolved: true }
-      : { id: '', name: '', kind, enabled: true, minSeverity: 'warning', to: '', resolved: true }
+      : { id: '', name: '', kind, enabled: true, minSeverity: 'warning', to: '', resolved: true, ...(kind === 'snmp' ? { format: 'v2c' as const } : {}) }
+    if (kind === 'snmp') void loadEngine()
   }
+  /** SNMPv3 receivers have to know who sends. */
+  let engineId = $state('')
+  const loadEngine = () => api.snmp().then((r) => (engineId = r.engineId)).catch(() => {})
   function editChannel(i: number) {
     editIndex = i
+    if (cfg?.channels[i].kind === 'snmp') void loadEngine()
     editing = structuredClone($state.snapshot(cfg!.channels[i]))
   }
   function keepChannel(e: SubmitEvent) {
@@ -348,6 +357,7 @@
       <div class="ch-add">
         <button class="ui-btn sm" onclick={() => newChannel('webhook')}><Plus size={14} /> {t('Webhook')}</button>
         <button class="ui-btn sm" onclick={() => newChannel('email')}><Plus size={14} /> {t('Email')}</button>
+        <button class="ui-btn sm" onclick={() => newChannel('snmp')}><Plus size={14} /> {t('SNMP trap')}</button>
       </div>
     </header>
     {#if cfg.channels.length === 0}
@@ -358,7 +368,7 @@
           <label class="ui-switch"><input type="checkbox" bind:checked={ch.enabled} aria-label={t('Enabled')} /></label>
           <div class="ch-text">
             <strong>{ch.name}</strong>
-            <span class="muted mono">{ch.kind === 'webhook' ? `${ch.format} · ${ch.url}` : `email · ${ch.to}`}</span>
+            <span class="muted mono">{ch.kind === 'webhook' ? `${ch.format} · ${ch.url}` : ch.kind === 'snmp' ? `SNMP ${ch.format} · ${ch.to}` : `email · ${ch.to}`}</span>
           </div>
           <span class="badge {ch.minSeverity} small">{ch.minSeverity === 'critical' ? t('critical only') : t('all')}</span>
           <button class="ui-btn sm ghost" disabled={testing} onclick={() => test(ch)}><Send size={14} /> {t('Test')}</button>
@@ -400,10 +410,10 @@
   </footer>
 {/if}
 
-<Dialog open={editing !== null} title={editIndex >= 0 ? t('Edit channel') : editing?.kind === 'email' ? t('New email channel') : t('New webhook')} onclose={() => (editing = null)} width={520}>
+<Dialog open={editing !== null} title={editIndex >= 0 ? t('Edit channel') : editing?.kind === 'email' ? t('New email channel') : editing?.kind === 'snmp' ? t('New SNMP trap receiver') : t('New webhook')} onclose={() => (editing = null)} width={520}>
   {#if editing}
     <form id="ch-form" class="form" onsubmit={keepChannel}>
-      <label class="ui-field"><span class="label">{t('Name')}</span><input class="ui-input" bind:value={editing.name} placeholder={editing.kind === 'email' ? t('Ops team') : t('My phone')} required /></label>
+      <label class="ui-field"><span class="label">{t('Name')}</span><input class="ui-input" bind:value={editing.name} placeholder={editing.kind === 'email' ? t('Ops team') : editing.kind === 'snmp' ? t('Network monitoring') : t('My phone')} required /></label>
       {#if editing.kind === 'webhook'}
         <label class="ui-field"><span class="label">{t('Service')}</span>
           <select class="ui-input" bind:value={editing.format}>
@@ -421,6 +431,23 @@
         {/if}
         {#if fmt.target}
           <label class="ui-field"><span class="label">{fmt.target}</span><input class="ui-input mono" bind:value={editing.target} required /></label>
+        {/if}
+      {:else if editing.kind === 'snmp'}
+        <label class="ui-field"><span class="label">{t('Trap receiver')}</span><input class="ui-input mono" bind:value={editing.to} placeholder="10.0.0.5" required />
+          <span class="muted hint">{t('The monitoring server, with :port if it is not 162.')}</span></label>
+        <label class="ui-field"><span class="label">{t('SNMP version')}</span>
+          <select class="ui-input" bind:value={editing.format}>
+            <option value="v2c">{t('v2c, with a community')}</option>
+            <option value="v3">{t('v3, signed and encrypted')}</option>
+          </select>
+        </label>
+        {#if editing.format === 'v3'}
+          <label class="ui-field"><span class="label">{t('User')}</span><input class="ui-input mono" bind:value={editing.target} autocomplete="off" required /></label>
+          <label class="ui-field"><span class="label">{t('Passphrase')}</span><input class="ui-input mono" type="password" autocomplete="off" minlength="8" bind:value={editing.secret} required />
+            <span class="muted hint">{t('Used for authentication (SHA-256) and encryption (AES).')}</span></label>
+          {#if engineId}<p class="muted hint">{t('The receiver needs this host\'s engine ID. In snmptrapd.conf:')} <code class="mono">createUser -e {engineId} {editing.target || 'USER'} SHA-256 PASSPHRASE AES PASSPHRASE</code></p>{/if}
+        {:else}
+          <label class="ui-field"><span class="label">{t('Community')}</span><input class="ui-input mono" type="password" autocomplete="off" bind:value={editing.secret} required /></label>
         {/if}
       {:else}
         <label class="ui-field"><span class="label">{t('Recipients')}</span><input class="ui-input" bind:value={editing.to} placeholder={t('ops@example.com, me@example.com')} required /></label>

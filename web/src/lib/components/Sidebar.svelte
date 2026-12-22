@@ -20,7 +20,10 @@
   import UserRound from '@lucide/svelte/icons/user-round'
   import ClockArrowUp from '@lucide/svelte/icons/clock-arrow-up'
   import Archive from '@lucide/svelte/icons/archive'
+  import ContainerIcon from '@lucide/svelte/icons/container'
   import Boxes from '@lucide/svelte/icons/boxes'
+  import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal'
+  import Layers from '@lucide/svelte/icons/layers'
   import CircuitBoard from '@lucide/svelte/icons/circuit-board'
   import FileText from '@lucide/svelte/icons/file-text'
   import TrendingUp from '@lucide/svelte/icons/trending-up'
@@ -68,6 +71,7 @@
       label: t('Compute'),
       items: [
         { name: 'machines', href: '/machines', label: t('Machines'), icon: Boxes, role: 'viewer' },
+        { name: 'containers', href: '/containers', label: t('Containers'), icon: ContainerIcon, role: 'viewer' },
         { name: 'hardware', href: '/hardware', label: t('Hardware'), icon: CircuitBoard, role: 'viewer' },
       ],
     },
@@ -91,6 +95,7 @@
           { name: 'insights', href: '/insights', label: t('Insights'), icon: TrendingUp, role: 'viewer' },
           { name: 'reports', href: '/reports', label: t('Reports'), icon: FileText, role: 'viewer' },
           { name: 'compliance', href: '/compliance', label: t('Compliance'), icon: ShieldCheck, role: 'viewer' },
+          { name: 'profiles', href: '/profiles', label: t('Profiles'), icon: SlidersHorizontal, role: 'viewer' },
           { name: 'library', href: '/library', label: t('Content Library'), icon: BookOpen, role: 'viewer' },
           { name: 'activity', href: '/activity', label: t('Activity'), icon: ClockArrowUp, role: 'admin' },
         ] satisfies NavItem[],
@@ -102,6 +107,7 @@
         items: [
           // Cluster: admins always (that is where hosts are added), others once there is one.
           ...(session.can('admin') || cluster.clustered ? [{ name: 'cluster', href: '/cluster', label: t('Cluster'), icon: Server, role: 'viewer' } as NavItem] : []),
+          { name: 'hypervisors', href: '/hypervisors', label: t('Other hypervisors'), icon: Layers, role: 'viewer', beta: true },
           { name: 'ceph', href: '/ceph', label: t('Ceph'), icon: Database, role: 'viewer', beta: true },
           { name: 'sdn', href: '/sdn', label: t('SDN'), icon: Waypoints, role: 'viewer', beta: true },
           { name: 'physnet', href: '/physnet', label: t('Physical network'), icon: RouterIcon, role: 'viewer' },
@@ -119,7 +125,7 @@
         ] satisfies NavItem[],
       },
     ]
-      .map((g) => ({ ...g, items: g.items.filter((n) => session.can(n.role)) }))
+      .map((g) => ({ ...g, items: g.items.filter((n) => (session.role === 'member' ? n.name === 'catalog' : session.can(n.role))) }))
       .filter((g) => g.items.length > 0),
   )
   let sections = $derived(
@@ -203,7 +209,11 @@
       /* private mode: the choice lasts until the page reloads */
     }
   }
-  const holdsRoute = (g: Group) => g.items.some((n) => n.name === router.route.name)
+  const isAt = (n: NavItem) =>
+    router.route.name === n.name ||
+    (n.name === 'containers' && router.route.name === 'container') ||
+    (n.name === 'hypervisors' && router.route.name === 'hypervisor-machine')
+  const holdsRoute = (g: Group) => g.items.some((n) => isAt(n))
   let hostName = $derived((cluster.clustered ? cluster.current?.name : null) ?? live.host?.hostname?.split('.')[0] ?? '…')
   let hostsOpen = $state(false)
   let hostsShown = $derived(hostsOpen && cluster.clustered && nav.mode !== 'rail')
@@ -330,7 +340,7 @@
       {@const Icon = n.icon}
       <a
         class="item"
-        class:active={router.route.name === n.name || (nav.mode === 'rail' && n.name === 'machines' && (current !== null || router.route.name === 'new'))}
+        class:active={router.route.name === n.name || (nav.mode === 'rail' && n.name === 'machines' && (current !== null || router.route.name === 'new')) || (n.name === 'containers' && router.route.name === 'container')}
         href={router.scoped(n.href)}
         use:tooltip={nav.mode === 'rail' ? n.label : undefined}
         aria-current={router.route.name === n.name ? 'page' : undefined}
@@ -393,7 +403,7 @@
           {@const Icon = n.icon}
           <a
             class="item sub"
-            class:active={router.route.name === n.name}
+            class:active={isAt(n)}
             href={router.scoped(n.href)}
             use:tooltip={nav.mode === 'rail' ? n.label : undefined}
             aria-current={router.route.name === n.name ? 'page' : undefined}

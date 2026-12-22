@@ -1,5 +1,6 @@
 // Types + calls for the virtomird API (/api/v1). Mirrors internal/virt and internal/live.
 
+import type { PermRule } from './permissions'
 import { apiLog } from './apilog.svelte'
 import { router } from './router.svelte'
 import { list } from './reply'
@@ -51,6 +52,8 @@ export interface Domain {
   owner?: string
   /** The multi-tenancy project the machine belongs to (ADR-0060); empty = global. */
   project?: string
+  /** Its profiles, in order (#60). */
+  profiles?: string[]
   /** Machine kind: 'vm' (default) or 'container' (LXC). */
   kind?: 'vm' | 'container'
   /** Share of the domain's own vCPUs in use (0–100). */
@@ -212,6 +215,8 @@ export class ApiError extends Error {
     readonly status: number,
     /** Machine-readable reason when the server gives one, e.g. "changed" (edited elsewhere). */
     readonly code = '',
+    /** The rest of the answer, e.g. the fingerprint of an unknown certificate. */
+    readonly body: Record<string, unknown> = {},
   ) {
     super(message)
   }
@@ -288,21 +293,23 @@ async function send(method: string, path: string, opts: SendOpts = {}): Promise<
   if (!res.ok) {
     let msg = res.statusText
     let code = ''
+    let rest: Record<string, unknown> = {}
     try {
       const b = await res.json()
+      rest = b
       msg = b.error ?? msg
       code = typeof b.code === 'string' ? b.code : ''
     } catch {
       /* non-JSON error body */
     }
     if (res.status === 401 && !path.startsWith('/api/v1/auth/')) onUnauthorized()
-    throw new ApiError(msg, res.status, code)
+    throw new ApiError(msg, res.status, code, rest)
   }
   return res
 }
 
 /** Uploads a file with progress (fetch cannot report upload progress). */
-function sendFile<T>(url: string, file: File, onProgress: (fraction: number) => void, signal?: AbortSignal): Promise<T> {
+export function sendFile<T>(url: string, file: Blob, onProgress: (fraction: number) => void, signal?: AbortSignal): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('POST', url)
@@ -365,10 +372,12 @@ export interface ApiToken {
   created: string
   expires?: string
   lastUsed?: string
+  /** Narrowed to these objects; the role does not count then. */
+  scope?: PermRule[]
 }
 
 export type Severity = 'warning' | 'critical'
-export type AlertKind = 'host.cpu' | 'host.mem' | 'vm.cpu' | 'vm.crashed' | 'vm.down' | 'pool.free' | 'libvirt.down' | 'vm.anomaly' | 'ceph.health' | 'backup.failed'
+export type AlertKind = 'host.cpu' | 'host.mem' | 'vm.cpu' | 'vm.crashed' | 'vm.down' | 'pool.free' | 'libvirt.down' | 'vm.anomaly' | 'ceph.health' | 'bgp.session' | 'backup.failed'
 
 export interface Alert {
   id: string
@@ -398,11 +407,12 @@ export interface AlertRule {
 export interface AlertChannel {
   id: string
   name: string
-  kind: 'webhook' | 'email'
+  /** snmp: `to` is the trap receiver, `format` v2c or v3, `secret` the community or passphrase, `target` the SNMPv3 user. */
+  kind: 'webhook' | 'email' | 'snmp'
   enabled: boolean
   minSeverity: Severity
   url?: string
-  format?: 'json' | 'slack' | 'discord' | 'ntfy' | 'mattermost' | 'rocketchat' | 'googlechat' | 'teams' | 'telegram' | 'matrix' | 'gotify' | 'pushover' | 'pagerduty' | 'opsgenie' | 'alertmanager'
+  format?: 'json' | 'slack' | 'discord' | 'ntfy' | 'mattermost' | 'rocketchat' | 'googlechat' | 'teams' | 'telegram' | 'matrix' | 'gotify' | 'pushover' | 'pagerduty' | 'opsgenie' | 'alertmanager' | 'v2c' | 'v3'
   // A service's token or key; comes back masked.
   secret?: string
   // Where in the service the message goes (Telegram chat, Matrix room, Pushover user).
@@ -427,7 +437,16 @@ export interface AlertConfig {
 }
 
 /** Off-site target (ADR-0043); secrets come back as OFFSITE_SECRET. */
+export type OffsiteTool = 'restic' | 'borg' | 'kopia' | 'pbs' | 'rclone'
+export interface OffsiteStatus {
+  tool: OffsiteTool
+  /** Missing when the tool is not installed. */
+  version?: string
+  configured: boolean
+  key?: boolean
+}
 export interface OffsiteConfig {
+  tool?: OffsiteTool
   repository: string
   password?: string
   env?: Record<string, string>
@@ -438,6 +457,10 @@ export interface OffsiteConfig {
   keepMonthly?: number
   keepYearly?: number
   immutabilityDays?: number
+  governance?: boolean
+  appendOnly?: boolean
+  fingerprint?: string
+  namespace?: string
   limitUploadKiB?: number
 }
 export const OFFSITE_SECRET = '••••••••'
@@ -452,6 +475,8 @@ export interface OffsiteSnapshot {
   backup: string
   path: string
   sizeBytes?: number
+  lockedUntil?: string
+  verified?: string
 }
 
 export interface BackupInfo {
@@ -464,6 +489,9 @@ export interface BackupInfo {
   disks: { target: string; file: string; source: string; sizeBytes: number; sha256?: string }[]
   sizeBytes: number
   durationSec: number
+  /** Live backups: "frozen" when the guest's file systems stood still as it began; else "crash", with why. */
+  consistency?: 'frozen' | 'crash'
+  consistencyNote?: string
   /** Only what changed since `parent` (another backup ID); it needs that backup to restore. */
   incremental?: boolean
   parent?: string
@@ -477,7 +505,7 @@ export interface BackupInfo {
 
 export interface ScheduleInfo {
   id: string
-  kind: 'snapshot' | 'backup'
+  kind: 'snapshot' | 'backup' | 'restore-test'
   domain: string
   enabled: boolean
   every: 'hours' | 'daily' | 'weekly'
@@ -506,19 +534,35 @@ export interface ActivityEntry {
   path: string
   status: number
   error?: string
+  /** What the path does not say: the command run in a guest, the file copied. */
+  detail?: string
 }
 
 export interface SIEMConfig {
   enabled: boolean
+  /** Absent: syslog. */
+  format?: 'syslog' | 'gelf' | 'loki' | 'elasticsearch'
   target: string
   facility: number
   tag: string
   hostname: string
   tlsInsecure?: boolean
+  index?: string
+  username?: string
+  /** Only sent, never returned; hasSecret says one is stored (send it back to keep it). */
+  secret?: string
+  hasSecret?: boolean
   /** Outcome of the latest delivery; absent when it worked. */
   lastError?: string
 }
 
+/** Pings an outside uptime service every minute, so a dead host is noticed. */
+export interface Heartbeat {
+  enabled: boolean
+  url: string
+  lastPing?: string
+  lastError?: string
+}
 
 // ---- Compliance & audit integrity (mirror internal/compliance, internal/activity) ----
 
@@ -634,10 +678,51 @@ export interface ContainerImage {
   label: string
 }
 
+/** How an application image runs in a container. Mirrors virt.AppSpec. */
+export interface AppSpec {
+  env?: Record<string, string>
+  command?: string[]
+  restart?: 'no' | 'on-failure' | 'always'
+  address?: string
+  gateway?: string
+  dns?: string[]
+}
+
+/** A container's limits and rights. Mirrors virt.ContainerSettings. */
+export interface ContainerSet {
+  cpus: number
+  memoryMiB: number
+  cpuWeight?: number
+  ioWeight?: number
+  nesting: boolean
+  gpus: string[]
+  app?: AppSpec
+  image?: string
+  digest?: string
+  ports?: string[]
+  hostGpus: { id: string; name: string; nvidia: boolean }[]
+  hostCpus: number
+  hostMemoryMiB: number
+}
+
+/** An official cloud image of the catalogue; baseImage takes it as "catalog:<id>". */
+export interface CatalogImage {
+  id: string
+  name: string
+  pools: string[]
+}
+
+export const CATALOG = 'catalog:'
+
+/** A volume that is a kept build of a catalogue image ("debian-13.0123456789ab.qcow2"). */
+export const isCatalogBuild = (images: CatalogImage[], volume: string) =>
+  /\.[0-9a-f]{12}\.qcow2$/.test(volume) && images.some((i) => volume.slice(0, -19) === i.id)
+
 export interface CreateSpec {
   name: string
   /** GPUs from a GPU pool (ADR-0071). */
   gpu?: { pool: string; count: number }
+  profiles?: string[]
   kind?: 'vm' | 'container'
   os: 'linux' | 'windows' | 'other'
   vcpus: number
@@ -663,6 +748,9 @@ export interface CreateSpec {
   /** Containers: a ContainerImage key and root's password. */
   image?: string
   rootPassword?: string
+  /** Makes image an application image (nginx, ghcr.io/a/b:1.2) instead of a system. */
+  app?: AppSpec
+  nesting?: boolean
   /** A storage policy picks the pool of a new disk (ADR-0073). */
   storagePolicy?: string
   /** A fixed address of an IP pool, set through cloud-init and registered in DNS (ADR-0075). */
@@ -769,6 +857,18 @@ export interface Pool {
   allocationBytes: number
   availableBytes: number
   volumes: number
+  /** LVM: the thin pool new volumes come from. */
+  thin?: ThinPool
+  /** Below a directory pool, where it matters: btrfs, xfs, cephfs or smb. */
+  fileSystem?: string
+}
+
+export interface ThinPool {
+  name: string
+  sizeBytes: number
+  dataPercent: number
+  metaPercent: number
+  virtualBytes: number
 }
 
 export interface Volume {
@@ -804,6 +904,8 @@ export interface VNetwork {
   vni?: number
   /** VXLAN: the other hosts' addresses. */
   peers?: string[]
+  /** A cluster overlay whose traffic between the hosts is encrypted. */
+  encrypted?: boolean
   /** hostdev (SR-IOV): the NIC whose virtual functions machines get. */
   pf?: string
 }
@@ -818,6 +920,7 @@ export interface NetworkSpec {
   bridge?: string
   vni?: number
   peers?: string[]
+  encrypted?: boolean
   /** Bridge mode: the host bridge is Open vSwitch; vlan tags every machine on it. */
   ovs?: boolean
   vlan?: number
@@ -840,7 +943,7 @@ export interface PoolSpec {
   path: string
   /** dir (default), netfs (NFS host:export mounted at path), iscsi (portal host + target IQN), rbd (Ceph),
    *  logical (LVM volume group in source; devices make a new one), zfs (existing zpool/dataset in source). */
-  type?: 'dir' | 'netfs' | 'iscsi' | 'rbd' | 'logical' | 'zfs'
+  type?: 'dir' | 'netfs' | 'iscsi' | 'rbd' | 'logical' | 'zfs' | 'btrfs' | 'cephfs' | 'linstor'
   host?: string
   export?: string
   target?: string
@@ -850,6 +953,10 @@ export interface PoolSpec {
   cephKey?: string
   source?: string
   devices?: string[]
+  /** cephfs: the file system (made when it does not exist and this host manages the cluster). */
+  fs?: string
+  /** linstor: how many hosts keep the data (source is the LINSTOR storage pool). */
+  copies?: number
 }
 
 /** Whether a pool can run out of space: iSCSI, SCSI and multipath pools are their LUNs, always all allocated. */
@@ -869,7 +976,18 @@ export interface FileEntry {
 }
 
 /** Network or SAN storage VirtoMir found by itself. */
-export type SetupFeature = 'offsite' | 'physnet' | 'baremetal' | 'ceph'
+export interface SNMPSettings {
+  enabled: boolean
+  community: string
+  from: string
+  listen?: string
+  installed: boolean
+  connected: boolean
+  error?: string
+  engineId: string
+  root: string
+}
+export type SetupFeature = 'offsite' | 'borg' | 'rclone' | 'physnet' | 'baremetal' | 'ceph' | 'docker' | 'podman' | 'snmp'
 
 export interface HostSetupState {
   features: Record<SetupFeature, { title: string; installed: boolean }>
@@ -979,6 +1097,17 @@ export interface VMwareVM {
   guestOs: string
   disks: VMwareDisk[]
   nics: VMwareNIC[]
+  template?: boolean
+  /** Why a running machine has to be shut down first; empty: it is copied while it runs. */
+  whyOff?: string
+}
+
+export interface VMwareLibraryItem {
+  id: string
+  name: string
+  library: string
+  sizeBytes: number
+  blocked?: string
 }
 
 export interface VMwareInventory {
@@ -1006,6 +1135,8 @@ export interface VMwareImportSpec {
   name?: string
   networkMap?: Record<string, string>
   virtioIso?: string
+  /** When machines copied while they run are shut down in VMware; empty: as soon as they are ready. */
+  cutoverAt?: string
 }
 
 export interface VMwareWaveSpec {
@@ -1014,6 +1145,8 @@ export interface VMwareWaveSpec {
   parallel?: number
   networkMap?: Record<string, string>
   virtioIso?: string
+  /** When machines copied while they run are shut down in VMware; empty: as soon as they are ready. */
+  cutoverAt?: string
 }
 
 export type VMwareWaveItemState = 'pending' | 'running' | 'done' | 'failed'
@@ -1036,6 +1169,8 @@ export interface VMwareRetrySpec {
   pool?: string
   networkMap?: Record<string, string>
   virtioIso?: string
+  /** When machines copied while they run are shut down in VMware; empty: as soon as they are ready. */
+  cutoverAt?: string
 }
 
 // Catalog (ADR-0065): blueprints, orders, leases, pricing and showback.
@@ -1073,6 +1208,8 @@ export interface Blueprint {
   /** SSH public keys injected into every machine provisioned from this image blueprint. */
   defaultSshKeys?: string[]
   allowedProjects?: string[]
+  /** Profiles every machine of it gets. */
+  profiles?: string[]
   requireApproval: boolean
   defaultLeaseDays?: number
   maxLeaseDays?: number
@@ -1677,9 +1814,11 @@ export const api = {
   twoFactorUsers: async () => list((await request<{ users?: string[] | null }>('GET', '/api/v1/twofactor/users')).users),
   twoFactorReset: (user: string) => request<void>('DELETE', `/api/v1/twofactor/users/${enc(user)}`),
 
+  /** SHA-256 of this VirtoMir's certificate, for whoever connects to it from elsewhere. */
+  certificate: async () => (await request<{ fingerprint?: string }>('GET', '/api/v1/tokens')).fingerprint ?? '',
   tokens: async (all = false) => list((await request<{ tokens?: ApiToken[] | null }>('GET', `/api/v1/tokens${all ? '?all=true' : ''}`)).tokens),
-  createToken: (name: string, role: Role, ttlDays: number) =>
-    request<{ token: ApiToken; secret: string }>('POST', '/api/v1/tokens', { name, role, ttlDays }),
+  createToken: (name: string, role: Role | 'backup', ttlDays: number, scope?: PermRule[]) =>
+    request<{ token: ApiToken; secret: string }>('POST', '/api/v1/tokens', { name, role, ttlDays, ...(scope?.length ? { scope } : {}) }),
   revokeToken: (id: string) => request<void>('DELETE', `/api/v1/tokens/${enc(id)}`),
   activity: async (q: { user?: string; target?: string; failed?: boolean; limit?: number } = {}, host?: string) => {
     const p = new URLSearchParams()
@@ -1689,6 +1828,10 @@ export const api = {
     p.set('limit', String(q.limit ?? 300))
     return list((await request<{ entries?: ActivityEntry[] | null }>('GET', at(host, `/api/v1/activity?${p}`))).entries)
   },
+  snmp: () => request<SNMPSettings>('GET', '/api/v1/host/snmp'),
+  saveSNMP: (v: Pick<SNMPSettings, 'enabled' | 'community' | 'from'>) => request<SNMPSettings>('PUT', '/api/v1/host/snmp', v),
+  heartbeat: () => request<Heartbeat>('GET', '/api/v1/heartbeat'),
+  saveHeartbeat: (h: Heartbeat) => request<Heartbeat>('PUT', '/api/v1/heartbeat', h),
   siemConfig: () => request<SIEMConfig>('GET', '/api/v1/activity/siem'),
   saveSiemConfig: (cfg: SIEMConfig) => request<SIEMConfig>('PUT', '/api/v1/activity/siem', cfg),
   /** Re-runs the tamper-evident chain check over the whole audit log (operator). */
@@ -1718,10 +1861,11 @@ export const api = {
     request<Job>('POST', at(host, '/api/v1/backups/restore'), { id, name, pool, ...(force ? { force } : {}) }),
   verifyBackup: (id: string, host?: string) => request<Job>('POST', at(host, '/api/v1/backups/verify'), { id }),
   backupSettings: () => request<{ backupDir: string }>('GET', '/api/v1/backups/settings'),
-  offsite: (host?: string) => request<{ config: OffsiteConfig; status: { restic?: string; configured: boolean } }>('GET', at(host, '/api/v1/offsite')),
+  offsite: (host?: string) => request<{ config: OffsiteConfig; status: OffsiteStatus }>('GET', at(host, '/api/v1/offsite')),
   saveOffsite: (c: OffsiteConfig, host?: string) =>
-    request<{ config: OffsiteConfig; status: { restic?: string; configured: boolean } }>('PUT', at(host, '/api/v1/offsite'), c),
+    request<{ config: OffsiteConfig; status: OffsiteStatus }>('PUT', at(host, '/api/v1/offsite'), c),
   checkOffsite: (init: boolean, host?: string) => request<{ message: string }>('POST', at(host, '/api/v1/offsite/check'), { init }),
+  offsiteKeyURL: () => scoped('/api/v1/offsite/key'),
   offsiteSnapshots: async (host?: string) => list((await request<{ snapshots?: OffsiteSnapshot[] | null }>('GET', at(host, '/api/v1/offsite/snapshots'))).snapshots),
   offsiteUpload: (backup: string, host?: string) => request<Job>('POST', at(host, '/api/v1/offsite/upload'), { backup }),
   offsiteRestore: (snapshot: string, host?: string) => request<Job>('POST', at(host, '/api/v1/offsite/restore'), { snapshot }),
@@ -1758,6 +1902,10 @@ export const api = {
     request<Job>('POST', `/api/v1/domains${respool ? `?respool=${enc(respool)}` : ''}`, spec),
   /** Memory encryption this host can give new machines (sev, sev-snp, tdx). */
   confidentialKinds: async () => list((await request<{ kinds?: string[] | null }>('GET', '/api/v1/host/confidential')).kinds),
+  catalogImages: async () => {
+    const r = await request<{ images?: CatalogImage[] | null; warning?: string }>('GET', '/api/v1/images')
+    return { images: list(r.images), warning: r.warning }
+  },
   containerImages: () => request<{ images: ContainerImage[]; available: boolean; reason?: string }>('GET', '/api/v1/containers/images'),
   setTemplate: (uuid: string, template: boolean) => request<void>('PUT', `${domainPath(uuid)}/template`, { template }),
   /** Makes a running machine anonymous through its guest agent, shuts it down and makes it a template (a job). */
@@ -1823,6 +1971,11 @@ export const api = {
 
   snapshots: async (uuid: string) =>
     list((await request<{ snapshots?: SnapshotInfo[] | null }>('GET', `${domainPath(uuid)}/snapshots`)).snapshots),
+  /** Why this container can have no snapshots; '' when it can. */
+  snapshotsUnsupported: async (uuid: string) => (await request<{ unsupported?: string }>('GET', `${domainPath(uuid)}/snapshots`)).unsupported ?? '',
+  containerSet: (uuid: string) => request<ContainerSet>('GET', `${domainPath(uuid)}/container`),
+  saveContainerSet: (uuid: string, set: ContainerSet) => request<{ appliesOnNextBoot: boolean }>('PUT', `${domainPath(uuid)}/container`, set),
+  containerLog: async (uuid: string) => (await send('GET', `${domainPath(uuid)}/container/log`, { accept: 'text/plain' })).text(),
   createSnapshot: (uuid: string, name: string, description: string) =>
     request<{ name: string }>('POST', `${domainPath(uuid)}/snapshots`, { name, description }),
   /** Takes a safety snapshot of the current state first (safety=false skips it). */
@@ -1839,6 +1992,13 @@ export const api = {
   resizeDisk: (uuid: string, target: string, sizeGiB: number) =>
     request<void>('POST', `${domainPath(uuid)}/disks/${enc(target)}/resize`, { sizeGiB }),
   guestInfo: (uuid: string) => request<GuestInfo>('GET', `${domainPath(uuid)}/guest`),
+  guestExec: (uuid: string, argv: string[]) =>
+    request<{ exitCode: number; stdout: string; stderr: string }>('POST', `${domainPath(uuid)}/guest/exec`, { argv }),
+  guestReadFile: async (uuid: string, path: string) =>
+    (await send('GET', `${domainPath(uuid)}/guest/files?path=${enc(path)}`)).blob(),
+  guestWriteFile: async (uuid: string, path: string, file: Blob, overwrite: boolean) => {
+    await send('PUT', `${domainPath(uuid)}/guest/files?path=${enc(path)}${overwrite ? '&overwrite=true' : ''}`, { body: file })
+  },
   setGuestPassword: (uuid: string, user: string, password: string) =>
     request<void>('POST', `${domainPath(uuid)}/guest/password`, { user, password }),
   setInterfaceBandwidth: (uuid: string, mac: string, bw: NICBandwidth) =>
@@ -1899,6 +2059,8 @@ export const api = {
     request<Volume>('POST', `${poolPath(pool)}/volumes`, { name, sizeGiB, format, provisioning }),
   resizeVolume: (pool: string, name: string, sizeGiB: number) =>
     request<void>('POST', `${poolPath(pool)}/volumes/${enc(name)}/resize`, { sizeGiB }),
+  thinPools: async (pool: string) => list((await request<{ thinPools?: ThinPool[] | null }>('GET', `${poolPath(pool)}/thin`)).thinPools),
+  setThinPool: (pool: string, spec: { name: string; create?: boolean; sizeGiB?: number }) => request<void>('PUT', `${poolPath(pool)}/thin`, spec),
   deleteVolume: (pool: string, name: string) => request<void>('DELETE', `${poolPath(pool)}/volumes/${enc(name)}`),
   /** Uploads with progress (fetch cannot report upload progress). */
   upload: (pool: string, file: File, name: string, onProgress: (fraction: number) => void, signal?: AbortSignal) =>
@@ -1987,6 +2149,8 @@ export const api = {
   vmwarePreflight: (spec: { vmIds: string[]; pool: string }, host?: string) =>
     request<VMwarePreflightResult>('POST', at(host, '/api/v1/vmware/preflight'), spec),
   vmwareImport: (spec: VMwareImportSpec, host?: string) => request<Job>('POST', at(host, '/api/v1/vmware/import'), spec),
+  vmwareLibrary: async (host?: string) => list((await request<{ items?: VMwareLibraryItem[] | null }>('GET', at(host, '/api/v1/vmware/library'))).items),
+  vmwareLibraryImport: (spec: { item: string; pool: string; name: string; template: boolean }, host?: string) => request<Job>('POST', at(host, '/api/v1/vmware/library/import'), spec),
   vmwareWave: (id: string, host?: string) => request<VMwareWave>('GET', at(host, `/api/v1/vmware/waves/${enc(id)}`)),
   vmwareWaves: async (host?: string) => list((await request<{ waves?: VMwareWave[] | null }>('GET', at(host, '/api/v1/vmware/waves'))).waves),
   vmwareCreateWave: (spec: VMwareWaveSpec, host?: string) => request<Job>('POST', at(host, '/api/v1/vmware/waves'), spec),

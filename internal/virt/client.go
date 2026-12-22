@@ -58,6 +58,8 @@ type Client struct {
 	// ContainerDir holds the containers' root file systems and the downloaded images
 	// ("" = /var/lib/virtomir/containers).
 	ContainerDir string
+	// RegistryAuth answers saved sign-ins of image registries (nil: none).
+	RegistryAuth RegistryAuth
 
 	// ProtectedDirs, when set, returns the directories VirtoMir keeps its own files in (the
 	// state directory, the backup location); no storage pool may be created in them.
@@ -70,6 +72,8 @@ type Client struct {
 	metas metaCache
 
 	leases leaseSet // long operations per machine (lease.go)
+
+	sessions sessionSet // of backup software (backupsession.go)
 }
 
 func NewClient(socket string, log *slog.Logger) *Client {
@@ -251,8 +255,9 @@ type Domain struct {
 	// Kind: "vm" (default) or "container" (LXC).
 	Kind string `json:"kind,omitempty"`
 	// GPUPool and GPUCount: the GPUs it got from a GPU pool (ADR-0071).
-	GPUPool  string `json:"gpuPool,omitempty"`
-	GPUCount int    `json:"gpuCount,omitempty"`
+	GPUPool  string   `json:"gpuPool,omitempty"`
+	GPUCount int      `json:"gpuCount,omitempty"`
+	Profiles []string `json:"profiles,omitempty"`
 }
 
 func (c *Client) ListDomains() ([]Domain, error) {

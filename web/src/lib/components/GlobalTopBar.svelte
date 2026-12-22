@@ -59,7 +59,9 @@
   })
 
   const PAGE: Record<string, string> = $derived({
-    overview: t('Overview'), machines: t('Machines'), new: t('New machine'), import: t('Import'), storage: t('Storage'),
+    overview: t('Overview'), machines: t('Machines'), containers: t('Containers'), container: t('Containers'),
+    hypervisors: t('Other hypervisors'), 'hypervisor-machine': t('Other hypervisors'),
+    new: t('New machine'), import: t('Import'), 'platform-import': t('Import'), storage: t('Storage'),
     networks: t('Networks'), backups: t('Backups'), alerts: t('Alerts'), activity: t('Activity'), account: t('Account'),
     hardware: t('Hardware'), reports: t('Reports'), insights: t('Insights'), cluster: t('Cluster'), setup: t('Setup'),
     library: t('Content Library'), sdn: t('SDN'), ceph: t('Ceph'), physnet: t('Physical network'), k8s: t('Kubernetes'),

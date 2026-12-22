@@ -59,12 +59,8 @@ type MemberStatus struct {
 	Error       string `json:"error,omitempty"`
 }
 
-// getCluster lists the members and checks each one (in parallel, a few seconds at most).
-func (s *Server) getCluster(w http.ResponseWriter, r *http.Request) {
-	if s.cluster == nil {
-		s.writeJSON(w, http.StatusOK, map[string]any{"enabled": false, "members": []MemberStatus{}})
-		return
-	}
+// memberStatuses asks every member whether it is there (in parallel, a few seconds at most).
+func (s *Server) memberStatuses(ctx context.Context) ([]MemberStatus, int) {
 	members, version := s.cluster.Members()
 	self := s.cluster.SelfID()
 	out := make([]MemberStatus, len(members))
@@ -78,7 +74,7 @@ func (s *Server) getCluster(w http.ResponseWriter, r *http.Request) {
 		wg.Add(1)
 		go func(m *MemberStatus, n cluster.Node) {
 			defer wg.Done()
-			ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+			ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 			defer cancel()
 			h, err := s.peer(n).Hello(ctx)
 			if err != nil {
@@ -93,6 +89,17 @@ func (s *Server) getCluster(w http.ResponseWriter, r *http.Request) {
 		}(&out[i], n)
 	}
 	wg.Wait()
+	return out, version
+}
+
+// getCluster lists the members and checks each one (in parallel, a few seconds at most).
+func (s *Server) getCluster(w http.ResponseWriter, r *http.Request) {
+	if s.cluster == nil {
+		s.writeJSON(w, http.StatusOK, map[string]any{"enabled": false, "members": []MemberStatus{}})
+		return
+	}
+	out, version := s.memberStatuses(r.Context())
+	self := s.cluster.SelfID()
 	// Members on different versions (a rolling upgrade under way or left half done).
 	var versions []string
 	allUp := true
@@ -180,8 +187,15 @@ func (s *Server) createClusterPool(w http.ResponseWriter, r *http.Request) {
 	if !s.decode(w, r, &spec) {
 		return
 	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 4*time.Minute)
+	defer cancel()
+	if err := s.cephFSAccess(ctx, &spec); err != nil { // once, for every member
+		s.writeError(w, err)
+		return
+	}
+	local := func() error { return s.createPoolHere(ctx, &spec) }
 	// Mounting an unreachable NFS server takes libvirt a few minutes to give up.
-	results := s.everyHost(r, 4*time.Minute, func() error { return s.backend.CreatePool(spec) }, "/api/v1/storage/pools", spec)
+	results := s.everyHost(r, 4*time.Minute, local, "/api/v1/storage/pools", spec)
 	s.writeJSON(w, http.StatusOK, map[string]any{"results": results})
 }
 
@@ -209,6 +223,12 @@ func (s *Server) createClusterNetwork(w http.ResponseWriter, r *http.Request) {
 func (s *Server) createClusterVXLAN(w http.ResponseWriter, r *http.Request, spec virt.NetworkSpec) {
 	spec.Cluster = true // members that join later get it too (syncOverlays)
 	members, _ := s.cluster.Members()
+	if spec.Encrypted {
+		if err := s.checkEncryption(r.Context(), members); err != nil {
+			s.writeError(w, err)
+			return
+		}
+	}
 	addr := map[string]string{}
 	for _, n := range members {
 		a, err := memberIP(r.Context(), n.Address)
@@ -501,6 +521,12 @@ func (s *Server) peerIdentity(r *http.Request) (id auth.Identity, isPeer, ok boo
 	if err := json.Unmarshal([]byte(`"`+r.Header.Get(cluster.HeaderRole)+`"`), &id.Role); err != nil {
 		id.Role = auth.NoAccess
 	}
+	if sc := r.Header.Get(cluster.HeaderScope); sc != "" {
+		if err := json.Unmarshal([]byte(sc), &id.Scope); err != nil || id.Scope == nil {
+			return id, true, false
+		}
+		id.Role = min(id.Role, auth.Member)
+	}
 	return id, true, true
 }
 
@@ -531,6 +557,11 @@ func (s *Server) forward(w http.ResponseWriter, r *http.Request, n cluster.Node,
 			h.Set(cluster.HeaderUser, id.Name)
 			h.Set(cluster.HeaderRole, id.Role.String())
 			h.Set(cluster.HeaderVia, s.hostName)
+			h.Del(cluster.HeaderScope)
+			if id.Scope != nil {
+				sc, _ := json.Marshal(id.Scope)
+				h.Set(cluster.HeaderScope, string(sc))
+			}
 			if id.Token != "" {
 				h.Set(cluster.HeaderToken, id.Token)
 			} else {

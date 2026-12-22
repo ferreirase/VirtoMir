@@ -13,6 +13,8 @@ import (
 	"strings"
 
 	"github.com/digitalocean/go-libvirt"
+
+	"github.com/onurbaydas/virtomir/internal/archive"
 	"libvirt.org/go/libvirtxml"
 )
 
@@ -29,6 +31,18 @@ type Pool struct {
 	AllocationBytes uint64 `json:"allocationBytes"`
 	AvailableBytes  uint64 `json:"availableBytes"`
 	Volumes         int    `json:"volumes"`
+	// Thin is the LVM thin pool new volumes come from; the sizes above are its real ones.
+	Thin *ThinPool `json:"thin,omitempty"`
+	// FileSystem below a directory pool, where it matters: btrfs and xfs copy images at once
+	// by sharing blocks; cephfs and smb are on the network.
+	FileSystem string `json:"fileSystem,omitempty"`
+}
+
+func fsKindOf(p Pool) string {
+	if p.Type == "dir" && p.Path != "" {
+		return fsKind(p.Path)
+	}
+	return ""
 }
 
 // Fills reports whether a pool can run out of space. iSCSI, SCSI and multipath pools are
@@ -111,7 +125,10 @@ func poolInfo(l *libvirt.Libvirt, p libvirt.StoragePool) (Pool, error) {
 		if vols, _, err := l.StoragePoolListAllVolumes(p, 1, 0); err == nil {
 			info.Volumes = len(vols)
 		}
+		addThin(&info)
+		info.FileSystem = fsKindOf(info)
 	}
+	addBlockPool(&info)
 	return info, nil
 }
 
@@ -225,6 +242,16 @@ func createVolume(l *libvirt.Libvirt, pool, name string, bytes uint64, format st
 	if len(provisioning) > 0 && provisioning[0] != "" {
 		prov = provisioning[0]
 	}
+	if isBlockPool(pool) {
+		return createBlockVolume(l, p, name, bytes)
+	}
+	if thin.of(pool) != "" && prov != "thick" && poolTypeOf(l, p) == "logical" {
+		info, err := poolInfo(l, p)
+		if err != nil {
+			return libvirt.StorageVol{}, "", err
+		}
+		return createThin(l, p, info.Source, name, bytes)
+	}
 	// Thin everywhere except LVM or explicit thick provisioning:
 	var alloc uint64
 	if poolTypeOf(l, p) == "logical" || prov == "thick" {
@@ -299,6 +326,10 @@ func poolSecret(l *libvirt.Libvirt, usageType libvirt.SecretUsageType, typ, pool
 
 // poolTypeOf returns a pool's libvirt type (dir, netfs, logical, …), or "" if unknown.
 func poolTypeOf(l *libvirt.Libvirt, p libvirt.StoragePool) string {
+	if isBlockPool(p.Name) {
+		kind, _ := Block.Kind(p.Name)
+		return kind
+	}
 	raw, err := l.StoragePoolGetXMLDesc(p, 0)
 	if err != nil {
 		return ""
@@ -313,6 +344,9 @@ func poolTypeOf(l *libvirt.Libvirt, p libvirt.StoragePool) string {
 // poolKeepsFiles reports whether a pool's volumes are plain files a disk can point at;
 // otherwise (iSCSI, Ceph, LVM, ZFS) disks refer to them as <source pool= volume=>.
 func poolKeepsFiles(l *libvirt.Libvirt, pool string) bool {
+	if isBlockPool(pool) {
+		return false
+	}
 	p, err := l.StoragePoolLookupByName(pool)
 	if err != nil {
 		return true
@@ -367,7 +401,7 @@ func (c *Client) DeleteVolume(pool, name string) error {
 	if err := c.checkVolumeUnused(l, v, name, path); err != nil {
 		return err
 	}
-	if err := l.StorageVolDelete(v, libvirt.StorageVolDeleteNormal); err != nil {
+	if err := deleteVol(l, v); err != nil {
 		return classify(err)
 	}
 	c.log.Info("volume deleted", "pool", pool, "volume", name)
@@ -459,7 +493,7 @@ func (c *Client) UploadVolume(ctx context.Context, pool, name string, size int64
 		return Volume{}, err
 	}
 	br := bufio.NewReader(r)
-	if kind := peekCompression(br); kind != "" {
+	if kind := peekCompression(br); kind != "" && !strings.HasSuffix(name, archive.Ext) { // a machine archive stays as it is
 		return c.uploadCompressed(ctx, l, pool, name, kind, io.LimitReader(br, size))
 	}
 	format := "raw"
@@ -565,6 +599,12 @@ type PoolSpec struct {
 	// zpool (or dataset); VirtoMir never creates a zpool.
 	Source  string   `json:"source,omitempty"`
 	Devices []string `json:"devices,omitempty"`
+	// btrfs: a new subvolume at Path. cephfs: the file system FS on Monitors, its folder
+	// Export ("" = all of it), signed in as CephUser; without a key, the cluster this host
+	// manages makes one. linstor: Source is the LINSTOR storage pool, Copies how many hosts
+	// keep the data.
+	FS     string `json:"fs,omitempty"`
+	Copies int    `json:"copies,omitempty"`
 }
 
 // lvmNameRE is what LVM accepts for a volume group (and ZFS for a pool, minus the dataset
@@ -816,7 +856,7 @@ func (c *Client) DeleteStorageVol(vol libvirt.StorageVol) error {
 	if err != nil {
 		return err
 	}
-	return l.StorageVolDelete(vol, libvirt.StorageVolDeleteNormal)
+	return deleteVol(l, vol)
 }
 
 // CreateVolumeFile creates a new volume in pool and returns the volume descriptor and path.
