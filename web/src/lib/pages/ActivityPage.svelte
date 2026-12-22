@@ -161,7 +161,7 @@
   })
 </script>
 
-<svelte:head><title>{t('Activity · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Activity · homelab')}</title></svelte:head>
 
 <header class="page-head">
   <div>
@@ -193,7 +193,7 @@
   <div class="empty ui-panel">
     <History size={28} strokeWidth={1.5} />
     <strong>{t('Nothing yet')}</strong>
-    <span>{t('Changes made in VirtoMir or through its API appear here.')}</span>
+    <span>{t('Changes made in homelab or through its API appear here.')}</span>
   </div>
 {:else}
   {#each days as d (d.day)}

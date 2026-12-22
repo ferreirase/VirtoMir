@@ -8,7 +8,7 @@
   let d = $derived(live.snapshot?.domains.find((x) => x.uuid === uuid))
 </script>
 
-<svelte:head><title>{d ? `${d.name} · console` : t('Console · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{d ? `${d.name} · console` : t('Console · homelab')}</title></svelte:head>
 
 {#if d}
   <ConsolePanel {d} {head} standalone />

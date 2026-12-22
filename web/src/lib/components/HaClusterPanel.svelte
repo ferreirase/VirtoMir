@@ -267,7 +267,7 @@
       <div class="grid">
         <label class="ui-field"><span class="label">{t('Watchdog timeout (s)')}</span>
           <input class="ui-input" type="number" min="10" max="600" bind:value={form.watchdogTimeoutSec} oninput={() => (dirty = true)} disabled={!admin} /></label>
-        <p class="hint warn">{t('A host that hangs or loses quorum')} <b>{t('resets itself')}</b>. {t('VirtoMir sets up the watchdog on every host when you save (the kernel\'s software watchdog where there is no hardware one).')}</p>
+        <p class="hint warn">{t('A host that hangs or loses quorum')} <b>{t('resets itself')}</b>. {t('homelab sets up the watchdog on every host when you save (the kernel\'s software watchdog where there is no hardware one).')}</p>
       </div>
     {/if}
     <p class="hint">{t('Protected machines\' disks must be on storage every member reaches.')}</p>

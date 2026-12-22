@@ -122,9 +122,9 @@ resource "virtomir_machine" "web" {
       {#if tab === 'prometheus'}
         <span class="mono">/api/v1/metrics</span>{t(': host, machines (CPU, per-vCPU, disks, network, memory), pools and open alerts, refreshed every second.')}
       {:else if tab === 'terraform'}
-        {t('The provider lives in')} <span class="mono">{t('integrations/terraform-provider-virtomir')}</span> {t('of the VirtoMir repository.')}
+        {t('The provider lives in')} <span class="mono">{t('integrations/terraform-provider-virtomir')}</span> {t('of the homelab repository.')}
       {:else}
-        {t('The collection lives in')} <span class="mono">{t('integrations/ansible')}</span> {t('of the VirtoMir repository.')}
+        {t('The collection lives in')} <span class="mono">{t('integrations/ansible')}</span> {t('of the homelab repository.')}
       {/if}
     </p>
     <div class="snippet">

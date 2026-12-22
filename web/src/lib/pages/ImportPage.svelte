@@ -70,7 +70,7 @@
   const admin = $derived(session.can('admin'))
 </script>
 
-<svelte:head><title>{t('Import · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Import · homelab')}</title></svelte:head>
 
 <header class="page-head">
   <div>
@@ -129,7 +129,7 @@
 
   <section class="ui-panel card">
     <h2><HardDrive size={16} /> {t('Universal disk image')}</h2>
-    <p class="hint">{t('VirtoMir automatically sniffs image headers and supports all major virtualization formats. Place images into a storage pool or upload via the Storage deck, then wrap a virtual machine around it.')}</p>
+    <p class="hint">{t('homelab automatically sniffs image headers and supports all major virtualization formats. Place images into a storage pool or upload via the Storage deck, then wrap a virtual machine around it.')}</p>
     <div class="supported-badges">
       <span class="fmt-pill">QCOW2</span>
       <span class="fmt-pill">VMDK (VMware)</span>

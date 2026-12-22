@@ -118,7 +118,7 @@
   )
 </script>
 
-<svelte:head><title>{t('Projects · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Projects · homelab')}</title></svelte:head>
 
 {#if !session.can('admin')}
   <div class="ui-error-box" role="alert">{session.why('admin')}</div>

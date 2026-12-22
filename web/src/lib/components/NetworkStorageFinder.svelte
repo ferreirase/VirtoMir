@@ -100,7 +100,7 @@
               {[f.host ? `${f.host} · ${f.server}` : f.server, f.sizeBytes ? formatBytes(f.sizeBytes) : '', f.detail && !f.server ? f.detail : '',
                 f.portals && f.portals.length > 1 ? t('{n} paths', { n: f.portals.length }) : ''].filter(Boolean).join(' · ')}
             </span>
-            {#if f.adapter && !f.error}<span class="where">{t('Your storage team zones LUNs to this WWPN; VirtoMir finds them by itself.')}</span>{/if}
+            {#if f.adapter && !f.error}<span class="where">{t('Your storage team zones LUNs to this WWPN; homelab finds them by itself.')}</span>{/if}
             {#if f.error}<span class="err">{f.error}</span>{/if}
           </span>
           {#if f.adapter}

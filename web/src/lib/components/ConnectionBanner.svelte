@@ -23,14 +23,14 @@
     if (!live.streamOpen && live.lastUpdate && streamDownSince && now - streamDownSince > 3000) {
       return {
         kind: 'down',
-        title: t('Lost connection to VirtoMir'),
+        title: t('Lost connection to homelab'),
         detail: t('Retrying automatically. Last update {lastUpdate}.', { lastUpdate: ago(now - live.lastUpdate) }),
       }
     }
     if (live.snapshot && !live.snapshot.connected) {
       return {
         kind: 'degraded',
-        title: t('VirtoMir cannot reach libvirt on this host'),
+        title: t('homelab cannot reach libvirt on this host'),
         detail: live.snapshot.error,
       }
     }

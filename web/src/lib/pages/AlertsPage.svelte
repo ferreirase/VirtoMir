@@ -212,7 +212,7 @@
   const fmt = $derived(FORMATS.find((f) => f.key === editing?.format) ?? FORMATS[FORMATS.length - 1])
 </script>
 
-<svelte:head><title>{t('Alerts · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Alerts · homelab')}</title></svelte:head>
 
 <header class="page-head">
   <div>
@@ -221,7 +221,7 @@
       {#if cluster.clustered}
         {t('Every host watches itself and its machines; this list shows all hosts.')}{#if view !== 'alerts'} {t('Rules and notifications below are those of')} <b>{cluster.current?.name}</b> {t('— switch host in the sidebar to change another one\'s.')}{/if}
       {:else}
-        {t('VirtoMir watches the host and its machines and tells you when something needs attention.')}
+        {t('homelab watches the host and its machines and tells you when something needs attention.')}
       {/if}
     </p>
   </div>
@@ -384,7 +384,7 @@
         </select>
       </label>
       <label class="ui-field"><span class="label">{t('Port')}</span><input class="ui-input" type="number" bind:value={cfg.smtp.port} placeholder={t('auto')} /></label>
-      <label class="ui-field"><span class="label">{t('From')}</span><input class="ui-input" bind:value={cfg.smtp.from} placeholder="VirtoMir <virtomir@example.com>" /></label>
+      <label class="ui-field"><span class="label">{t('From')}</span><input class="ui-input" bind:value={cfg.smtp.from} placeholder="homelab <virtomir@example.com>" /></label>
       <label class="ui-field"><span class="label">{t('User')}</span><input class="ui-input" bind:value={cfg.smtp.username} autocomplete="off" /></label>
       <label class="ui-field"><span class="label">{t('Password')}</span><input class="ui-input" type="password" bind:value={cfg.smtp.password} autocomplete="new-password" /></label>
     </div>

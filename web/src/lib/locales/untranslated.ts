@@ -114,9 +114,9 @@ export const untranslated = new Set<string>([
   "ZFS",
   "zfs list",
   "Kubernetes",
-  "Kubernetes · VirtoMir",
+  "Kubernetes · homelab",
   "kubeconfig",
   "Pod CIDR",
   "Bare metal",
-  "Bare metal · VirtoMir",
+  "Bare metal · homelab",
 ])

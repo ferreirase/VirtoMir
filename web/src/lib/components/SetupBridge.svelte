@@ -112,7 +112,7 @@
     <p>{t('{name} already carries the host\'s address ({addr}). Machines can join the LAN through it.', { name: readyBridge.name, addr: v4(readyBridge).join(', ') })}</p>
     <button class="ui-btn primary" disabled={busy} onclick={() => makeNetwork(readyBridge!.name)}>{t('Create a LAN network on {name}', { name: readyBridge.name })}</button>
   {:else if st && !st.backend}
-    <p class="muted">{t('VirtoMir cannot change this host\'s network ({reason}). Create a bridge with your distribution\'s tools, then come back.', { reason: st.reason ?? t('no supported network manager') })}</p>
+    <p class="muted">{t('homelab cannot change this host\'s network ({reason}). Create a bridge with your distribution\'s tools, then come back.', { reason: st.reason ?? t('no supported network manager') })}</p>
   {:else if pending}
     <div class="pending" role="alert">
       <TriangleAlert size={16} />

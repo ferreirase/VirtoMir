@@ -4,7 +4,7 @@
   import { router } from '../router.svelte'
 </script>
 
-<svelte:head><title>{t('Not found · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Not found · homelab')}</title></svelte:head>
 
 <div class="nf">
   <Compass size={32} strokeWidth={1.5} />

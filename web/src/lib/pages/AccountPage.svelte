@@ -83,7 +83,7 @@
   }
 </script>
 
-<svelte:head><title>{tt('Account · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{tt('Account · homelab')}</title></svelte:head>
 
 <header class="page-head">
   <div>
@@ -176,7 +176,7 @@
 <Dialog open={dlg} title={secret ? 'Your new token' : tt('New API token')} onclose={() => (dlg = false)} width={520}>
   {#if secret}
     <div class="secret">
-      <p>{tt('Copy it now — VirtoMir only keeps a hash and cannot show it again.')}</p>
+      <p>{tt('Copy it now — homelab only keeps a hash and cannot show it again.')}</p>
       <div class="secret-box mono">{secret}</div>
       <button class="ui-btn" onclick={() => copy(secret, 'Token')}><Copy size={14} /> {tt('Copy token')}</button>
       <pre class="mono example">curl -H "Authorization: Bearer {secret.slice(0, 12)}…" {location.origin}/api/v1/domains</pre>

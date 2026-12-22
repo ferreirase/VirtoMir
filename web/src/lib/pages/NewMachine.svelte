@@ -392,7 +392,7 @@
   }
 </script>
 
-<svelte:head><title>{t('New machine · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('New machine · homelab')}</title></svelte:head>
 
 <a class="back" href={router.scoped('/machines')} onclick={router.link}><ArrowLeft size={15} /> {t('Machines')}</a>
 <header class="page-head">

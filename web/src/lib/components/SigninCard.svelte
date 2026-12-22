@@ -80,7 +80,7 @@
     <div class="block">
       <label class="ui-switch head"><input type="checkbox" bind:checked={cfg.oidc.enabled} /> <KeyRound size={15} /> <b>{t('Single sign-on (OpenID Connect)')}</b></label>
       {#if cfg.oidc.enabled}
-        <p class="hint">{t('Register VirtoMir at your provider (Keycloak, Authentik, Entra ID, Google…) with this redirect URL:')}
+        <p class="hint">{t('Register homelab at your provider (Keycloak, Authentik, Entra ID, Google…) with this redirect URL:')}
           <button class="link mono" onclick={() => copy(redirectUrl, t('Redirect URL'))}>{redirectUrl}</button></p>
         <div class="grid2">
           <label class="ui-field"><span class="label">{t('Issuer')}</span><input class="ui-input mono" bind:value={cfg.oidc.issuer} placeholder={t('https://idp.example.com/realms/main')} /></label>

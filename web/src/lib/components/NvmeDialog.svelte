@@ -96,7 +96,7 @@
           <header class="card-head">
             <div>
               <h3 class="mono small">{s.nqn}</h3>
-              <p class="muted small"><span class="pill" class:warn={s.state !== 'live'}>{s.state}</span> {s.transport}{s.address ? ' · ' + s.address : ''}{s.managed ? ' · ' + t('connected by VirtoMir') : ''}</p>
+              <p class="muted small"><span class="pill" class:warn={s.state !== 'live'}>{s.state}</span> {s.transport}{s.address ? ' · ' + s.address : ''}{s.managed ? ' · ' + t('connected by homelab') : ''}</p>
             </div>
             {#if admin && s.transport === 'tcp'}
               <ConfirmButton label={t('Disconnect')} icon={Unlink} confirm={t('Disconnect: its disks vanish from this host')} run={() => eff.disconnect(s.nqn).then(load)} />

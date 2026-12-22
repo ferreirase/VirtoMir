@@ -128,13 +128,13 @@
   }
 </script>
 
-<svelte:head><title>{t('Bare metal · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Bare metal · homelab')}</title></svelte:head>
 
 <div class="deck">
   <header class="page-head">
     <div>
       <h1>{t('Bare metal')}</h1>
-      <p class="lead">{t('New hosts from zero: register a machine by the MAC address it boots from, and VirtoMir installs Debian 13 and VirtoMir on it over the network. On its first boot it joins this cluster by itself.')}</p>
+      <p class="lead">{t('New hosts from zero: register a machine by the MAC address it boots from, and homelab installs Debian 13 and homelab on it over the network. On its first boot it joins this cluster by itself.')}</p>
     </div>
     {#if admin && data?.enabled}<button class="ui-btn primary" onclick={newHost}><Plus size={14} /> {t('Register a host')}</button>{/if}
   </header>
@@ -234,7 +234,7 @@
       <div class="row">
         <label class="ui-field"><span class="label">{t('Debian mirror')}</span><input class="ui-input mono" bind:value={setForm.mirror} /></label>
       </div>
-      <label class="ui-field"><span class="label">{t('VirtoMir package repository')}</span><input class="ui-input mono" bind:value={setForm.repo} /></label>
+      <label class="ui-field"><span class="label">{t('homelab package repository')}</span><input class="ui-input mono" bind:value={setForm.repo} /></label>
       <p class="hint">{t('The boot files are served over plain HTTP, as iPXE does not trust self-signed certificates: use it on a network you control.')}</p>
     </form>
   {/if}
@@ -275,7 +275,7 @@
         </div>
         {#if form.bmc.driver === 'redfish'}<label class="ui-switch"><input type="checkbox" bind:checked={form.bmc.insecureTls} /> {t('Accept the BMC’s self-signed certificate')}</label>{/if}
       {/if}
-      <label class="ui-field"><span class="label">{t('Password of the user virtomir')}</span><input class="ui-input mono" type="password" bind:value={form.password} placeholder={form.id ? t('stored; leave empty to keep it') : ''} autocomplete="new-password" /><span class="hint">{t('The user virtomir is an admin of the new host (sudo, and VirtoMir through the libvirt group); root has no password.')}</span></label>
+      <label class="ui-field"><span class="label">{t('Password of the user virtomir')}</span><input class="ui-input mono" type="password" bind:value={form.password} placeholder={form.id ? t('stored; leave empty to keep it') : ''} autocomplete="new-password" /><span class="hint">{t('The user virtomir is an admin of the new host (sudo, and homelab through the libvirt group); root has no password.')}</span></label>
       <label class="ui-field"><span class="label">{t('SSH keys of the user virtomir')} <span class="muted">{t('(optional)')}</span></span><textarea class="ui-input mono" rows="2" bind:value={form.keys} placeholder="ssh-ed25519 AAAA…"></textarea></label>
       {#if problem}<p class="problem">{problem}</p>{/if}
     </form>

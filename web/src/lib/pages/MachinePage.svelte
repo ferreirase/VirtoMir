@@ -385,7 +385,7 @@
   let memCurrent = $derived(liveDom?.memoryKiB ?? detail?.memory.currentKiB ?? 0)
   let memMax = $derived(liveDom?.maxMemoryKiB ?? detail?.memory.maxKiB ?? 0)
 
-  let title = $derived(dom ? `${dom.name} · VirtoMir` : t('Machine · VirtoMir'))
+  let title = $derived(dom ? `${dom.name} · homelab` : t('Machine · homelab'))
 </script>
 
 <svelte:head><title>{title}</title></svelte:head>

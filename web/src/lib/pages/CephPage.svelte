@@ -180,13 +180,13 @@
   let doomed = $state<string | null>(null)
 </script>
 
-<svelte:head><title>{t('Ceph storage · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Ceph storage · homelab')}</title></svelte:head>
 
 <div class="deck">
   <header class="page-head">
     <div>
       <h1>{t('Ceph storage')}</h1>
-      <p class="lead"><span class="tag first">{t('experimental, not tested on hardware')}</span> {t('Hyper-converged storage on the VirtoMir hosts themselves: their disks become one replicated Ceph cluster, and its pools hold machine disks every host can run.')}</p>
+      <p class="lead"><span class="tag first">{t('experimental, not tested on hardware')}</span> {t('Hyper-converged storage on the homelab hosts themselves: their disks become one replicated Ceph cluster, and its pools hold machine disks every host can run.')}</p>
     </div>
     {#if status}<button class="ui-btn ghost" onclick={load}><RefreshCw size={14} /> {t('Refresh')}</button>{/if}
   </header>
@@ -318,7 +318,7 @@
         <header class="card-head">
           <div>
             <h3><span class="dot" class:up={h.status === 'online'} class:warn={h.status === 'maintenance'}></span>{h.hostname} <span class="mono small muted">{h.ip}</span> {#each h.labels as l (l)}<span class="tag">{l}</span>{/each}</h3>
-            <p class="muted small">{h.status === 'online' ? t('online') : h.status === 'maintenance' ? t('in maintenance: its daemons are stopped and noout is set') : t('offline')}{h.memberId ? '' : ' · ' + t('not a VirtoMir member')}</p>
+            <p class="muted small">{h.status === 'online' ? t('online') : h.status === 'maintenance' ? t('in maintenance: its daemons are stopped and noout is set') : t('offline')}{h.memberId ? '' : ' · ' + t('not a homelab member')}</p>
           </div>
           <div class="right">
             <button class="ui-btn sm" onclick={() => loadDisks(h)}>{t('Disks')}</button>

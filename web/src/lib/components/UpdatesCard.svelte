@@ -84,7 +84,7 @@
     installing = true
     try {
       const job = await api.post('/api/v1/update/install')
-      track(job, { success: t('Update started: VirtoMir restarts in a few seconds'), onSuccess: () => setTimeout(() => location.reload(), 15000) })
+      track(job, { success: t('Update started: homelab restarts in a few seconds'), onSuccess: () => setTimeout(() => location.reload(), 15000) })
     } catch (e) {
       error = errorText(e)
     } finally {
@@ -168,7 +168,7 @@
           <div class="auto-details">
             <label class="check-row">
               <input type="checkbox" bind:checked={st.auto.autoInstall} onchange={saveAutoConfig} disabled={savingAuto} />
-              <span>{t('Install updates by themselves and restart VirtoMir (waits for running jobs)')}</span>
+              <span>{t('Install updates by themselves and restart homelab (waits for running jobs)')}</span>
             </label>
 
             <div class="freq-row">

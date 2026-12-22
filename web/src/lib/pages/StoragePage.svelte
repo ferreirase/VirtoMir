@@ -323,7 +323,7 @@
   }}
 />
 
-<svelte:head><title>{t('Storage · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Storage · homelab')}</title></svelte:head>
 
 <header class="page-head">
   <div>
@@ -403,7 +403,7 @@
         <div class="v-actions" inert={!session.can('admin')} title={session.why('admin')}>
           <button class="ui-btn sm ghost" onclick={() => (xmlPool = current!.name)}><FileCode size={14} /> {t('XML')}</button>
           {#if current.active}
-            <button class="ui-btn sm ghost" onclick={() => poolAction(current!, 'refresh')} title={t('Rescan the directory for files added outside VirtoMir')}>
+            <button class="ui-btn sm ghost" onclick={() => poolAction(current!, 'refresh')} title={t('Rescan the directory for files added outside homelab')}>
               <RefreshCw size={14} /> {t('Rescan')}
             </button>
             <ConfirmButton label={t('Stop')} confirm={t('Stop the pool?')} icon={Square} run={() => poolAction(current!, 'stop')} />

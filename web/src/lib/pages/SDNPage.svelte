@@ -267,8 +267,8 @@
       if (orphans.length)
         toasts.push({
           kind: 'info',
-          title: t('{n} objects in OVN that VirtoMir no longer has', { n: orphans.length }),
-          detail: t('Left by a failed delete or made by hand; VirtoMir does not remove them. {list}', { list: orphans.map((o) => `${o.table} ${o.name}`).join(', ') }),
+          title: t('{n} objects in OVN that homelab no longer has', { n: orphans.length }),
+          detail: t('Left by a failed delete or made by hand; homelab does not remove them. {list}', { list: orphans.map((o) => `${o.table} ${o.name}`).join(', ') }),
         })
     } catch (e) {
       toasts.push({ kind: 'error', title: t('Reconcile failed'), detail: errorText(e) })
@@ -290,7 +290,7 @@
   }
 </script>
 
-<svelte:head><title>{t('Software-defined network · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Software-defined network · homelab')}</title></svelte:head>
 
 <header class="page-head">
   <div>

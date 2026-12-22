@@ -135,11 +135,11 @@
   }
 </script>
 
-<svelte:head><title>{t('Setup · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Setup · homelab')}</title></svelte:head>
 
 <header class="page-head">
   <div>
-    <h1>{t('Welcome to VirtoMir')}</h1>
+    <h1>{t('Welcome to homelab')}</h1>
     <p class="lead">{t('A few things this host needs before the first machine. Each can be fixed from here; you can also skip and do it later.')}</p>
   </div>
 </header>

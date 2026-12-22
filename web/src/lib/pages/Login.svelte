@@ -56,7 +56,7 @@
   }
 </script>
 
-<svelte:head><title>{t('Sign in · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Sign in · homelab')}</title></svelte:head>
 
 <div class="wrap">
   <div class="art"><Composition /><div class="claim">{t('Every')}<br />{t('setting.')}<br />{t('Nothing')}<br />{t('hidden.')}</div></div>
@@ -64,7 +64,7 @@
     <div class="brand">
       <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width="40" height="40" />
       <div>
-        <div class="wordmark">VirtoMir</div>
+        <div class="wordmark">homelab</div>
         <div class="tagline">{t('Sign in with your account on this host{v}', { v: methods.ldap ? t(' or in the directory') : '' })}</div>
       </div>
     </div>

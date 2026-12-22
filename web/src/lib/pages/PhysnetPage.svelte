@@ -152,7 +152,7 @@
   })
 </script>
 
-<svelte:head><title>{t('Physical network · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Physical network · homelab')}</title></svelte:head>
 
 <div class="deck">
   <header class="page-head">
@@ -172,7 +172,7 @@
 
   {#if view === 'pools'}
     <div class="bar">
-      <p class="muted">{t('An IP pool is a range of a network that VirtoMir hands out as fixed addresses: a machine made from a cloud image gets one through cloud-init, and its name goes into DNS. Every member sees the same pools, so addresses never collide.')}</p>
+      <p class="muted">{t('An IP pool is a range of a network that homelab hands out as fixed addresses: a machine made from a cloud image gets one through cloud-init, and its name goes into DNS. Every member sees the same pools, so addresses never collide.')}</p>
       {#if admin}<button class="ui-btn primary" onclick={newPool}><Plus size={14} /> {t('New IP pool')}</button>{/if}
     </div>
     {#if pools === null}
@@ -285,7 +285,7 @@
           {/each}
         </tbody>
       </table>
-      <p class="hint">{t('experimental, not tested on hardware')} · {t('VirtoMir writes only its own router bgp section; the rest of FRR’s configuration stays yours. With EVPN, the host’s VXLAN overlays are announced to the fabric.')}</p>
+      <p class="hint">{t('experimental, not tested on hardware')} · {t('homelab writes only its own router bgp section; the rest of FRR’s configuration stays yours. With EVPN, the host’s VXLAN overlays are announced to the fabric.')}</p>
     {/if}
   {:else}
     <p class="muted" style="margin-bottom: 12px"><span class="tag first">{t('experimental, not tested on hardware')}</span> {t('An SR-IOV network card splits into virtual functions, each its own PCI device. Make a network of the card: every machine on it gets a free virtual function, passed through, at nearly the speed of the card itself.')}</p>
@@ -393,7 +393,7 @@
       <button type="button" class="ui-btn sm" onclick={() => bgpForm!.neighbors.push({ address: '', remoteAs: 65000, description: '', password: '', bfd: false })}><Plus size={13} /> {t('Neighbor')}</button>
       <label class="ui-field"><span class="label">{t('Announce these networks')}</span><input class="ui-input mono" bind:value={bgpForm.announceText} placeholder="10.20.0.0/24, fd00:20::/64" /></label>
       <label class="ui-switch"><input type="checkbox" bind:checked={bgpForm.evpn} /> {t('EVPN: announce this host’s VXLAN overlays (advertise-all-vni)')}</label>
-      <p class="hint">{t('Saving replaces VirtoMir’s router bgp section in the running FRR and saves it; sessions reconnect.')}</p>
+      <p class="hint">{t('Saving replaces homelab’s router bgp section in the running FRR and saves it; sessions reconnect.')}</p>
     </form>
   {/if}
   {#snippet footer()}

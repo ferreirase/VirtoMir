@@ -98,7 +98,7 @@
 
   <div class="right">
     {#if newer}
-      <a class="signal accent" href="/settings" onclick={router.link} title={t('A newer VirtoMir release is available')}><ArrowUpCircle size={14} /> <span class="text">{newer}</span></a>
+      <a class="signal accent" href="/settings" onclick={router.link} title={t('A newer homelab release is available')}><ArrowUpCircle size={14} /> <span class="text">{newer}</span></a>
     {/if}
     {#if quorum && !quorum.ok}
       <a class="signal danger" href="/cluster" onclick={router.link} title={t('High availability: this host sees {votes} of {total} votes', { votes: quorum.votes, total: quorum.total })}><TriangleAlert size={14} /> <span class="text">{t('No quorum')}</span></a>

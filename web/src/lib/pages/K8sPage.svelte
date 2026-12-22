@@ -134,13 +134,13 @@
   let scaleFor = $state<{ c: K8sCluster; workers: number } | null>(null)
 </script>
 
-<svelte:head><title>{t('Kubernetes · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Kubernetes · homelab')}</title></svelte:head>
 
 <div class="deck">
   <header class="page-head">
     <div>
       <h1>{t('Kubernetes')}</h1>
-      <p class="lead">{t('Kubernetes clusters on VirtoMir machines: kubeadm with containerd, set up through cloud-init, with an admin kubeconfig signed by VirtoMir. Scale the workers and upgrade one minor version at a time, node by node.')}</p>
+      <p class="lead">{t('Kubernetes clusters on homelab machines: kubeadm with containerd, set up through cloud-init, with an admin kubeconfig signed by homelab. Scale the workers and upgrade one minor version at a time, node by node.')}</p>
     </div>
     {#if admin && data?.enabled}<button class="ui-btn primary" onclick={newCluster}><Plus size={14} /> {t('New cluster')}</button>{/if}
   </header>

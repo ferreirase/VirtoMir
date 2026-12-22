@@ -171,7 +171,7 @@
       <div class="info-banner">
         <ShieldCheck size={18} class="banner-icon" />
         <span>
-          {t('On its schedule VirtoMir snapshots the dataset or zvol and sends only what changed since the last snapshot both hosts have (zfs send -i | ssh … zfs receive). VirtoMir sets up the SSH key itself: over the cluster for a member, with root\'s password there (asked once, never kept) for any other host. The target pool must exist there.')}
+          {t('On its schedule homelab snapshots the dataset or zvol and sends only what changed since the last snapshot both hosts have (zfs send -i | ssh … zfs receive). homelab sets up the SSH key itself: over the cluster for a member, with root\'s password there (asked once, never kept) for any other host. The target pool must exist there.')}
         </span>
       </div>
       <div class="header-actions">

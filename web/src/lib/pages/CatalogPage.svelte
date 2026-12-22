@@ -260,7 +260,7 @@
   const fmtDate = (s: string) => new Date(s).toLocaleDateString(undefined, { dateStyle: 'medium' })
 </script>
 
-<svelte:head><title>{t('Catalog · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Catalog · homelab')}</title></svelte:head>
 
 <header class="page-head">
   <div>

@@ -412,7 +412,7 @@
   })
 </script>
 
-<svelte:head><title>{t('VMware Migration · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('VMware Migration · homelab')}</title></svelte:head>
 
 <header class="page-head">
   <div>
@@ -420,7 +420,7 @@
       <ArrowLeft size={16} /> {t('Back to Import')}
     </a>
     <h1>{t('VMware vCenter / ESXi Migration')}</h1>
-    <p class="lead">{t('Migrate virtual machines directly from VMware into VirtoMir.')}</p>
+    <p class="lead">{t('Migrate virtual machines directly from VMware into homelab.')}</p>
   </div>
 </header>
 
@@ -480,7 +480,7 @@
         {/if}
       </div>
       <p class="hint">
-        {t('VirtoMir uses standard vSphere SOAP APIs to read inventory and virt-v2v to stream disks directly into your storage pool.')}
+        {t('homelab uses standard vSphere SOAP APIs to read inventory and virt-v2v to stream disks directly into your storage pool.')}
       </p>
 
       {#if savedConn?.url && !isEditingConn}
@@ -808,13 +808,13 @@
         <!-- Single machine rename option -->
         {#if isSingle}
           <label class="ui-field">
-            <span class="label">{t('Machine Name in VirtoMir')}</span>
+            <span class="label">{t('Machine Name in homelab')}</span>
             <input
               class="ui-input"
               bind:value={singleTargetName}
               placeholder={selectedVMs[0]?.name}
             />
-            <span class="hint">{t('Name the virtual machine will have in VirtoMir.')}</span>
+            <span class="hint">{t('Name the virtual machine will have in homelab.')}</span>
           </label>
         {/if}
 
@@ -861,7 +861,7 @@
       <div class="network-mapping-section">
         <h3><Network size={16} /> {t('Network Port Group Mapping')}</h3>
         <p class="hint">
-          {t('Map each VMware port group to a target VirtoMir network interface.')}
+          {t('Map each VMware port group to a target homelab network interface.')}
         </p>
 
         {#if neededPortGroups.length === 0}
@@ -872,7 +872,7 @@
               <tr>
                 <th>{t('VMware Port Group')}</th>
                 <th class="w-arrow"></th>
-                <th>{t('VirtoMir Target Network')}</th>
+                <th>{t('homelab Target Network')}</th>
               </tr>
             </thead>
             <tbody>
@@ -1046,7 +1046,7 @@
                       <ExternalLink size={13} /> {t('Open machine')}
                     </a>
                   {:else}
-                    <span class="hint">{t('Imported to VirtoMir')}</span>
+                    <span class="hint">{t('Imported to homelab')}</span>
                   {/if}
                 </div>
               {/if}

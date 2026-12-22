@@ -281,7 +281,7 @@ async function send(method: string, path: string, opts: SendOpts = {}): Promise<
         continue
       }
       apiLog.add({ time: Date.now(), method, path, status: 0, ms: Math.round(performance.now() - started) })
-      throw new ApiError('VirtoMir is not reachable', 0)
+      throw new ApiError('homelab is not reachable', 0)
     }
   }
   apiLog.add({ time: Date.now(), method, path, status: res.status, ms: Math.round(performance.now() - started) })
@@ -318,7 +318,7 @@ function sendFile<T>(url: string, file: File, onProgress: (fraction: number) => 
       if (xhr.status === 401) onUnauthorized()
       reject(new ApiError(msg, xhr.status))
     }
-    xhr.onerror = () => reject(new ApiError('Upload failed: VirtoMir is not reachable', 0))
+    xhr.onerror = () => reject(new ApiError('Upload failed: homelab is not reachable', 0))
     xhr.onabort = () => reject(new ApiError('Upload cancelled', 0))
     signal?.addEventListener('abort', () => xhr.abort())
     xhr.send(file)

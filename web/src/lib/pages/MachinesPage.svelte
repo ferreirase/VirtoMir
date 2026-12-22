@@ -17,7 +17,7 @@
   let stopped = $derived(domains.filter((d) => !isActive(d.state) && d.state !== 'paused'))
 </script>
 
-<svelte:head><title>{t('Virtual Machines · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Virtual Machines · homelab')}</title></svelte:head>
 
 <header class="page-head">
   <div>

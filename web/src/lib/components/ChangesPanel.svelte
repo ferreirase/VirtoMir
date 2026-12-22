@@ -96,10 +96,10 @@
   const who = (v: ConfigVersion) =>
     v.live
       ? v.source === 'started' ? t('Running configuration at start')
-        : v.source === 'first seen' ? t('Running configuration when VirtoMir first saw it')
-        : v.user ? t('Changed live by {user}', { user: v.user }) : t('Changed live outside VirtoMir')
-      : v.source === 'first seen' ? t('First version VirtoMir saw')
-        : v.source === 'outside' ? t('Changed outside VirtoMir (virsh or another tool)')
+        : v.source === 'first seen' ? t('Running configuration when homelab first saw it')
+        : v.user ? t('Changed live by {user}', { user: v.user }) : t('Changed live outside homelab')
+      : v.source === 'first seen' ? t('First version homelab saw')
+        : v.source === 'outside' ? t('Changed outside homelab (virsh or another tool)')
         : t('Changed by {user}', { user: v.user ?? '' })
   // How it was noticed (only worth saying for changes made outside VirtoMir).
   const via = (v: ConfigVersion) => (v.source === 'outside' ? (v.via === 'event' ? t('seen as it happened') : v.via === 'scan' ? t('found by the periodic check') : '') : '')
@@ -146,7 +146,7 @@
   <div class="empty ui-panel">
     <History size={28} strokeWidth={1.5} />
     <strong>{t('No versions yet')}</strong>
-    <span>{t('VirtoMir saves the definition whenever it changes; the first one appears within a minute.')}</span>
+    <span>{t('homelab saves the definition whenever it changes; the first one appears within a minute.')}</span>
   </div>
 {:else}
   {@render banners()}

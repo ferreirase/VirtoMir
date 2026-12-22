@@ -167,7 +167,7 @@
       if (password) r.sendCredentials({ password })
       else {
         conn = 'error'
-        message = t('The VNC server asks for a password VirtoMir does not know.')
+        message = t('The VNC server asks for a password homelab does not know.')
       }
     })
     r.addEventListener('securityfailure', (e: Event) => {

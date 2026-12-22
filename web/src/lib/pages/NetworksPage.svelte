@@ -317,7 +317,7 @@
   }}
 />
 
-<svelte:head><title>{t('Networks · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Networks · homelab')}</title></svelte:head>
 
 <header class="page-head">
   <div>
@@ -548,7 +548,7 @@
             {#if chosen?.how === 'use'}
               {t('Machines join this bridge and appear on its network like real computers.')}
             {:else if chosen?.how === 'make'}
-              {t('VirtoMir puts {port} into a new bridge {bridge} and moves its address there. If the host stops answering, the change undoes itself.', { port: chosen.name, bridge: bridgeName(chosen.name) })}
+              {t('homelab puts {port} into a new bridge {bridge} and moves its address there. If the host stops answering, the change undoes itself.', { port: chosen.name, bridge: bridgeName(chosen.name) })}
             {:else if chosen?.how === 'wifi'}
               {t('Machines get their addresses from your router and show on your LAN, like with VirtualBox or VMware. Over Wi-Fi they appear with the MAC address of {port}.', { port: chosen.name })}
             {/if}

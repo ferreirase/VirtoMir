@@ -151,7 +151,7 @@
   }
 </script>
 
-<svelte:head><title>{t('Content Library · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Content Library · homelab')}</title></svelte:head>
 
 <header class="page-head">
   <div>

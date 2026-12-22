@@ -70,7 +70,7 @@
   let passable = $derived((hw?.pci ?? []).filter((p) => !p.blocked && !p.usedBy.length).length)
 </script>
 
-<svelte:head><title>{t('Hardware · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Hardware · homelab')}</title></svelte:head>
 
 <header class="page-head">
   <div>
@@ -93,7 +93,7 @@
         <span>{t('Devices are isolated in IOMMU groups. {passable} PCI device{v} can be passed through right now.', { passable: passable, v: passable === 1 ? '' : 's' })}</span>
       {:else}
         <strong>{t('IOMMU is off — PCI passthrough is not possible')}</strong>
-        <span>{t('VirtoMir can put it on the kernel command line for you; then reboot the host. USB devices work without it.')}</span>
+        <span>{t('homelab can put it on the kernel command line for you; then reboot the host. USB devices work without it.')}</span>
         <IommuFix />
       {/if}
     </div>

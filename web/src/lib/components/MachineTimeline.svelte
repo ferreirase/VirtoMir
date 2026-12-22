@@ -115,10 +115,10 @@
   function changed(e: TimelineEvent): string {
     if (e.kind === 'running')
       return e.what === 'outside'
-        ? t('A device was added or removed while it ran, outside VirtoMir (lost at the next shutdown unless it is saved too)')
+        ? t('A device was added or removed while it ran, outside homelab (lost at the next shutdown unless it is saved too)')
         : t('The running configuration was changed')
-    if (e.what === 'first seen') return t('VirtoMir first saw this machine')
-    if (e.what === 'outside') return t('The definition was changed outside VirtoMir (virsh or another tool)')
+    if (e.what === 'first seen') return t('homelab first saw this machine')
+    if (e.what === 'outside') return t('The definition was changed outside homelab (virsh or another tool)')
     return t('The definition was changed')
   }
 
@@ -211,7 +211,7 @@
         </ol>
       </Card>
     {/each}
-    <p class="foot">{t('Starts, stops and crashes are listed from the time VirtoMir began to keep them, and not for the times it was not running.')}</p>
+    <p class="foot">{t('Starts, stops and crashes are listed from the time homelab began to keep them, and not for the times it was not running.')}</p>
   {/if}
 {/if}
 

@@ -27,7 +27,7 @@
     const s = safe
     switch (format) {
       case 'curl':
-        return `# VirtoMir API (token: Account → API tokens)
+        return `# homelab API (token: Account → API tokens)
 curl -k -X POST '${location.origin}/api/v1/domains' \\
   -H "Authorization: Bearer $VIRTOMIR_TOKEN" \\
   -H 'Content-Type: application/json' \\
@@ -35,7 +35,7 @@ curl -k -X POST '${location.origin}/api/v1/domains' \\
 ${body}
 EOF`
       case 'ansible':
-        return `# Ansible task against the VirtoMir API
+        return `# Ansible task against the homelab API
 - name: Create machine ${s.name}
   ansible.builtin.uri:
     url: "${location.origin}/api/v1/domains"
@@ -65,7 +65,7 @@ EOF`
           ...(s.start ? [] : ['--noreboot --print-xml > machine.xml  # define only']),
           `--noautoconsole`,
         ]
-        return `# Equivalent on a host without VirtoMir (cloud-init not included)\n${lines.join(' \\\n  ')}`
+        return `# Equivalent on a host without homelab (cloud-init not included)\n${lines.join(' \\\n  ')}`
       }
     }
   })

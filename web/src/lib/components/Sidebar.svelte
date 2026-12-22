@@ -50,7 +50,7 @@
   const STATUS_TEXT: Record<Status, string> = $derived({
     up: t('Connected'),
     degraded: t('libvirt unreachable'),
-    down: t('VirtoMir unreachable'),
+    down: t('homelab unreachable'),
     pending: t('Connecting…'),
   })
 
@@ -265,9 +265,9 @@
   onclick={openFromRail}
 >
   <div class="brand">
-    <a class="logo" href="/" onclick={router.link} use:tooltip={'VirtoMir'}>
-      <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="VirtoMir" width="26" height="26" />
-      <span class="wordmark">VirtoMir</span>
+    <a class="logo" href="/" onclick={router.link} use:tooltip={'homelab'}>
+      <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="homelab" width="26" height="26" />
+      <span class="wordmark">homelab</span>
     </a>
     {#if nav.mode === 'drawer'}
       <button class="icon" use:tooltip={t('Close menu')} aria-label={t('Close menu')} onclick={() => (nav.open = false)}><X size={16} /></button>

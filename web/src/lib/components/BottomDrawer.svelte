@@ -88,7 +88,7 @@
     <div class="body">
       {#if activeTab === 'tasks'}
         {#if jobs.length === 0}
-          <p class="empty">{t('No background tasks since VirtoMir started.')}</p>
+          <p class="empty">{t('No background tasks since homelab started.')}</p>
         {:else}
           <table>
             <thead><tr><th>{t('Started')}</th><th>{t('Task')}</th><th>{t('Detail')}</th><th>{t('Status')}</th></tr></thead>

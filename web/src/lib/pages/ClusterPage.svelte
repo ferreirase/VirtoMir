@@ -99,12 +99,12 @@
   }
 </script>
 
-<svelte:head><title>{t('Cluster · VirtoMir')}</title></svelte:head>
+<svelte:head><title>{t('Cluster · homelab')}</title></svelte:head>
 
 <header class="page-head">
   <div>
     <h1>{t('Cluster')}</h1>
-    <p class="lead">{t('Manage several hosts from one place. Every host keeps running VirtoMir on its own — if one is down, the others carry on.')}</p>
+    <p class="lead">{t('Manage several hosts from one place. Every host keeps running homelab on its own — if one is down, the others carry on.')}</p>
   </div>
 </header>
 
@@ -185,7 +185,7 @@
             <div class="m-sub">{m.address}</div>
             {#if m.error}<div class="m-err">{m.error}</div>{/if}
           </div>
-          <div class="m-ver" class:warn={m.version && self?.version && m.version !== self.version} title={m.version && self?.version && m.version !== self.version ? 'Runs another VirtoMir version than this host' : t('VirtoMir version')}>
+          <div class="m-ver" class:warn={m.version && self?.version && m.version !== self.version} title={m.version && self?.version && m.version !== self.version ? 'Runs another homelab version than this host' : t('homelab version')}>
             {m.version ?? '—'}
           </div>
           <div class="m-actions">
@@ -216,7 +216,7 @@
       <section class="ui-panel card">
         <h2><KeyRound size={16} /> {t('Add a host')}</h2>
         <ol class="steps">
-          <li>{t('Install VirtoMir on the new host.')}</li>
+          <li>{t('Install homelab on the new host.')}</li>
           <li>{t('Create a join code here.')}</li>
           <li>{t('On the new host, open')} <strong>{t('Cluster')}</strong> {t('and paste the code under')} <strong>{t('Join a cluster')}</strong>.</li>
         </ol>
@@ -227,7 +227,7 @@
           </div>
           <p class="hint">{t('Works once, for {leftText} more. The new host will connect to', { leftText: leftText })} <span class="mono">{invite.address}</span>.</p>
           {#if loopback}
-            <p class="warn-text">{t('You opened VirtoMir through a local address, so the code points there. Open VirtoMir through an address the new host can reach and create the code again.')}</p>
+            <p class="warn-text">{t('You opened homelab through a local address, so the code points there. Open homelab through an address the new host can reach and create the code again.')}</p>
           {/if}
         {:else}
           <button class="ui-btn primary" class:busy={inviting} disabled={inviting} onclick={createInvite}>{t('Create join code')}</button>

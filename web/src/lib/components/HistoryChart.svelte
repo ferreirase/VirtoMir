@@ -185,7 +185,7 @@
           {/each}
         </div>
       {/if}
-      {#if !data}<div class="msg"><Skeleton shape="chart" /></div>{:else if empty}<div class="msg">{t('No data for this period yet — history starts when VirtoMir sees the machine running.')}</div>{/if}
+      {#if !data}<div class="msg"><Skeleton shape="chart" /></div>{:else if empty}<div class="msg">{t('No data for this period yet — history starts when homelab sees the machine running.')}</div>{/if}
     </div>
   {/if}
 </div>

@@ -83,7 +83,7 @@
     precheck: t('Pre-check'),
     enter_maintenance: t('Enter maintenance'),
     evacuate: t('Move machines away'),
-    update_virtomir: t('Update VirtoMir'),
+    update_virtomir: t('Update homelab'),
     update_os: t('Upgrade OS packages'),
     reboot: t('Reboot'),
     wait_rejoin: t('Wait until it is back'),
@@ -118,7 +118,7 @@
     <section class="ui-panel card">
       <h3>{t('Update the cluster')}</h3>
       <p class="muted">
-        {t('One host at a time: its running machines move to the other members by live migration, VirtoMir is updated, the host comes back and takes machines again. This host goes last.')}
+        {t('One host at a time: its running machines move to the other members by live migration, homelab is updated, the host comes back and takes machines again. This host goes last.')}
       </p>
       <div class="form">
         <label class="ui-field">
