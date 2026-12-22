@@ -82,7 +82,7 @@
   --ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
   --dur-fast: 80ms;
   --dur: 140ms;
-  --dur-nav: 280ms;
+  --dur-nav: 160ms;
   --ease-nav: cubic-bezier(0.32, 0.72, 0, 1);
   --fast: var(--dur-fast) var(--ease-out);
 

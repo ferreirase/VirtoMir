@@ -106,9 +106,7 @@
     {#if storageIssue}
       <a class="signal warn" href="/storage" onclick={router.link} title={storageIssue}><TriangleAlert size={14} /> <span class="text">{storageIssue}</span></a>
     {/if}
-    {#if alerts.open > 0}
-      <a class="signal" class:danger={alerts.critical} class:warn={!alerts.critical} href="/alerts" onclick={router.link} title={t('Unacknowledged alerts')}><Bell size={14} /> {alerts.open}</a>
-    {/if}
+    <a class="bell" href="/alerts" onclick={router.link} title={t('Alerts')} aria-label={t('Alerts')}><Bell size={16} />{#if alerts.open > 0}<span class="dot-count" class:crit={alerts.critical}>{alerts.open}</span>{/if}</a>
     <button class="icon-btn" onclick={toggleDrawer} title={t('Tasks, recent changes and API calls (`)')}>
       <ListChecks size={16} />
       {#if running}<span class="dot-count">{running}</span>{/if}
@@ -241,6 +239,30 @@
   }
   .icon-btn:hover {
     background: var(--surface-hover);
+  }
+  .bell {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--control-h);
+    height: var(--control-h);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+  }
+  .bell:hover {
+    background: var(--surface-hover);
+  }
+  .bell .dot-count {
+    top: 0;
+    right: 0;
+    /* The soft tint over the bar's colour, so the bell does not show through. */
+    background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--surface);
+    color: var(--warn);
+  }
+  .bell .dot-count.crit {
+    background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--surface);
+    color: var(--danger);
   }
   .dot-count {
     position: absolute;

@@ -8,7 +8,7 @@ const tablet = window.matchMedia('(max-width: 900px)')
 
 function load(): boolean {
   try {
-    // Starts on the rail (hover opens it); only an explicit pin keeps it open.
+    // Starts on the rail; it stays open only after being opened.
     return localStorage.getItem(KEY) !== '0'
   } catch {
     return true
@@ -23,13 +23,8 @@ class Nav {
   #peek = $state(false)
   /** The phone drawer is showing. */
   open = $state(false)
-  /** The mouse is resting on the sidebar. */
-  #hover = $state(false)
-  #timer: ReturnType<typeof setTimeout> | undefined
   #pinned = $derived(this.#tablet ? this.#peek : !this.#collapsed)
-  /** Open only because of the mouse: drawn over the page, which keeps the rail's space. */
-  peeking = $derived(this.#hover && !this.#pinned && !this.#phone)
-  mode = $derived(navMode(this.#phone, !this.#pinned && !this.#hover))
+  mode = $derived(navMode(this.#phone, !this.#pinned))
 
   constructor() {
     phone.addEventListener('change', (e) => {
@@ -39,21 +34,12 @@ class Nav {
     tablet.addEventListener('change', (e) => (this.#tablet = e.matches))
     $effect.root(() => {
       $effect(() => {
-        document.documentElement.dataset.nav = this.peeking ? 'rail' : this.mode
+        document.documentElement.dataset.nav = this.mode
       })
     })
   }
 
-  /** Opens at once; a short wait on the way out, so slipping off the edge does not close it. */
-  hover(on: boolean) {
-    clearTimeout(this.#timer)
-    if (on) this.#hover = true
-    else this.#timer = setTimeout(() => (this.#hover = false), 100)
-  }
-
   toggleCollapsed() {
-    clearTimeout(this.#timer)
-    this.#hover = false
     if (this.#tablet) {
       this.#peek = !this.#peek
       return

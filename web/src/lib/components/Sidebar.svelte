@@ -1,9 +1,10 @@
 <script lang="ts">
   import { slide } from 'svelte/transition'
+  import { tooltip } from '../ui/tooltip'
   import { cubicOut } from 'svelte/easing'
   import { t, i18n, LANGS, setLang } from '../i18n.svelte'
   import Server from '@lucide/svelte/icons/server'
-  import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard'
+  import Gauge from '@lucide/svelte/icons/gauge'
   import Sun from '@lucide/svelte/icons/sun'
   import Moon from '@lucide/svelte/icons/moon'
   import MonitorCog from '@lucide/svelte/icons/monitor-cog'
@@ -18,7 +19,6 @@
   import LogOut from '@lucide/svelte/icons/log-out'
   import UserRound from '@lucide/svelte/icons/user-round'
   import ClockArrowUp from '@lucide/svelte/icons/clock-arrow-up'
-  import Bell from '@lucide/svelte/icons/bell'
   import Archive from '@lucide/svelte/icons/archive'
   import Boxes from '@lucide/svelte/icons/boxes'
   import CircuitBoard from '@lucide/svelte/icons/circuit-board'
@@ -61,8 +61,7 @@
     {
       label: t('General'),
       items: [
-        { name: 'overview', href: '/', label: t('Overview'), icon: LayoutDashboard, role: 'viewer' },
-        { name: 'alerts', href: '/alerts', label: t('Alerts'), icon: Bell, role: 'viewer' },
+        { name: 'overview', href: '/', label: t('Overview'), icon: Gauge, role: 'viewer' },
       ],
     },
     {
@@ -128,7 +127,7 @@
   )
 
   // Lists grow and shrink with the panel. Script transitions ignore the stylesheet's reduced-motion rule.
-  const unfold = { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280, easing: cubicOut }
+  const unfold = { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 160, easing: cubicOut }
 
   // The rail hides the sub-lists, so the browser clamps the scroll position: remember it and put it
   // back on reopening, frame by frame while the lists grow to their full height again.
@@ -167,17 +166,14 @@
     return () => aside.removeEventListener('wheel', onwheel)
   })
 
-  // Account, host settings and sign-out sit behind the user's picture.
+  // Account, host settings and sign-out sit behind the user's picture, in a popover beside the
+  // sidebar (the browser closes it on Escape and on a click outside).
+  let userMenu = $state<HTMLElement>()
   let userOpen = $state(false)
-  let userShown = $derived(userOpen && nav.mode !== 'rail')
   $effect(() => {
-    if (nav.mode === 'rail') userOpen = false
+    void nav.mode
+    if (userMenu?.matches(':popover-open')) userMenu.hidePopover()
   })
-  function toggleUser() {
-    if (nav.mode !== 'rail') return void (userOpen = !userOpen)
-    nav.toggleCollapsed()
-    userOpen = true
-  }
 
   // The phone drawer takes the focus while open and gives it back to its button.
   let drawer = $state<HTMLElement>()
@@ -225,7 +221,19 @@
   }
   // A click anywhere else puts the full sidebar away.
   function clickOutside(e: MouseEvent) {
-    if (nav.mode === 'full' && !nav.peeking && drawer && !e.composedPath().includes(drawer)) nav.toggleCollapsed()
+    if (nav.mode === 'full' && drawer && !e.composedPath().includes(drawer)) nav.toggleCollapsed()
+  }
+  // Ctrl+B (⌘B) opens and closes it; fields and consoles keep the keys for themselves.
+  function shortcut(e: KeyboardEvent) {
+    if (e.key.toLowerCase() !== 'b' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.defaultPrevented) return
+    if ((e.target as Element).closest?.('input, textarea, select, canvas, [contenteditable]')) return
+    e.preventDefault()
+    if (nav.mode === 'drawer') nav.open = !nav.open
+    else nav.toggleCollapsed()
+  }
+  // A click on the empty part of the rail opens it; its icons keep doing their own thing.
+  function openFromRail(e: MouseEvent) {
+    if (nav.mode === 'rail' && !(e.target as Element).closest('a, button, [popover]')) nav.toggleCollapsed()
   }
   function isOpen(id: string): boolean {
     return opened[id] ?? (id === 'dc' && cluster.clustered)
@@ -245,31 +253,29 @@
   ])
 </script>
 
-<svelte:window onclickcapture={clickOutside} />
+<svelte:window onclickcapture={clickOutside} onkeydown={shortcut} />
 
-<!-- Hover is a mouse shortcut; the button does the same for keyboard and touch. -->
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<!-- The click on empty space is a mouse shortcut; the button and Ctrl+B do the same. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
 <aside
   class={nav.mode}
   class:open={nav.open}
-  class:peek={nav.peeking}
   bind:this={drawer}
   tabindex="-1"
-  onpointerenter={(e) => e.pointerType === 'mouse' && nav.hover(true)}
-  onpointerleave={(e) => e.pointerType === 'mouse' && nav.hover(false)}
+  onclick={openFromRail}
 >
   <div class="brand">
-    <a class="logo" href="/" onclick={router.link} title="VirtoMir">
+    <a class="logo" href="/" onclick={router.link} use:tooltip={'VirtoMir'}>
       <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="VirtoMir" width="26" height="26" />
       <span class="wordmark">VirtoMir</span>
     </a>
     {#if nav.mode === 'drawer'}
-      <button class="icon" title={t('Close menu')} aria-label={t('Close menu')} onclick={() => (nav.open = false)}><X size={16} /></button>
+      <button class="icon" use:tooltip={t('Close menu')} aria-label={t('Close menu')} onclick={() => (nav.open = false)}><X size={16} /></button>
     {:else}
-      {@const closed = nav.mode === 'rail' || nav.peeking}
+      {@const closed = nav.mode === 'rail'}
       {@const label = closed ? t('Expand sidebar') : t('Collapse sidebar')}
-      <button class="icon" title={label} aria-label={label} aria-expanded={!closed} onclick={() => nav.toggleCollapsed()}>
-        {#if closed}<PanelLeftOpen size={16} />{:else}<PanelLeftClose size={16} />{/if}
+      <button class="edge" use:tooltip={`${label} (Ctrl+B)`} aria-label={label} aria-expanded={!closed} onclick={() => nav.toggleCollapsed()}>
+        {#if closed}<PanelLeftOpen size={14} />{:else}<PanelLeftClose size={14} />{/if}
       </button>
     {/if}
   </div>
@@ -281,13 +287,13 @@
       class="host-card"
       role={cluster.clustered ? 'button' : 'group'}
       type={cluster.clustered ? 'button' : undefined}
-      title={nav.mode === 'rail' ? `${hostName} · ${STATUS_TEXT[status]}` : undefined}
+      use:tooltip={nav.mode === 'rail' ? `${hostName} · ${STATUS_TEXT[status]}` : undefined}
       aria-expanded={cluster.clustered ? hostsShown : undefined}
       onclick={cluster.clustered ? toggleHosts : undefined}
     >
       <span class="host-icon">
         <Server size={16} />
-        <span class="host-dot {status}" title={STATUS_TEXT[status]}></span>
+        <span class="host-dot {status}"></span>
         {#if cluster.clustered}<span class="host-count" class:crit={cluster.members.some((m) => !m.reachable)}>{cluster.members.length}</span>{/if}
       </span>
       <span class="host-text">
@@ -305,7 +311,7 @@
             role="radio"
             aria-checked={here}
             disabled={!m.reachable && !here}
-            title={here ? undefined : m.reachable ? t('Show {name}', { name: m.name }) : (m.error ?? t('Not reachable'))}
+            use:tooltip={here ? undefined : m.reachable ? t('Show {name}', { name: m.name }) : (m.error ?? t('Not reachable'))}
             onclick={() => ((hostsOpen = false), here || cluster.open(m.id))}
           >
             <span class="mdot" class:on={m.reachable} class:crashed={!m.reachable}></span>
@@ -326,7 +332,7 @@
         class="item"
         class:active={router.route.name === n.name || (nav.mode === 'rail' && n.name === 'machines' && (current !== null || router.route.name === 'new'))}
         href={router.scoped(n.href)}
-        title={nav.mode === 'rail' ? n.label : undefined}
+        use:tooltip={nav.mode === 'rail' ? n.label : undefined}
         aria-current={router.route.name === n.name ? 'page' : undefined}
         onclick={router.link}
       >
@@ -334,8 +340,6 @@
         <span class="label">{n.label}</span>
         {#if n.name === 'machines' && domains.length > 0}
           <span class="count">{domains.length}</span>
-        {:else if n.name === 'alerts' && alerts.open > 0}
-          <span class="count alert" class:crit={alerts.critical} title={t('{open} unacknowledged', { open: alerts.open })}>{alerts.open}</span>
         {/if}
       </a>
       {#if n.name === 'machines' && nav.mode !== 'rail'}
@@ -352,7 +356,7 @@
               href={machineHref(d.uuid)}
               aria-current={current === d.uuid ? 'page' : undefined}
               onclick={router.link}
-              title="{d.name}: {d.state}"
+              use:tooltip={`${d.name}: ${d.state}`}
             >
               <span class="mdot" class:on={isActive(d.state)} class:paused={d.state === 'paused'} class:crashed={d.state === 'crashed'}></span>
               <span class="mname">{d.name}</span>
@@ -373,7 +377,7 @@
     {#each GROUPS as g (g.id)}
       {@const open = isOpen(g.id) || holdsRoute(g)}
       {@const rail = nav.mode === 'rail'}
-      <button class="group" class:active={rail && holdsRoute(g)} title={g.label} aria-label={g.label} aria-expanded={open && !rail} onclick={() => openGroup(g.id)} disabled={!rail && holdsRoute(g)}>
+      <button class="group" class:active={rail && holdsRoute(g)} use:tooltip={rail ? g.label : undefined} aria-label={g.label} aria-expanded={open && !rail} onclick={() => openGroup(g.id)} disabled={!rail && holdsRoute(g)}>
         {#if rail}
           {@const GroupIcon = g.icon}
           <GroupIcon size={16} />
@@ -391,13 +395,13 @@
             class="item sub"
             class:active={router.route.name === n.name}
             href={router.scoped(n.href)}
-            title={nav.mode === 'rail' ? n.label : undefined}
+            use:tooltip={nav.mode === 'rail' ? n.label : undefined}
             aria-current={router.route.name === n.name ? 'page' : undefined}
             onclick={router.link}
           >
             <Icon size={16} />
             <span class="label">{n.label}</span>
-            {#if n.beta}<span class="tag" title={t('Experimental: tested on nested KVM, not yet on real hardware')}>{t('beta')}</span>{/if}
+            {#if n.beta}<span class="tag" use:tooltip={t('Experimental: tested on nested KVM, not yet on real hardware')}>{t('beta')}</span>{/if}
           </a>
         {/each}
         </div>
@@ -409,38 +413,36 @@
   <footer>
     {#if session.info}
       <div class="user">
-        {#if userShown}
-          <div class="umenu" transition:slide={unfold}>
-            <a class="item" class:active={router.route.name === 'account'} href="/account" title={t('Your account, API tokens and updates')} onclick={(e) => ((userOpen = false), router.link(e))}>
-              <UserRound size={16} /><span class="label">{t('Account')}</span>
-            </a>
-            {#if session.can('admin')}
-              <a class="item" class:active={router.route.name === 'settings'} href="/settings" onclick={(e) => ((userOpen = false), router.link(e))}>
-                <Settings size={16} /><span class="label">{t('Host settings')}</span>
-              </a>
-            {/if}
-            {#if session.info.user}
-              <button class="item" onclick={() => session.logout()}><LogOut size={16} /><span class="label">{t('Sign out')}</span></button>
-            {/if}
-          </div>
-        {/if}
-        <button class="who" class:active={userShown || router.route.name === 'account' || router.route.name === 'settings'} aria-expanded={userShown} title={session.info.user ?? t('dev mode')} onclick={toggleUser}>
+        <button class="who" class:active={userOpen || router.route.name === 'account' || router.route.name === 'settings'} popovertarget="user-menu" aria-expanded={userOpen} use:tooltip={nav.mode === 'rail' && !userOpen ? (session.info.user ?? t('dev mode')) : undefined}>
           <span class="avatar"><UserRound size={14} /></span>
           <span class="uname">{session.info.user ?? t('dev mode')}<small>{session.role}</small></span>
         </button>
+        <div id="user-menu" class="umenu" popover bind:this={userMenu} ontoggle={(e) => (userOpen = e.newState === 'open')}>
+          <a class="item" class:active={router.route.name === 'account'} href="/account" use:tooltip={t('Your account, API tokens and updates')} onclick={(e) => (userMenu?.hidePopover(), router.link(e))}>
+            <UserRound size={16} /><span class="label">{t('Account')}</span>
+          </a>
+          {#if session.can('admin')}
+            <a class="item" class:active={router.route.name === 'settings'} href="/settings" onclick={(e) => (userMenu?.hidePopover(), router.link(e))}>
+              <Settings size={16} /><span class="label">{t('Host settings')}</span>
+            </a>
+          {/if}
+          {#if session.info.user}
+            <button class="item" onclick={() => session.logout()}><LogOut size={16} /><span class="label">{t('Sign out')}</span></button>
+          {/if}
+        </div>
       </div>
     {/if}
     <div class="themes" role="radiogroup" aria-label={t('Theme')}>
       {#each THEMES as t (t.key)}
         {@const Icon = t.icon}
-        <button role="radio" aria-checked={theme.pref === t.key} class:active={theme.pref === t.key} title={t.label} aria-label={t.label} onclick={() => theme.set(t.key)}>
+        <button role="radio" aria-checked={theme.pref === t.key} class:active={theme.pref === t.key} use:tooltip={t.label} aria-label={t.label} onclick={() => theme.set(t.key)}>
           <Icon size={14} />
         </button>
       {/each}
     </div>
     <div class="themes langs" role="radiogroup" aria-label="Language / Dil">
       {#each LANGS as l (l.id)}
-        <button role="radio" aria-checked={i18n.lang === l.id} class:active={i18n.lang === l.id} title={l.label} onclick={() => i18n.lang !== l.id && setLang(l.id)}>{l.id.toUpperCase()}</button>
+        <button role="radio" aria-checked={i18n.lang === l.id} class:active={i18n.lang === l.id} use:tooltip={l.label} onclick={() => i18n.lang !== l.id && setLang(l.id)}>{l.id.toUpperCase()}</button>
       {/each}
     </div>
   </footer>
@@ -463,12 +465,6 @@
       width var(--dur-nav) var(--ease-nav),
       margin var(--dur-nav) var(--ease-nav),
       box-shadow var(--dur-nav) var(--ease-nav);
-  }
-  /* Opened by hover: wider, but still taking only the rail's room, so the page does not move. */
-  aside.peek {
-    width: var(--sidebar-w-full);
-    margin-right: calc(var(--sidebar-w-collapsed) - var(--sidebar-w-full));
-    box-shadow: var(--shadow-pop);
   }
   /* Full content keeps its width while the panel grows, and fades in instead of jumping. */
   .full > .brand,
@@ -506,6 +502,28 @@
     gap: var(--space-2);
     min-height: var(--topbar-h);
     padding: 0 var(--space-3) 0 var(--space-4);
+  }
+  /* Sits on the sidebar's right border; fixed, so the sidebar's clipping does not cut it. */
+  .edge {
+    position: fixed;
+    z-index: 1;
+    top: calc((var(--topbar-h) - 24px) / 2);
+    left: calc(var(--sidebar-w) - 12px);
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--text-2);
+    cursor: pointer;
+    transition: left var(--dur-nav) var(--ease-nav);
+  }
+  .edge:hover {
+    background: var(--surface-hover);
+    color: var(--text);
   }
   .logo {
     display: flex;
@@ -635,8 +653,41 @@
   .hosts :global(svg) {
     margin-left: auto;
   }
+  /* Icons keep their column in both widths; what differs between them (headings, spacing,
+     heights) grows and shrinks over the same time as the panel, so nothing teleports. */
+  aside nav > .item,
+  aside nav > .group,
+  aside nav .sub {
+    transition:
+      min-height var(--dur-nav) var(--ease-nav),
+      margin var(--dur-nav) var(--ease-nav);
+  }
+  aside nav > .item,
+  aside nav .sub {
+    padding-left: 11px;
+  }
+  aside nav .item:not(.machine) > :global(svg) {
+    width: 18px;
+    height: 18px;
+  }
+  /* The same height above the list in both widths, so nothing shifts it. */
+  .host-card {
+    min-height: 52px;
+  }
+  .section {
+    max-height: 32px;
+    overflow: hidden;
+    white-space: nowrap;
+    transition:
+      max-height var(--dur-nav) var(--ease-nav),
+      margin var(--dur-nav) var(--ease-nav),
+      opacity var(--dur-nav) var(--ease-nav);
+  }
   aside nav {
+    transition: gap var(--dur-nav) var(--ease-nav);
     overscroll-behavior: contain;
+    /* Centred like the rail; "safe" keeps the top reachable when the list is taller. */
+    justify-content: safe center;
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -700,14 +751,6 @@
     font-family: var(--font-mono);
     font-size: var(--fs-micro);
     font-weight: var(--fw-semibold);
-  }
-  .count.alert {
-    background: var(--warn-soft);
-    color: var(--warn);
-  }
-  .count.alert.crit {
-    background: var(--danger-soft);
-    color: var(--danger);
   }
   .group {
     display: flex;
@@ -795,12 +838,40 @@
     gap: var(--space-2);
     min-width: 0;
   }
+  /* Top layer, so the sidebar's clipping does not cut it; anchored by the sidebar's width. */
   .umenu {
+    position: fixed;
+    inset: auto auto var(--space-3) var(--sidebar-w-full);
+    min-width: 220px;
+    margin: 0;
+    padding: var(--space-2);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-pop);
+    transition:
+      opacity var(--dur-fast),
+      translate var(--dur-fast);
+  }
+  .umenu:popover-open {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-    padding-bottom: var(--space-2);
-    border-bottom: var(--border-w) solid var(--border);
+  }
+  @starting-style {
+    .umenu:popover-open {
+      opacity: 0;
+      translate: calc(-1 * var(--space-3)) 0;
+    }
+  }
+  .rail .umenu {
+    left: var(--sidebar-w-collapsed);
+  }
+  .rail .umenu .label {
+    opacity: 1;
+  }
+  .drawer .umenu {
+    inset: auto auto calc(var(--space-7) * 3) var(--space-3);
   }
   .who {
     border: 0;
@@ -898,7 +969,6 @@
 
   /* Rail: icons and dots only; every control keeps its name as a tooltip. */
   .rail .wordmark,
-  .rail .logo,
   .rail .uname {
     display: none;
   }
@@ -931,12 +1001,42 @@
   .rail .who {
     justify-content: center;
   }
-  /* The heading keeps its height and turns into a divider. */
+  /* Rail: bigger icons, centred in the free height, with room between them. The gap follows the
+     window's height, and "safe" keeps the first icon reachable when it is too short (it scrolls). */
+  .rail nav {
+    --nav-gap: clamp(4px, 2dvh, var(--space-4));
+    gap: var(--nav-gap);
+    margin-inline: var(--space-2);
+    padding: var(--space-3) var(--space-1);
+    border-top: var(--border-w) solid var(--border);
+  }
   .rail .section {
+    max-height: 0;
+    margin: 0 0 calc(-1 * var(--nav-gap));
+    opacity: 0;
+  }
+  .rail nav .item,
+  .rail nav .group {
+    gap: 0;
+    /* Shrink before the list scrolls, whatever the window's height. */
+    flex: 0 1 40px;
+    min-height: 24px;
+    margin-top: 0;
+    padding: 0 0 0 11px;
+  }
+  .rail nav .label,
+  .rail nav .gcount {
+    position: absolute;
+    width: 0;
     overflow: hidden;
-    background: linear-gradient(var(--border), var(--border)) center / calc(100% - var(--space-4)) var(--border-w) no-repeat;
-    color: transparent;
-    white-space: nowrap;
+  }
+  .rail nav .item > :global(svg),
+  .rail nav .group > :global(svg) {
+    width: 18px;
+    height: 18px;
+  }
+  .rail {
+    cursor: e-resize;
   }
   /* A scrollbar would take a sixth of the rail and push the icons off centre; it still scrolls. */
   .rail nav {
@@ -944,9 +1044,9 @@
   }
   .rail .count {
     position: absolute;
-    /* Sits on the top right corner of the icon, not of the button. */
+    /* Sits on the top right corner of the centred icon. */
     top: var(--space-1);
-    left: calc(var(--space-3) + var(--space-2));
+    left: calc(50% + var(--space-1));
     min-width: var(--space-3);
     padding: 0 2px;
     font-size: var(--fs-badge);
@@ -954,6 +1054,11 @@
     text-align: center;
   }
   .rail footer {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    /* The same short divider as the one under the host. */
+    margin-inline: var(--space-2);
+    padding-inline: var(--space-1);
     flex-direction: column;
   }
   .rail .themes {
