@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { innerHeight } from 'svelte/reactivity/window'
   import { ask } from '../ui/ask.svelte'
   import { t } from '../i18n.svelte'
   import { session } from '../session.svelte'
@@ -473,7 +474,7 @@
       unit={active ? '%' : ''}
       sub="{plural(detail.cpu.vcpus, 'vCPU')} · {plural(detail.cpu.sockets, 'socket')} × {plural(detail.cpu.cores, 'core')} × {plural(detail.cpu.threads, 'thread')}"
     >
-      {#snippet chart()}<Sparkline data={live.domainCpu(uuid)} tick={live.tick} height={56} />{/snippet}
+      {#snippet chart()}<Sparkline data={live.domainCpu(uuid)} tick={live.tick} height={(innerHeight.current ?? 0) > 900 ? 56 : 24} />{/snippet}
     </StatCard>
     <StatCard
       label={t('Memory')}
@@ -798,8 +799,8 @@
   .stats {
     margin-bottom: var(--space-5);
   }
-  /* Only where there is room left under it: a phone or a short window scrolls as a whole. */
-  @media (min-width: 901px) and (min-height: 760px) {
+  /* Only where there is room left under it: a phone scrolls as a whole. */
+  @media (min-width: 901px) and (min-height: 500px) {
     .frozen.pinned {
       position: sticky;
       /* Keeps the cards' bottom margin inside, so nothing shows through under them. */
@@ -809,6 +810,22 @@
       margin-top: calc(-1 * var(--space-3));
       padding-top: var(--space-3);
       background: var(--bg);
+    }
+  }
+  /* A short window keeps the headline numbers but gives their spare height to the page. */
+  @media (min-width: 901px) and (max-height: 900px) {
+    .frozen.pinned .stats {
+      margin-bottom: var(--space-3);
+    }
+    .frozen.pinned .stats :global(.card) {
+      min-height: 0;
+      padding-top: var(--space-3);
+    }
+    .frozen.pinned :global(.page-head) {
+      margin-bottom: var(--space-3);
+    }
+    .frozen.pinned .back {
+      margin-bottom: var(--space-2);
     }
   }
   .tabs {
