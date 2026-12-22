@@ -99,8 +99,6 @@
   }
 </script>
 
-<svelte:head><title>{t('Cluster · homelab')}</title></svelte:head>
-
 <header class="page-head">
   <div>
     <h1>{t('Cluster')}</h1>

@@ -128,8 +128,6 @@
   }
 </script>
 
-<svelte:head><title>{t('Bare metal · homelab')}</title></svelte:head>
-
 <div class="deck">
   <header class="page-head">
     <div>

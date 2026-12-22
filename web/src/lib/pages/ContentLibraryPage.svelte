@@ -151,8 +151,6 @@
   }
 </script>
 
-<svelte:head><title>{t('Content Library · homelab')}</title></svelte:head>
-
 <header class="page-head">
   <div>
     <div class="title-row">

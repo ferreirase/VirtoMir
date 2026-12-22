@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { theme } from '../theme.svelte'
   import { t } from '../i18n.svelte'
   import Composition from '../components/Composition.svelte'
   import LogIn from '@lucide/svelte/icons/log-in'
@@ -56,13 +57,11 @@
   }
 </script>
 
-<svelte:head><title>{t('Sign in · homelab')}</title></svelte:head>
-
 <div class="wrap">
   <div class="art"><Composition /><div class="claim">{t('Every')}<br />{t('setting.')}<br />{t('Nothing')}<br />{t('hidden.')}</div></div>
   <form class="card" onsubmit={submit}>
     <div class="brand">
-      <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width="40" height="40" />
+      <img src={theme.logo} alt="" width="40" height="40" />
       <div>
         <div class="wordmark">homelab</div>
         <div class="tagline">{t('Sign in with your account on this host{v}', { v: methods.ldap ? t(' or in the directory') : '' })}</div>

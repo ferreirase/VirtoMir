@@ -266,7 +266,7 @@
 >
   <div class="brand">
     <a class="logo" href="/" onclick={router.link} use:tooltip={'homelab'}>
-      <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="homelab" width="26" height="26" />
+      <img src={theme.logo} alt="homelab" width="26" height="26" />
       <span class="wordmark">homelab</span>
     </a>
     {#if nav.mode === 'drawer'}

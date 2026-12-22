@@ -161,8 +161,6 @@
   })
 </script>
 
-<svelte:head><title>{t('Activity · homelab')}</title></svelte:head>
-
 <header class="page-head">
   <div>
     <h1>{t('Activity')}</h1>

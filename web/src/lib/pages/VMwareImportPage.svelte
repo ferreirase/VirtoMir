@@ -412,8 +412,6 @@
   })
 </script>
 
-<svelte:head><title>{t('VMware Migration · homelab')}</title></svelte:head>
-
 <header class="page-head">
   <div>
     <a href={router.scoped('/machines/import')} onclick={router.link} class="back-link">

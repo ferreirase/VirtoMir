@@ -70,8 +70,6 @@
   const admin = $derived(session.can('admin'))
 </script>
 
-<svelte:head><title>{t('Import · homelab')}</title></svelte:head>
-
 <header class="page-head">
   <div>
     <h1>{t('Import a machine')}</h1>

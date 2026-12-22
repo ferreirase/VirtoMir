@@ -180,8 +180,6 @@
   let doomed = $state<string | null>(null)
 </script>
 
-<svelte:head><title>{t('Ceph storage · homelab')}</title></svelte:head>
-
 <div class="deck">
   <header class="page-head">
     <div>

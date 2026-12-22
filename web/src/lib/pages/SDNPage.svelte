@@ -290,8 +290,6 @@
   }
 </script>
 
-<svelte:head><title>{t('Software-defined network · homelab')}</title></svelte:head>
-
 <header class="page-head">
   <div>
     <h1>{t('Software-defined network')}</h1>

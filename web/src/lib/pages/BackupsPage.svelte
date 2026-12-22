@@ -145,8 +145,6 @@
   }
 </script>
 
-<svelte:head><title>{t('Backups · homelab')}</title></svelte:head>
-
 <header class="page-head">
   <div>
     <h1>{t('Backups')}</h1>

@@ -83,8 +83,6 @@
   }
 </script>
 
-<svelte:head><title>{tt('Account · homelab')}</title></svelte:head>
-
 <header class="page-head">
   <div>
     <h1>{tt('Account')}</h1>

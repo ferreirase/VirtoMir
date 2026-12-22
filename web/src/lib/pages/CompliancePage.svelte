@@ -177,8 +177,6 @@
   const RING = 2 * Math.PI * 52
 </script>
 
-<svelte:head><title>{t('Compliance · homelab')}</title></svelte:head>
-
 <header class="page-head">
   <div>
     <h1>{t('Compliance & Hardening')}</h1>

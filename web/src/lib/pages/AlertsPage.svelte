@@ -212,8 +212,6 @@
   const fmt = $derived(FORMATS.find((f) => f.key === editing?.format) ?? FORMATS[FORMATS.length - 1])
 </script>
 
-<svelte:head><title>{t('Alerts · homelab')}</title></svelte:head>
-
 <header class="page-head">
   <div>
     <h1>{t('Alerts')}</h1>

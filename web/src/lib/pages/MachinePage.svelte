@@ -385,10 +385,7 @@
   let memCurrent = $derived(liveDom?.memoryKiB ?? detail?.memory.currentKiB ?? 0)
   let memMax = $derived(liveDom?.maxMemoryKiB ?? detail?.memory.maxKiB ?? 0)
 
-  let title = $derived(dom ? `${dom.name} · homelab` : t('Machine · homelab'))
 </script>
-
-<svelte:head><title>{title}</title></svelte:head>
 
 <a class="back" href={router.scoped('/machines')} onclick={router.link}><ArrowLeft size={15} /> {t('Machines')}</a>
 

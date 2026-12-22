@@ -152,8 +152,6 @@
   })
 </script>
 
-<svelte:head><title>{t('Physical network · homelab')}</title></svelte:head>
-
 <div class="deck">
   <header class="page-head">
     <div>

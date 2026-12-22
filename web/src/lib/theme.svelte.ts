@@ -20,11 +20,15 @@ class Theme {
     this.pref === 'system' ? (this.#systemDark ? 'dark' : 'light') : this.pref,
   )
 
+  /** The logo of the theme on screen, also used as the tab icon. */
+  logo = $derived(import.meta.env.BASE_URL + (this.resolved === 'dark' ? 'server-black.png' : 'server.png'))
+
   constructor() {
     media.addEventListener('change', (e) => (this.#systemDark = e.matches))
     $effect.root(() => {
       $effect(() => {
         document.documentElement.dataset.theme = this.resolved
+        document.querySelector('link[rel="icon"]')?.setAttribute('href', this.logo)
       })
     })
   }

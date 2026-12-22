@@ -323,8 +323,6 @@
   }}
 />
 
-<svelte:head><title>{t('Storage · homelab')}</title></svelte:head>
-
 <header class="page-head">
   <div>
     <h1>{t('Storage')}</h1>

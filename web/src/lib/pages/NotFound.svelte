@@ -4,8 +4,6 @@
   import { router } from '../router.svelte'
 </script>
 
-<svelte:head><title>{t('Not found · homelab')}</title></svelte:head>
-
 <div class="nf">
   <Compass size={32} strokeWidth={1.5} />
   <strong>{t('This page does not exist')}</strong>

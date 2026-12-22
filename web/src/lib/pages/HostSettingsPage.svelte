@@ -11,8 +11,6 @@
   import UpdatesCard from '../components/UpdatesCard.svelte'
 </script>
 
-<svelte:head><title>{t('Host settings · homelab')}</title></svelte:head>
-
 <header class="page-head">
   <div>
     <h1>{t('Host settings')}</h1>

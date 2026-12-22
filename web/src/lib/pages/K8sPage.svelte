@@ -134,8 +134,6 @@
   let scaleFor = $state<{ c: K8sCluster; workers: number } | null>(null)
 </script>
 
-<svelte:head><title>{t('Kubernetes · homelab')}</title></svelte:head>
-
 <div class="deck">
   <header class="page-head">
     <div>

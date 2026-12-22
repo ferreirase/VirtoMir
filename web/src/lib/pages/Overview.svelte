@@ -45,8 +45,6 @@
   )
 </script>
 
-<svelte:head><title>{host?.hostname && host.hostname !== 'homelab' ? t('{host} · homelab', { host: host.hostname }) : 'homelab'}</title></svelte:head>
-
 <header class="page-head">
   <div>
     <h1>{host?.hostname ?? 'Overview'}</h1>

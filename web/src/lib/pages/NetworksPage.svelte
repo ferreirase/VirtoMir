@@ -317,8 +317,6 @@
   }}
 />
 
-<svelte:head><title>{t('Networks · homelab')}</title></svelte:head>
-
 <header class="page-head">
   <div>
     <h1>{t('Networks')}</h1>

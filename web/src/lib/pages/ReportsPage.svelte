@@ -85,8 +85,6 @@
   let admin = $derived(session.can('admin'))
 </script>
 
-<svelte:head><title>{t('Reports · homelab')}</title></svelte:head>
-
 <header class="page-head">
   <div>
     <h1>{t('Reports')}</h1>

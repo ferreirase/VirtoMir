@@ -70,8 +70,6 @@
   let passable = $derived((hw?.pci ?? []).filter((p) => !p.blocked && !p.usedBy.length).length)
 </script>
 
-<svelte:head><title>{t('Hardware · homelab')}</title></svelte:head>
-
 <header class="page-head">
   <div>
     <h1>{t('Host hardware')}</h1>
