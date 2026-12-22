@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"maps"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"reflect"
 	"sync"
@@ -26,27 +27,42 @@ import (
 	"github.com/onurbaydas/virtomir/internal/compliance"
 	"github.com/onurbaydas/virtomir/internal/confighist"
 	"github.com/onurbaydas/virtomir/internal/content"
+	"github.com/onurbaydas/virtomir/internal/dnszone"
 	"github.com/onurbaydas/virtomir/internal/dr"
 	"github.com/onurbaydas/virtomir/internal/drs"
 	"github.com/onurbaydas/virtomir/internal/dsbrowse"
+	"github.com/onurbaydas/virtomir/internal/engines"
 	"github.com/onurbaydas/virtomir/internal/gpool"
 	"github.com/onurbaydas/virtomir/internal/ha"
 	"github.com/onurbaydas/virtomir/internal/hostinfo"
 	"github.com/onurbaydas/virtomir/internal/hostnet"
 	"github.com/onurbaydas/virtomir/internal/hostsetup"
+	"github.com/onurbaydas/virtomir/internal/hypervisors"
+	"github.com/onurbaydas/virtomir/internal/images"
+	"github.com/onurbaydas/virtomir/internal/imports"
 	"github.com/onurbaydas/virtomir/internal/insights"
 	"github.com/onurbaydas/virtomir/internal/jobs"
 	"github.com/onurbaydas/virtomir/internal/k8s"
 	"github.com/onurbaydas/virtomir/internal/lcm"
+	"github.com/onurbaydas/virtomir/internal/linstor"
+	"github.com/onurbaydas/virtomir/internal/netacl"
+	"github.com/onurbaydas/virtomir/internal/netfwd"
+	"github.com/onurbaydas/virtomir/internal/objstore"
 	"github.com/onurbaydas/virtomir/internal/offsite"
+	"github.com/onurbaydas/virtomir/internal/otlp"
+	"github.com/onurbaydas/virtomir/internal/overlay"
+	"github.com/onurbaydas/virtomir/internal/perm"
 	"github.com/onurbaydas/virtomir/internal/physnet"
 	"github.com/onurbaydas/virtomir/internal/placement"
+	"github.com/onurbaydas/virtomir/internal/profile"
 	"github.com/onurbaydas/virtomir/internal/project"
 	"github.com/onurbaydas/virtomir/internal/quota"
+	"github.com/onurbaydas/virtomir/internal/remotes"
 	"github.com/onurbaydas/virtomir/internal/reports"
 	"github.com/onurbaydas/virtomir/internal/respool"
 	"github.com/onurbaydas/virtomir/internal/schedule"
 	"github.com/onurbaydas/virtomir/internal/sdn"
+	"github.com/onurbaydas/virtomir/internal/sharedstore"
 	"github.com/onurbaydas/virtomir/internal/storageeff"
 	"github.com/onurbaydas/virtomir/internal/storconn"
 	"github.com/onurbaydas/virtomir/internal/timeline"
@@ -183,6 +199,10 @@ type Options struct {
 	RateLimiter *auth.RateLimiter
 	// ZFSRep nil: no ZFS replication.
 	ZFSRep *zfsrep.Manager
+	// Perms are the permissions on single objects; nil: only roles count.
+	Perms *perm.Store
+	// ZFSReplicas are the machines other members replicate here.
+	ZFSReplicas *zfsrep.Replicas
 	// Catalog nil: no self-service catalog (ADR-0065). LeaseMgr nil: catalog machines
 	// never expire.
 	Catalog  *catalog.Store
@@ -202,6 +222,19 @@ type Options struct {
 	DRFailover     DRFailoverRunner
 	// GPools nil: no GPU pools (ADR-0071).
 	GPools *gpool.Store
+	// NetACLs are the shared rule sets; Forwards this host's port forwards; DNSZone its DNS
+	// server. Each nil: not available.
+	NetACLs  *netacl.Store
+	Forwards *netfwd.Manager
+	DNSZone  *dnszone.Server
+	// SecureOverlay encrypts cluster overlays; nil: not available.
+	SecureOverlay *overlay.Secure
+	// Buckets nil: no S3 buckets for projects.
+	Buckets *objstore.Store
+	// LINSTOR nil: no pools on LINSTOR.
+	LINSTOR *linstor.Manager
+	// Profiles nil: no profiles.
+	Profiles *profile.Store
 	// SDN nil: no software-defined networking on OVN (ADR-0072). SDNRunner runs ovs-vsctl,
 	// ovn-nbctl and ovn-sbctl; SDNNorthbound is the OVN northbound database ("" = local).
 	SDN           *sdn.Store
@@ -230,6 +263,18 @@ type Options struct {
 	// systemctl for proxy DHCP.
 	Baremetal *baremetal.Store
 	BMRunner  baremetal.Runner
+	// Engines nil: the container engines of this host (ADR-0083).
+	Engines *engines.Manager
+	// Hypervisors nil: those of this host, with settings that are not kept (ADR-0084).
+	Hypervisors *hypervisors.Manager
+	// GuestExecOff refuses running programs and copying files in machines (-guest-exec=false).
+	GuestExecOff bool
+	// Remotes are other installations machines can be copied to; nil: none can be set up.
+	Remotes *remotes.Store
+	// Clouds are the public cloud accounts; nil: none can be set up.
+	Clouds *imports.Accounts
+	// Images is the catalogue of cloud images new machines can start from (-image-catalog).
+	Images images.Catalog
 }
 
 type Server struct {
@@ -279,6 +324,8 @@ type Server struct {
 	stateDir        string
 	hostnet         *hostnet.Manager
 	offsite         *offsite.Store
+	clouds          *imports.Accounts
+	importSlots     chan struct{} // one for each machine copied at the same time
 	vmwareStore     ConnectionStorer
 	vmwareWaves     WaveRunner
 	vmwareLister    InventoryLister
@@ -289,6 +336,8 @@ type Server struct {
 	projects        *project.Store
 	rateLimiter     *auth.RateLimiter
 	zfsRep          *zfsrep.Manager
+	zfsReplicas     *zfsrep.Replicas
+	perms           *perm.Store
 	catalog         *catalog.Store
 	leaseMgr        *catalog.LeaseManager
 	content         *content.Store
@@ -298,6 +347,15 @@ type Server struct {
 	drFailover      DRFailoverRunner
 	lcm             *lcm.Store
 	gpools          *gpool.Store
+	profiles        *profile.Store
+	secureOverlay   *overlay.Secure
+	overlayMu       sync.Mutex
+	overlayKeys     map[netip.Addr]string
+	linstor         *linstor.Manager
+	buckets         *objstore.Store
+	netacls         *netacl.Store
+	forwards        *netfwd.Manager
+	dnszone         *dnszone.Server
 	sdn             *sdn.Store
 	sdnRunner       sdn.Runner
 	sdnDB           string
@@ -317,6 +375,15 @@ type Server struct {
 	netboot         netboot
 	lcmRun          lcmState
 	upgrader        SystemUpgrader
+	engines         *engines.Manager
+	hypervisors     *hypervisors.Manager
+	ready           readyCache
+	heartbeat       heartbeatState
+	snmp            snmpState
+	otel            *otlp.Exporter // nil: off
+	guestExecOff    bool
+	images          images.Catalog
+	remotes         *remotes.Store
 	// inner is the API without the sign-in guard: in-process calls that already carry an
 	// identity (the rolling upgrade acting on this host).
 	inner  http.Handler
@@ -357,23 +424,31 @@ func NewServer(o Options) *Server {
 	if cs == nil {
 		cs = compliance.NewScanner(nil)
 	}
-	s := &Server{backend: o.Backend, live: o.Live, jobs: o.Jobs, auth: o.Auth, ui: o.UI, version: o.Version, log: o.Log,
+	s := &Server{guestExecOff: o.GuestExecOff, images: o.Images, remotes: o.Remotes, clouds: o.Clouds, backend: o.Backend, live: o.Live, jobs: o.Jobs, auth: o.Auth, ui: o.UI, version: o.Version, log: o.Log,
 		history: o.History, tokens: o.Tokens, activity: o.Activity, alerts: o.Alerts, schedules: o.Schedules, fipsInfo: o.FIPSInfo,
 		complianceScanner: cs,
 		cluster:           o.Cluster, fingerprint: o.Fingerprint, hostName: o.HostName, listenPort: o.ListenPort,
 		confighist: o.ConfigHistory, configDrift: o.ConfigDrift, timeline: o.Timeline, quotas: o.Quotas, groupsOf: o.GroupsOf,
 		ha: o.HA, reports: o.Reports, respools: o.Respools, hostinfo: o.HostInfo, updater: o.Updater, stateDir: o.StateDir, hostnet: o.HostNet, offsite: o.Offsite,
+		importSlots: make(chan struct{}, 2),
 		vmwareStore: o.VMwareStore, vmwareWaves: o.VMwareWaves, vmwareLister: vl, vmwarePreflight: vp, vmwareConverter: vc,
 		drs: o.DRS, placement: o.Placement, projects: o.Projects, rateLimiter: rl, zfsRep: o.ZFSRep,
 		catalog: o.Catalog, leaseMgr: o.LeaseMgr,
 		content: o.Content, contentSync: o.ContentSync, insights: o.Insights,
 		drStore: o.DRStore, drOrchestrator: o.DROrchestrator, drFailover: o.DRFailover,
-		lcm: o.LCM, upgrader: o.Upgrader, gpools: o.GPools,
+		lcm: o.LCM, upgrader: o.Upgrader, gpools: o.GPools, profiles: o.Profiles,
+		perms: o.Perms, zfsReplicas: o.ZFSReplicas, secureOverlay: o.SecureOverlay, netacls: o.NetACLs, forwards: o.Forwards, linstor: o.LINSTOR, buckets: o.Buckets, dnszone: o.DNSZone,
 		sdn: o.SDN, sdnRunner: o.SDNRunner, sdnDB: o.SDNNorthbound,
 		ceph: o.Ceph, cephRunner: o.CephRunner,
 		storageEff: o.StorageEff, effRunner: o.EffRunner,
 		physnet: o.Physnet, physRunner: o.PhysRunner, sriov: o.SRIOV, k8s: o.K8s,
-		baremetal: o.Baremetal, bmRunner: o.BMRunner, fencer: ha.NewFencer()}
+		baremetal: o.Baremetal, bmRunner: o.BMRunner, fencer: ha.NewFencer(), engines: o.Engines, hypervisors: o.Hypervisors}
+	if s.engines == nil {
+		s.engines = engines.Host()
+	}
+	if s.hypervisors == nil {
+		s.hypervisors, _ = hypervisors.Open("", s.log) // fails only on a broken settings file
+	}
 	if s.bmRunner == nil {
 		s.bmRunner = baremetal.Exec{}
 	}
@@ -412,6 +487,9 @@ func (s *Server) FIPSInfo() compliance.FIPSInfo {
 func (s *Server) Handler() http.Handler {
 	mux := newRouteMux()
 	mux.HandleFunc("GET /healthz", s.healthz)
+	mux.HandleFunc("GET /readyz", s.readyz)
+	s.heartbeatRoutes(mux)
+	s.snmpRoutes(mux)
 	mux.HandleFunc("GET /api/v1/version", s.getVersion)
 	mux.HandleFunc("GET /api/v1/host", s.getHost)
 	mux.HandleFunc("GET /api/v1/stream", s.stream)
@@ -423,6 +501,7 @@ func (s *Server) Handler() http.Handler {
 	s.domainRoutes(mux)
 	s.storageRoutes(mux)
 	s.storconnRoutes(mux)
+	s.bucketRoutes(mux)
 	s.fileRoutes(mux)
 	s.wifiRoutes(mux)
 	s.networkRoutes(mux)
@@ -435,11 +514,19 @@ func (s *Server) Handler() http.Handler {
 	s.templateRoutes(mux)
 	s.clusterRoutes(mux)
 	s.moveRoutes(mux)
+	s.netExtraRoutes(mux)
+	s.zfsFailoverRoutes(mux)
+	s.permissionRoutes(mux)
+	s.containerSetRoutes(mux)
 	s.migrateRoutes(mux)
 	s.configHistoryRoutes(mux)
 	s.timelineRoutes(mux)
 	s.importRoutes(mux)
+	s.archiveRoutes(mux)
+	s.backupSessionRoutes(mux)
 	s.vmwareRoutes(mux)
+	s.platformImportRoutes(mux)
+	s.cloudRoutes(mux)
 	s.hostdevRoutes(mux)
 	s.extraDeviceRoutes(mux)
 	s.hostSetupRoutes(mux)
@@ -466,6 +553,7 @@ func (s *Server) Handler() http.Handler {
 	s.drRoutes(mux)
 	s.lcmRoutes(mux)
 	s.gpoolRoutes(mux)
+	s.profileRoutes(mux)
 	s.sdnRoutes(mux)
 	s.cephRoutes(mux)
 	s.storageEffRoutes(mux)
@@ -473,6 +561,8 @@ func (s *Server) Handler() http.Handler {
 	s.k8sRoutes(mux)
 	s.baremetalRoutes(mux)
 	s.systemRoutes(mux)
+	s.containerRoutes(mux)
+	s.hypervisorRoutes(mux)
 
 	s.inner = mux
 	spec := s.openAPI(mux.routes) // everything above, built once
@@ -487,7 +577,7 @@ func (s *Server) Handler() http.Handler {
 	if s.ui != nil {
 		mux.Handle("GET /", spaHandler(s.ui))
 	}
-	return secureHeaders(s.guard(s.replay(mux)))
+	return secureHeaders(s.guard(s.trace(s.replay(mux))))
 }
 
 // sameOrigin: browsers send Origin (or Sec-Fetch-Site) with every cross-site write;
@@ -553,8 +643,18 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 	defer heartbeat.Stop()
 
 	head := []byte("retry: 2000\n\n")
+	// Somebody without a global role gets their own machines only; a change of their rights
+	// counts from the next sample.
+	mine := func(dst, b []byte) []byte {
+		if !seesAll(id) {
+			if b = s.snapshotFor(id, b); b == nil {
+				return dst
+			}
+		}
+		return appendEvent(dst, b)
+	}
 	for _, b := range backlog {
-		head = appendEvent(head, b)
+		head = mine(head, b)
 	}
 	if _, err := w.Write(head); err != nil || rc.Flush() != nil {
 		return
@@ -568,7 +668,9 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 			if !ok {
 				return // server shutting down
 			}
-			chunk = appendEvent(nil, b)
+			if chunk = mine(nil, b); chunk == nil {
+				continue
+			}
 		case <-heartbeat.C:
 			if session && !s.auth.Valid(token) {
 				return // signed out or expired: the browser reconnects and gets 401
@@ -586,15 +688,19 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 
 // summary is the newest live snapshot as one JSON answer: what the cluster overview polls
 // from every member instead of keeping a stream open to each.
-func (s *Server) summary(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) summary(w http.ResponseWriter, r *http.Request) {
 	backlog, _, unsubscribe := s.live.Subscribe()
 	unsubscribe()
 	if len(backlog) == 0 {
 		s.writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "no sample yet; try again in a second"})
 		return
 	}
+	last := backlog[len(backlog)-1]
+	if id := identity(r); !seesAll(id) {
+		last = s.snapshotFor(id, last)
+	}
 	w.Header().Set("Content-Type", "application/json")
-	_, _ = w.Write(backlog[len(backlog)-1])
+	_, _ = w.Write(last)
 }
 
 func appendEvent(dst, data []byte) []byte {
@@ -669,18 +775,18 @@ func (s *Server) writeError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.As(err, &httpErr):
 		status = httpErr.status
-	case errors.Is(err, virt.ErrNotFound), errors.Is(err, zfsrep.ErrNotFound), errors.Is(err, drs.ErrNotFound), errors.Is(err, placement.ErrNotFound), errors.Is(err, dr.ErrNotFound), errors.Is(err, gpool.ErrNotFound), errors.Is(err, sdn.ErrNotFound),
-		errors.Is(err, ceph.ErrNotFound), errors.Is(err, storageeff.ErrNotFound), errors.Is(err, dsbrowse.ErrNotFound), errors.Is(err, physnet.ErrNotFound), errors.Is(err, k8s.ErrNotFound), errors.Is(err, baremetal.ErrNotFound):
+	case errors.Is(err, virt.ErrNotFound), errors.Is(err, zfsrep.ErrNotFound), errors.Is(err, drs.ErrNotFound), errors.Is(err, placement.ErrNotFound), errors.Is(err, dr.ErrNotFound), errors.Is(err, gpool.ErrNotFound), errors.Is(err, sdn.ErrNotFound), errors.Is(err, sharedstore.ErrNotFound),
+		errors.Is(err, ceph.ErrNotFound), errors.Is(err, storageeff.ErrNotFound), errors.Is(err, dsbrowse.ErrNotFound), errors.Is(err, physnet.ErrNotFound), errors.Is(err, k8s.ErrNotFound), errors.Is(err, baremetal.ErrNotFound), errors.Is(err, engines.ErrNotFound):
 		status = http.StatusNotFound
-	case errors.As(err, &invErr), errors.Is(err, zfsrep.ErrInvalid), errors.Is(err, drs.ErrInvalid), errors.Is(err, placement.ErrInvalid), errors.Is(err, dr.ErrInvalid), errors.Is(err, gpool.ErrInvalid), errors.Is(err, sdn.ErrInvalid),
+	case errors.As(err, &invErr), errors.Is(err, zfsrep.ErrInvalid), errors.Is(err, drs.ErrInvalid), errors.Is(err, placement.ErrInvalid), errors.Is(err, dr.ErrInvalid), errors.Is(err, gpool.ErrInvalid), errors.Is(err, sdn.ErrInvalid), errors.Is(err, sharedstore.ErrInvalid),
 		errors.Is(err, ceph.ErrInvalid), errors.Is(err, ceph.ErrDiskNotEmpty), errors.Is(err, storageeff.ErrInvalid), errors.Is(err, carve.ErrInvalid), errors.Is(err, storconn.ErrInvalid), errors.Is(err, dsbrowse.ErrInvalid),
-		errors.Is(err, physnet.ErrInvalid), errors.Is(err, k8s.ErrInvalid), errors.Is(err, baremetal.ErrInvalid), errors.Is(err, hostsetup.ErrInvalid), errors.Is(err, hostsetup.ErrPassword):
+		errors.Is(err, physnet.ErrInvalid), errors.Is(err, k8s.ErrInvalid), errors.Is(err, baremetal.ErrInvalid), errors.Is(err, hostsetup.ErrInvalid), errors.Is(err, hostsetup.ErrPassword), errors.Is(err, engines.ErrInvalid):
 		status = http.StatusUnprocessableEntity
-	case errors.As(err, &opErr), errors.As(err, &busyErr), errors.Is(err, zfsrep.ErrBusy), errors.Is(err, dr.ErrBusy), errors.Is(err, dr.ErrConflict), errors.Is(err, gpool.ErrExists), errors.Is(err, gpool.ErrBusy), errors.Is(err, sdn.ErrExists), errors.Is(err, sdn.ErrBusy),
+	case errors.As(err, &opErr), errors.As(err, &busyErr), errors.Is(err, zfsrep.ErrBusy), errors.Is(err, dr.ErrBusy), errors.Is(err, dr.ErrConflict), errors.Is(err, gpool.ErrExists), errors.Is(err, gpool.ErrBusy), errors.Is(err, sdn.ErrExists), errors.Is(err, sharedstore.ErrExists), errors.Is(err, sdn.ErrBusy),
 		errors.Is(err, ceph.ErrExists), errors.Is(err, ceph.ErrBusy), errors.Is(err, dsbrowse.ErrInUse),
 		errors.Is(err, physnet.ErrExists), errors.Is(err, physnet.ErrBusy), errors.Is(err, physnet.ErrConflict),
 		errors.Is(err, k8s.ErrExists), errors.Is(err, k8s.ErrBusy), errors.Is(err, baremetal.ErrExists), errors.Is(err, baremetal.ErrBusy),
-		errors.Is(err, hostsetup.ErrUnsupported), errors.Is(err, storageeff.ErrUnsupported):
+		errors.Is(err, hostsetup.ErrUnsupported), errors.Is(err, storageeff.ErrUnsupported), errors.Is(err, engines.ErrBusy):
 		status = http.StatusConflict
 	case errors.Is(err, dsbrowse.ErrNoSpace):
 		status = http.StatusInsufficientStorage

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { t } from './i18n.svelte'
-import { pt } from './locales/pt'
+import { LANGS, pickForm, t } from './i18n.svelte'
+import { dict as pt, nouns } from './locales/pt-BR'
 import { untranslated } from './locales/untranslated'
 
 const placeholders = (s: string) => new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))
@@ -11,6 +11,10 @@ describe('i18n', () => {
     expect(t('{v} of {length} machines running', { v: 2, length: 5 })).toBe('2 of 5 machines running')
     expect(t('{a} and {b}', { a: 'x' })).toBe('x and {b}')
     expect(t('{a}', { a: undefined })).toBe('')
+  })
+
+  it('only English and Brazilian Portuguese are offered', () => {
+    expect(LANGS.map((l) => l.id).sort()).toEqual(['en', 'pt-BR'])
   })
 
   it('Portuguese strings use only the placeholders of their key', () => {
@@ -60,5 +64,20 @@ describe('i18n', () => {
       expect(keys[i].localeCompare(keys[i - 1], 'en')).toBeGreaterThanOrEqual(0)
     }
   })
-})
 
+  it('noun plural forms have one singular and one plural, with the same placeholders', () => {
+    const marks = (s: string) => [...placeholders(s)].sort().join()
+    for (const [k, v] of Object.entries(nouns)) {
+      const forms = v.split('|')
+      expect(forms.length).toBe(2)
+      expect(forms.every((f) => f.trim())).toBe(true)
+      expect(forms.every((f) => marks(f) === marks(k) || marks(f) === '')).toBe(true)
+    }
+  })
+
+  it('nouns follow the number the way the language does', () => {
+    const ru = ['машина', 'машины', 'машин']
+    expect([1, 3, 5, 11, 21, 22].map((n) => pickForm('ru', n, ru))).toEqual(['машина', 'машины', 'машин', 'машин', 'машина', 'машины'])
+    expect([0, 1, 2].map((n) => pickForm('de', n, ['Kern', 'Kerne']))).toEqual(['Kerne', 'Kern', 'Kerne'])
+  })
+})

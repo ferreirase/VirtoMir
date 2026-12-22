@@ -2,7 +2,10 @@ package api
 
 import (
 	"net/http"
+	"slices"
 
+	"github.com/onurbaydas/virtomir/internal/netfwd"
+	"github.com/onurbaydas/virtomir/internal/perm"
 	"github.com/onurbaydas/virtomir/internal/virt"
 )
 
@@ -15,12 +18,14 @@ func (s *Server) networkRoutes(mux *routeMux) {
 	mux.HandleFunc("GET /api/v1/networks/{name}/leases", s.networkLeases)
 }
 
-func (s *Server) listNetworks(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) listNetworks(w http.ResponseWriter, r *http.Request) {
 	nets, err := s.backend.ListNetworks()
 	if err != nil {
 		s.writeError(w, err)
 		return
 	}
+	id := identity(r)
+	nets = slices.DeleteFunc(nets, func(n virt.VNetwork) bool { return !s.sees(id, perm.Network, n.Name) })
 	s.writeJSON(w, http.StatusOK, map[string]any{"networks": nets})
 }
 
@@ -40,6 +45,9 @@ func (s *Server) deleteNetwork(w http.ResponseWriter, r *http.Request) {
 	if err := s.backend.DeleteNetwork(r.PathValue("name")); err != nil {
 		s.writeError(w, err)
 		return
+	}
+	if name := r.PathValue("name"); s.forwards != nil {
+		s.forwards.Drop(r.Context(), func(f netfwd.Forward) bool { return f.Network == name })
 	}
 	s.wifiBridges().Remove(r.Context(), r.PathValue("name")) // its Wi-Fi bridge, if it had one
 	w.WriteHeader(http.StatusNoContent)

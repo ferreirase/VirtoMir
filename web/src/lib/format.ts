@@ -1,4 +1,4 @@
-import { i18n, t } from './i18n.svelte'
+import { nounAfter, t } from './i18n.svelte'
 const KiB_PER_MiB = 1024
 const KiB_PER_GiB = 1024 * 1024
 const KiB_PER_TiB = 1024 * 1024 * 1024
@@ -50,9 +50,9 @@ export function formatMHz(mhz: number): string {
 }
 
 export function plural(n: number, one: string, many = one + 's'): string {
-  // In Portuguese both forms go through t(); a noun with no translation stays in English.
-  if (i18n.lang === 'pt') return `${n} ${t(n === 1 ? one : many)}`
-  return `${n} ${n === 1 ? one : many}`
+  // Proper plural forms come from the active language's nouns table; otherwise the noun goes
+  // through t() (pt-BR translates it; English returns it unchanged).
+  return `${n} ${nounAfter(n, one) ?? t(n === 1 ? one : many)}`
 }
 
 /** "5 s ago", "3 min ago", "2 h ago", "7 days ago". */

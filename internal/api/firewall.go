@@ -61,6 +61,10 @@ func (s *Server) putFirewall(w http.ResponseWriter, r *http.Request) {
 	if !s.decode(w, r, &fw) {
 		return
 	}
+	if err := s.defineACLs(fw.ACLs); err != nil {
+		s.writeError(w, err)
+		return
+	}
 	res, err := f.SetFirewall(r.PathValue("uuid"), fw)
 	if err != nil {
 		s.writeError(w, err)
@@ -79,6 +83,18 @@ func (s *Server) downloadToPool(w http.ResponseWriter, r *http.Request) {
 		SHA256 string `json:"sha256"`
 	}
 	if !s.decode(w, r, &b) {
+		return
+	}
+	// "catalog:debian-13" fetches that image of the catalogue, for a machine made later.
+	if img, ok, err := s.catalogImage(r.Context(), b.URL); err != nil {
+		s.writeError(w, err)
+		return
+	} else if ok {
+		pool := r.PathValue("pool")
+		s.writeJSON(w, http.StatusAccepted, s.jobs.Start("download", "Download "+img.Name, func(ctx context.Context, report func(string)) (string, error) {
+			p, err := s.imageInPool(ctx, img, pool, report)
+			return path.Base(p), err
+		}))
 		return
 	}
 	u, err := url.Parse(strings.TrimSpace(b.URL))
@@ -150,7 +166,7 @@ func (s *Server) fetchInto(ctx context.Context, src, pool, name, want string, re
 			}
 		}
 	}()
-	h := sha256.New()
+	h := newSum(want)
 	body := io.TeeReader(&countingReader{r: resp.Body, n: &done}, h)
 	vol, err := s.backend.UploadVolume(ctx, pool, name, total, body)
 	if err != nil {
@@ -162,7 +178,7 @@ func (s *Server) fetchInto(ctx context.Context, src, pool, name, want string, re
 		return "", fmt.Errorf("checksum mismatch (got %s); the download was deleted", got)
 	}
 	if want != "" {
-		return vol.Name + " (SHA-256 verified)", nil
+		return vol.Name + " (checksum verified)", nil
 	}
 	return vol.Name, nil
 }

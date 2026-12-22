@@ -28,6 +28,8 @@ func (s *Server) extraRoutes(mux *routeMux) {
 	mux.HandleFunc("GET /api/v1/domains/{uuid}/guest", s.getGuestInfo)
 	mux.HandleFunc("POST /api/v1/domains/{uuid}/guest/password", s.setGuestPassword)
 	mux.HandleFunc("POST /api/v1/domains/{uuid}/guest/exec", s.guestExec)
+	mux.HandleFunc("GET /api/v1/domains/{uuid}/guest/files", s.guestDownload)
+	mux.HandleFunc("PUT /api/v1/domains/{uuid}/guest/files", s.guestUpload)
 	mux.HandleFunc("POST /api/v1/storage/pools/{pool}/volumes/{vol}/resize", s.resizeVolume)
 	mux.HandleFunc("POST /api/v1/networks/{name}/dhcp-hosts", s.addDHCPHost)
 	mux.HandleFunc("DELETE /api/v1/networks/{name}/dhcp-hosts/{mac}", s.deleteDHCPHost)
@@ -73,29 +75,8 @@ func (s *Server) saveSettings(w http.ResponseWriter, r *http.Request) {
 	if !s.checkVersion(w, r, r.PathValue("uuid")) {
 		return
 	}
-	var vcpus int
-	var mem uint64
-	if doms, err := s.backend.ListDomains(); err == nil {
-		for _, d := range doms {
-			if strings.EqualFold(d.UUID, r.PathValue("uuid")) {
-				vcpus, mem = d.VCPUs, d.MaxMemoryKiB>>10
-			}
-		}
-	}
-	addCPU, addMem := max(int(set.MaxVCPUs)-vcpus, 0), uint64(max(int64(set.MemoryMiB)-int64(mem), 0))
-	// An owner growing their machine stays within their quota; everyone within its pool.
-	if identity(r).Role < auth.Admin && (addCPU > 0 || addMem > 0) && !s.checkQuota(w, r, 0, addCPU, addMem, 0) {
+	if !s.mayGrow(w, r, r.PathValue("uuid"), set) {
 		return
-	}
-	if (addCPU > 0 || addMem > 0) && !s.checkRespool(w, "", r.PathValue("uuid"), respool.Demand{VCPUs: addCPU, MemoryMiB: addMem}) {
-		return
-	}
-	// A project machine may only grow within its project's limits (ADR-0060).
-	if addCPU > 0 || addMem > 0 {
-		id := identity(r)
-		if !s.checkProject(w, id.Name, id.Role, s.projectOf(r.PathValue("uuid")), project.Usage{VCPUs: addCPU, MemoryMiB: int64(addMem)}, "", nil) {
-			return
-		}
 	}
 	res, err := s.backend.SaveSettings(r.PathValue("uuid"), set)
 	if err != nil {
@@ -103,6 +84,36 @@ func (s *Server) saveSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.done(w, http.StatusOK, res)
+}
+
+// mayGrow answers and reports false when the settings give a machine more than its quota,
+// resource pool or project leaves it.
+func (s *Server) mayGrow(w http.ResponseWriter, r *http.Request, uuid string, set virt.Settings) bool {
+	var vcpus int
+	var mem uint64
+	if doms, err := s.backend.ListDomains(); err == nil {
+		for _, d := range doms {
+			if strings.EqualFold(d.UUID, uuid) {
+				vcpus, mem = d.VCPUs, d.MaxMemoryKiB>>10
+			}
+		}
+	}
+	addCPU, addMem := max(int(set.MaxVCPUs)-vcpus, 0), uint64(max(int64(set.MemoryMiB)-int64(mem), 0))
+	// An owner growing their machine stays within their quota; everyone within its pool.
+	if identity(r).Role < auth.Admin && (addCPU > 0 || addMem > 0) && !s.checkQuota(w, r, 0, addCPU, addMem, 0) {
+		return false
+	}
+	if (addCPU > 0 || addMem > 0) && !s.checkRespool(w, "", uuid, respool.Demand{VCPUs: addCPU, MemoryMiB: addMem}) {
+		return false
+	}
+	// A project machine may only grow within its project's limits (ADR-0060).
+	if addCPU > 0 || addMem > 0 {
+		id := identity(r)
+		if !s.checkProject(w, id.Name, id.Role, s.projectOf(uuid), project.Usage{VCPUs: addCPU, MemoryMiB: int64(addMem)}, "", nil) {
+			return false
+		}
+	}
+	return true
 }
 
 // diskGrowth is what growing a machine's disk to sizeGiB adds to its storage pool (ok=false

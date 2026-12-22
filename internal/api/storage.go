@@ -1,10 +1,13 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"path/filepath"
 	"syscall"
+	"time"
 
+	"github.com/onurbaydas/virtomir/internal/perm"
 	"github.com/onurbaydas/virtomir/internal/storconn"
 	"github.com/onurbaydas/virtomir/internal/virt"
 	"github.com/onurbaydas/virtomir/internal/zfsrep"
@@ -15,12 +18,15 @@ func (s *Server) storageRoutes(mux *routeMux) {
 	mux.HandleFunc("POST /api/v1/storage/pools", s.createPool)
 	mux.HandleFunc("DELETE /api/v1/storage/pools/{pool}", s.deletePool)
 	mux.HandleFunc("POST /api/v1/storage/pools/{pool}/actions/{action}", s.poolAction)
+	mux.HandleFunc("GET /api/v1/storage/pools/{pool}/thin", s.listThin)
+	mux.HandleFunc("PUT /api/v1/storage/pools/{pool}/thin", s.setThin)
 	mux.HandleFunc("PUT /api/v1/storage/pools/{pool}/autostart", s.poolAutostart)
 	mux.HandleFunc("GET /api/v1/storage/pools/{pool}/volumes", s.listVolumes)
 	mux.HandleFunc("POST /api/v1/storage/pools/{pool}/volumes", s.createVolume)
 	mux.HandleFunc("DELETE /api/v1/storage/pools/{pool}/volumes/{vol}", s.deleteVolume)
 	mux.HandleFunc("POST /api/v1/storage/pools/{pool}/upload", s.upload)
 	mux.HandleFunc("GET /api/v1/storage/sources", s.carveSources)
+	mux.HandleFunc("GET /api/v1/storage/backends", s.storageBackends)
 	mux.HandleFunc("POST /api/v1/storage/pools/carve", s.carvePool)
 
 	mux.HandleFunc("GET /api/v1/storage/zfs/replications", s.listZFSReplications)
@@ -42,9 +48,11 @@ func (s *Server) listPools(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, err)
 		return
 	}
-	out := make([]poolView, len(pools))
-	for i, p := range pools {
-		out[i] = poolView{Pool: p, Origin: s.poolOrigin(r.Context(), p)}
+	out, id := make([]poolView, 0, len(pools)), identity(r)
+	for _, p := range pools {
+		if s.sees(id, perm.Pool, p.Name) {
+			out = append(out, poolView{Pool: p, Origin: s.poolOrigin(r.Context(), p)})
+		}
 	}
 	s.writeJSON(w, http.StatusOK, map[string]any{"pools": out})
 }
@@ -54,7 +62,9 @@ func (s *Server) createPool(w http.ResponseWriter, r *http.Request) {
 	if !s.decode(w, r, &spec) {
 		return
 	}
-	if err := s.backend.CreatePool(spec); err != nil {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 4*time.Minute)
+	defer cancel()
+	if err := s.createPoolHere(ctx, &spec); err != nil {
 		s.writeError(w, err)
 		return
 	}
@@ -76,6 +86,11 @@ func (s *Server) deletePool(w http.ResponseWriter, r *http.Request) {
 	if err := s.backend.DeletePool(name); err != nil {
 		s.writeError(w, err)
 		return
+	}
+	if s.linstor != nil {
+		if err := s.linstor.Remove(r.Context(), name); err != nil {
+			s.log.Warn("LINSTOR pool", "pool", name, "err", err)
+		}
 	}
 	if smb { // a share is mounted only for its pool; its files stay on the server
 		if err := storconn.UnmountSMB(r.Context(), s.cephRunner, name); err != nil {
@@ -170,12 +185,12 @@ func (s *Server) zfsReplications(w http.ResponseWriter) (*zfsrep.Manager, bool) 
 	return s.zfsRep, true
 }
 
-func (s *Server) listZFSReplications(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) listZFSReplications(w http.ResponseWriter, r *http.Request) {
 	m, ok := s.zfsReplications(w)
 	if !ok {
 		return
 	}
-	s.writeJSON(w, http.StatusOK, map[string]any{"replications": m.List()})
+	s.writeJSON(w, http.StatusOK, map[string]any{"replications": m.List(), "datasets": m.Datasets(r.Context())})
 }
 
 func (s *Server) createZFSReplication(w http.ResponseWriter, r *http.Request) {

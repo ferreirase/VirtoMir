@@ -26,9 +26,14 @@ type route struct {
 func newRouteMux() *routeMux { return &routeMux{ServeMux: http.NewServeMux()} }
 
 func (m *routeMux) HandleFunc(pattern string, h func(http.ResponseWriter, *http.Request)) {
+	m.named(pattern, handlerName(h), h)
+}
+
+// named is HandleFunc for a handler that is wrapped, under the name of what it wraps.
+func (m *routeMux) named(pattern, name string, h func(http.ResponseWriter, *http.Request)) {
 	m.ServeMux.HandleFunc(pattern, h)
 	if method, path, ok := strings.Cut(pattern, " "); ok && strings.HasPrefix(path, "/api/") {
-		m.routes = append(m.routes, route{method: method, path: path, handler: handlerName(h)})
+		m.routes = append(m.routes, route{method: method, path: path, handler: name})
 	}
 }
 
@@ -353,6 +358,14 @@ var responseSchemas = map[string]any{
 	"GET /api/v1/projects": map[string]any{"type": "object", "properties": map[string]any{
 		"projects": map[string]any{"type": "array", "items": map[string]any{"$ref": "#/components/schemas/Project"}},
 	}},
+	"GET /api/v1/images": map[string]any{"type": "object", "properties": map[string]any{
+		"images": map[string]any{"type": "array", "items": map[string]any{"type": "object", "properties": map[string]any{
+			"id":    map[string]any{"type": "string", "description": "baseImage takes it as catalog:<id>"},
+			"name":  map[string]any{"type": "string"},
+			"pools": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "pools that already hold a build of it"},
+		}}},
+		"warning": map[string]any{"type": "string", "description": "why the list given with -image-catalog could not be read"},
+	}},
 	"GET /api/v1/projects/{id}": map[string]any{"$ref": "#/components/schemas/Project"},
 	"GET /api/v1/gpu/pools": map[string]any{"type": "object", "properties": map[string]any{
 		"pools": map[string]any{"type": "array", "items": map[string]any{"$ref": "#/components/schemas/GPUPoolView"}},
@@ -423,7 +436,7 @@ func sdnSchemas() map[string]any {
 		}
 		return o
 	}
-	vpc := map[string]any{"id": str, "name": str, "description": str, "projectId": str, "ipv4Cidr": str, "defaultDeny": boolean, "created": str, "updated": str}
+	vpc := map[string]any{"id": str, "name": str, "description": str, "projectId": str, "ipv4Cidr": str, "ipv6Cidr": str, "defaultDeny": boolean, "created": str, "updated": str}
 	route := map[string]any{"$ref": "#/components/schemas/SDNRoute"}
 	router := obj(map[string]any{"id": str, "vpcId": str, "name": str, "logicalRouter": str, "routes": map[string]any{"type": "array", "items": route}})
 	gateway := obj(map[string]any{"vpcId": str, "externalNetwork": str, "gatewayIp": str, "externalIp": str, "enabled": boolean, "gatewayChassis": str})
@@ -441,9 +454,9 @@ func sdnSchemas() map[string]any {
 		"VPC":       obj(vpc, "id", "name", "projectId", "ipv4Cidr"),
 		"SDNRoute":  obj(map[string]any{"destinationCidr": str, "nextHopIp": str}, "destinationCidr", "nextHopIp"),
 		"VPCDetail": obj(detail),
-		"Subnet": obj(map[string]any{"id": str, "vpcId": str, "name": str, "cidr": str, "gatewayIp": str, "dhcpEnabled": boolean,
+		"Subnet": obj(map[string]any{"id": str, "vpcId": str, "name": str, "cidr": str, "gatewayIp": str, "ipv6Cidr": str, "gatewayIpv6": str, "ovnDhcp6Id": str, "dhcpEnabled": boolean,
 			"allocationPoolStart": str, "allocationPoolEnd": str, "dnsServers": strs, "ovnDhcpId": str, "logicalSwitch": str}, "id", "vpcId", "name", "cidr"),
-		"SDNPort":         obj(map[string]any{"id": str, "subnetId": str, "vmUuid": str, "mac": str, "ip": str, "securityGroups": strs}),
+		"SDNPort":         obj(map[string]any{"id": str, "subnetId": str, "vmUuid": str, "mac": str, "ip": str, "ipv6": str, "securityGroups": strs}),
 		"ExternalGateway": gateway,
 		"FloatingIP": obj(map[string]any{"id": str, "projectId": str, "vpcId": str, "externalIp": str, "internalIp": str, "portId": str,
 			"description": str, "created": str}, "vpcId", "externalIp"),

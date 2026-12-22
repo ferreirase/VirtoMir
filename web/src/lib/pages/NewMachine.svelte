@@ -13,17 +13,18 @@
   import LayoutTemplate from '@lucide/svelte/icons/layout-template'
   import BookOpen from '@lucide/svelte/icons/book-open'
   import { openDeploy } from '../deploy.svelte'
-  import { api, errorText, type ContainerImage, type CreateSpec, type Pool, type VNetwork, type Volume } from '../api'
+  import { api, errorText, type ContainerImage, type CreateSpec, type Pool, type VNetwork, type Volume, CATALOG, isCatalogBuild, type CatalogImage } from '../api'
   import { policies, type StoragePolicy } from '../ceph'
   import { physnet, type IPPool } from '../physnet'
   import { sdn, type SecurityGroup, type Subnet, type VPC } from '../sdn'
   import { track } from '../jobs'
-  import { NAME_RE, cloudInitProblem, createBlocker } from '../newmachine'
+  import { NAME_RE, cloudInitProblem, createBlocker, parseEnv, splitCommand } from '../newmachine'
   import { live } from '../live.svelte'
   import { formatBytes, formatKiB } from '../format'
   import { machineHref, router } from '../router.svelte'
   import { toasts } from '../toast.svelte'
   import IaCPanel from '../components/IaCPanel.svelte'
+  import { profiles, profileSummary, type Profile } from '../profiles'
   import { ent, type DRSPlacement, type GPUCandidate, type GPUPoolView, type PoolView } from '../enterprise'
   import { cluster } from '../cluster.svelte'
   import { projects } from '../projects.svelte'
@@ -114,6 +115,17 @@
   let isos = $state<{ pool: string; vol: Volume }[]>([])
   /** Unused disk images: candidates for cloud images and "use existing disk". */
   let images = $state<{ pool: string; vol: Volume }[]>([])
+  // Official cloud images by name; the host downloads one when the first machine needs it.
+  let catalog = $state<CatalogImage[]>([])
+  let catalogWarning = $state('')
+  $effect(() => {
+    void api
+      .catalogImages()
+      .then((r) => ([catalog, catalogWarning] = [r.images, r.warning ?? '']))
+      .catch((e) => (catalogWarning = errorText(e)))
+  })
+  let fromCatalog = $derived(baseImage.startsWith(CATALOG) ? catalog.find((i) => i.id === baseImage.slice(CATALOG.length)) : undefined)
+  let ownImages = $derived(images.filter((i) => !isCatalogBuild(catalog, i.vol.name)))
   let networks = $state<VNetwork[]>([])
   let loadErr = $state('')
 
@@ -123,7 +135,7 @@
         const [p, n] = await Promise.all([api.pools(), api.networks()])
         pools = p.filter((x) => x.active)
         networks = n.filter((x) => x.active)
-        const candidatePools = pools.filter((p) => ['dir', 'netfs', 'fs', 'logical', 'zfs', 'rbd'].includes(p.type))
+        const candidatePools = pools.filter((p) => ['dir', 'netfs', 'fs', 'logical', 'zfs', 'rbd', 'linstor'].includes(p.type))
         if (!candidatePools.some((x) => x.name === pool) && candidatePools[0]) pool = candidatePools[0].name
         storagePolicies = (await policies.list().catch(() => [])).filter((x) => candidatePools.some((p) => p.name === x.pool))
         ipPools = await physnet.pools().catch(() => [])
@@ -146,7 +158,7 @@
   $effect(() => {
     const from = source === 'iso' ? iso : source === 'cloud' ? baseImage : existingDisk
     if (nameTouched || !from) return
-    const base = from.split('/').pop() ?? ''
+    const base = from.replace(CATALOG, '').split('/').pop() ?? ''
     const m = /^([a-z]+)[-_]?(\d+)?/i.exec(base)
     if (m) name = uniqueName(m[2] ? `${m[1]}-${m[2]}`.toLowerCase() : m[1].toLowerCase())
   })
@@ -160,7 +172,7 @@
   // File pools for cloud images and seeds:
   let filePools = $derived(pools.filter((p) => ['dir', 'netfs', 'fs'].includes(p.type) && (!proj || proj.storagePools.includes(p.name))))
   // Disk pools for empty root disks: includes native LVM, ZFS and Ceph RBD block pools
-  let diskPools = $derived(pools.filter((p) => ['dir', 'netfs', 'fs', 'logical', 'zfs', 'rbd'].includes(p.type) && (!proj || proj.storagePools.includes(p.name))))
+  let diskPools = $derived(pools.filter((p) => ['dir', 'netfs', 'fs', 'logical', 'zfs', 'rbd', 'linstor'].includes(p.type) && (!proj || proj.storagePools.includes(p.name))))
   // IP pools (ADR-0075): a cloud-image machine can get a fixed address and a DNS name.
   let ipPools = $state<IPPool[]>([])
   let ipPool = $state('')
@@ -210,8 +222,8 @@
   })
   const vpcLabel = (id: string) => sdnVPCs.find((v) => v.id === id)?.name ?? id
   let selectedPool = $derived(pools.find((p) => p.name === pool))
-  let isBlockPool = $derived(selectedPool ? ['logical', 'zfs', 'rbd'].includes(selectedPool.type) : false)
-  let diskTooBig = $derived(!!selectedPool && withDisk && diskGiB * 2 ** 30 > selectedPool.availableBytes)
+  let isBlockPool = $derived(selectedPool ? ['logical', 'zfs', 'rbd', 'linstor'].includes(selectedPool.type) : false)
+  let diskTooBig = $derived(!!selectedPool && !selectedPool.thin && withDisk && diskGiB * 2 ** 30 > selectedPool.availableBytes)
   let nameValid = $derived(NAME_RE.test(name))
   let nameTaken = $derived((live.snapshot?.domains ?? []).some((d) => d.name === name))
   let baseCapGiB = $derived(Math.ceil((images.find((i) => i.vol.path === baseImage)?.vol.capacityBytes ?? 0) / 2 ** 30))
@@ -231,6 +243,21 @@
     return () => clearTimeout(timer)
   })
   let suggested = $derived(placement && cluster.current && placement.hostId !== cluster.current.id ? placement : null)
+
+  // Profiles: what one sets is taken over into the form.
+  let allProfiles = $state<Profile[]>([])
+  let chosenProfiles = $state<string[]>([])
+  $effect(() => {
+    profiles.list().then((p) => (allProfiles = p)).catch(() => {})
+  })
+  function toggleProfile(id: string) {
+    chosenProfiles = chosenProfiles.includes(id) ? chosenProfiles.filter((x) => x !== id) : [...chosenProfiles, id]
+    for (const p of chosenProfiles.map((x) => allProfiles.find((a) => a.id === x))) {
+      if (p?.vcpus) vcpus = p.vcpus
+      if (p?.memoryMiB) memGiB = p.memoryMiB / 1024
+    }
+  }
+  let sized = $derived(kind === 'vm' ? allProfiles.filter((p) => chosenProfiles.includes(p.id)) : [])
 
   // GPUs from a GPU pool (ADR-0071): the machine is created where they are free.
   let gpuPools = $state<GPUPoolView[]>([])
@@ -271,6 +298,17 @@
   let ctReason = $state('')
   let ctImage = $state('debian-13')
   let rootPassword = $state('')
+  // Application containers (#65): any image of Docker Hub, GHCR or another registry.
+  let ctApp = $state(false)
+  let app = $state({ image: '', env: '', command: '', restart: 'always' as 'no' | 'on-failure' | 'always', address: '', gateway: '' })
+  let nesting = $state(false)
+  const POPULAR = ['nginx', 'postgres:18', 'redis', 'mariadb', 'grafana/grafana', 'louislam/uptime-kuma:2', 'vaultwarden/server', 'adguard/adguardhome', 'caddy', 'n8nio/n8n']
+  /** Variables an image does not start without. */
+  const NEEDS: Record<string, string> = { postgres: 'POSTGRES_PASSWORD=', mariadb: 'MARIADB_ROOT_PASSWORD=', mysql: 'MYSQL_ROOT_PASSWORD=' }
+  function pickImage() {
+    const key = app.image.split('/').pop()?.split(':')[0] ?? ''
+    if (NEEDS[key] && !app.env.trim()) app.env = NEEDS[key]
+  }
   let rootPasswordOK = $derived(rootPassword.length >= 8 && !/[:\u0000-\u001f]/.test(rootPassword))
   $effect(() => {
     if (kind !== 'container' || ctImages.length) return
@@ -291,6 +329,7 @@
   let blocker = $derived(
     createBlocker({
       kind, name, vcpus, memGiB, source, withDisk, iso, baseImage, existingDisk, ciUser, ciPassword, rootPassword,
+      app: ctApp ? { image: app.image, env: app.env, needsAddress: netChoice === 'bridge', address: app.address } : undefined,
       takenNames: (live.snapshot?.domains ?? []).map((d) => d.name),
       ciKeys: keys,
       containersAvailable: ctAvailable,
@@ -342,8 +381,15 @@
     tpm: false,
     pool: '',
     diskGiB: 0,
-    image: ctImage,
-    rootPassword,
+    image: ctApp ? app.image.trim() : ctImage,
+    rootPassword: ctApp ? undefined : rootPassword,
+    app: ctApp
+      ? {
+          env: parseEnv(app.env) ?? undefined, command: app.command.trim() ? splitCommand(app.command) : undefined, restart: app.restart,
+          address: netChoice === 'bridge' ? app.address.trim() : undefined, gateway: netChoice === 'bridge' ? app.gateway.trim() || undefined : undefined,
+        }
+      : undefined,
+    nesting: !ctApp && nesting ? true : undefined,
     network,
     start,
     project: project || undefined,
@@ -368,6 +414,7 @@
     network,
     start,
     project: project || undefined,
+    profiles: kind === 'vm' && chosenProfiles.length ? chosenProfiles : undefined,
     gpu: kind === 'vm' && withGPU && gpuPool ? { pool: gpuPool, count: Math.max(1, gpuCount || 1) } : undefined,
     ip: source === 'cloud' && netName && ipPool ? { pool: ipPool, ip: fixedIP.trim() || undefined } : undefined,
   })
@@ -471,6 +518,39 @@
       {#if !ctAvailable}
         <div class="ui-error-box">{ctReason}</div>
       {:else}
+        <div class="seg" role="radiogroup" aria-label={t('What runs in it')}>
+          <label class:on={!ctApp}><input type="radio" bind:group={ctApp} value={false} /> {t('A system')}</label>
+          <label class:on={ctApp}><input type="radio" bind:group={ctApp} value={true} /> {t('An application (Docker image)')}</label>
+        </div>
+        {#if ctApp}
+        <div class="two">
+          <label class="ui-field">
+            <span class="label">{t('Image')}</span>
+            <input class="ui-input mono" list="popular-images" bind:value={app.image} onchange={pickImage} placeholder="nginx, ghcr.io/owner/app:1.2" spellcheck="false" autocapitalize="off" />
+            <datalist id="popular-images">{#each POPULAR as p (p)}<option value={p}></option>{/each}</datalist>
+            <span class="hint">{t('From Docker Hub, GHCR or any other registry; every layer is checked against its digest. Docker is not needed.')}</span>
+          </label>
+          <label class="ui-field">
+            <span class="label">{t('When it ends')}</span>
+            <select class="ui-input" bind:value={app.restart}>
+              <option value="always">{t('Start it again')}</option><option value="on-failure">{t('Start it again after an error')}</option><option value="no">{t('Stop the container')}</option>
+            </select>
+          </label>
+          <label class="ui-field">
+            <span class="label">{t('Variables')}</span>
+            <textarea class="ui-input mono" rows="3" bind:value={app.env} placeholder="NAME=value" spellcheck="false"></textarea>
+          </label>
+          <label class="ui-field">
+            <span class="label">{t('Command (optional)')}</span>
+            <input class="ui-input mono" bind:value={app.command} spellcheck="false" />
+            <span class="hint">{t('Instead of the one in the image.')}</span>
+          </label>
+          {#if netChoice === 'bridge'}
+            <label class="ui-field"><span class="label">{t('Address')}</span><input class="ui-input mono" bind:value={app.address} placeholder="10.0.0.5/24" /></label>
+            <label class="ui-field"><span class="label">{t('Gateway')}</span><input class="ui-input mono" bind:value={app.gateway} placeholder="10.0.0.1" /></label>
+          {/if}
+        </div>
+        {:else}
         <div class="two">
           <label class="ui-field">
             <span class="label">{t('System')}</span>
@@ -485,6 +565,8 @@
             <span class="hint" class:warn={rootPassword !== '' && !rootPasswordOK}>{t('At least 8 characters, no colon. Sign in as root on the console.')}</span>
           </label>
         </div>
+        <label class="ui-switch"><input type="checkbox" bind:checked={nesting} /> {t('Run containers inside it (Docker, Podman)')}</label>
+        {/if}
       {/if}
     </section>
     {:else}
@@ -529,12 +611,24 @@
           <span class="label">{t('Cloud image')}</span>
           <select class="ui-input" bind:value={baseImage}>
             <option value="" disabled>{t('Choose an image…')}</option>
-            {#each images as i (i.vol.path)}
-              <option value={i.vol.path}>{i.vol.name} — {i.pool}, {formatBytes(i.vol.capacityBytes)}</option>
-            {/each}
+            {#if catalog.length}
+              <optgroup label={t('Official images')}>
+                {#each catalog as i (i.id)}<option value={CATALOG + i.id}>{i.name}</option>{/each}
+              </optgroup>
+            {/if}
+            {#if ownImages.length}
+              <optgroup label={t('In your storage pools')}>
+                {#each ownImages as i (i.vol.path)}
+                  <option value={i.vol.path}>{i.vol.name} — {i.pool}, {formatBytes(i.vol.capacityBytes)}</option>
+                {/each}
+              </optgroup>
+            {/if}
           </select>
+          {#if catalogWarning}<span class="hint warn">{catalogWarning}</span>{/if}
           <span class="hint">
-            {t('Copied, so the original stays clean.')}
+            {#if fromCatalog}
+              {fromCatalog.pools.includes(pool) ? t('{pool} already has it; a newer build is fetched if there is one.', { pool }) : t('The host downloads the newest build from the publisher into {pool}, checks it against the published checksum and keeps it for the next machine.', { pool })}
+            {:else}{t('Copied, so the original stays clean.')}{/if}
             <a href="/storage" onclick={router.link}>{t('Upload one')}</a> {t('in Storage.')}
           </span>
         </label>
@@ -573,10 +667,18 @@
 
     <section class="ui-panel step">
       <h2><span class="n">3</span> <Cpu size={16} /> {t('Processor and memory')}</h2>
+      {#if kind === 'vm' && allProfiles.length}
+        <div class="gpu">
+          <span class="hint">{t('Start from a profile:')}</span>
+          {#each allProfiles as p (p.id)}
+            <label class="ui-switch" title={profileSummary(p).join(' · ')}><input type="checkbox" checked={chosenProfiles.includes(p.id)} onchange={() => toggleProfile(p.id)} /> {p.name}</label>
+          {/each}
+        </div>
+      {/if}
       <div class="slider">
         <label for="vcpus">{t('Virtual CPUs')}</label>
-        <input id="vcpus" type="range" min="1" max={maxCPUs} bind:value={vcpus} />
-        <input class="ui-input num-in" type="number" min="1" max="512" bind:value={vcpus} aria-label={t('Virtual CPUs')} />
+        <input disabled={sized.some((p) => p.vcpus)} id="vcpus" type="range" min="1" max={maxCPUs} bind:value={vcpus} />
+        <input disabled={sized.some((p) => p.vcpus)} class="ui-input num-in" type="number" min="1" max="512" bind:value={vcpus} aria-label={t('Virtual CPUs')} />
         <span class="hint" class:warn={overCPU}>
           {overCPU
             ? t('More vCPUs than the host has ({maxCPUs} threads): the machine will run slowly.', { maxCPUs })
@@ -585,8 +687,8 @@
       </div>
       <div class="slider">
         <label for="mem">{t('Memory (GiB)')}</label>
-        <input id="mem" type="range" min="1" max={maxMemGiB} step="1" bind:value={memGiB} />
-        <input class="ui-input num-in" type="number" min="0.25" step="0.25" bind:value={memGiB} aria-label={t('Memory in GiB')} />
+        <input disabled={sized.some((p) => p.memoryMiB)} id="mem" type="range" min="1" max={maxMemGiB} step="1" bind:value={memGiB} />
+        <input disabled={sized.some((p) => p.memoryMiB)} class="ui-input num-in" type="number" min="0.25" step="0.25" bind:value={memGiB} aria-label={t('Memory in GiB')} />
         <span class="hint" class:warn={memGiB > maxMemGiB * 0.8}>
           {overMem
             ? t('More memory than the host has ({memoryKiB}). Lower it to create the machine.', { memoryKiB: formatKiB(live.host?.memoryKiB ?? 0) })
@@ -628,7 +730,7 @@
           <label class="ui-field">
             <span class="label">{t('Grow to (GiB)')}</span>
             <input class="ui-input" type="number" min={baseCapGiB || 1} max="65536" bind:value={diskGiB} />
-            <span class="hint">{t('The image is {v} GiB; cloud-init grows the file system on first boot.', { v: baseCapGiB || '?' })}</span>
+            <span class="hint">{baseCapGiB ? t('The image is {v} GiB; cloud-init grows the file system on first boot.', { v: baseCapGiB }) : t('cloud-init grows the file system to this size on first boot.')}</span>
           </label>
           <label class="ui-field">
             <span class="label">{t('Storage pool')}</span>
@@ -662,7 +764,7 @@
             <span class="label">{t('Storage pool')}</span>
             <select class="ui-input" bind:value={pool} disabled={!!policy}>
               {#each diskPools as p (p.name)}
-                <option value={p.name}>{p.name}{p.type === 'logical' ? ' (LVM)' : p.type === 'zfs' ? ' (ZFS)' : p.type === 'rbd' ? ' (Ceph)' : ''} — {formatBytes(p.availableBytes)} free</option>
+                <option value={p.name}>{p.name}{p.type === 'logical' ? ' (LVM)' : p.type === 'zfs' ? ' (ZFS)' : p.type === 'rbd' ? ' (Ceph)' : p.type === 'linstor' ? ' (LINSTOR)' : ''} — {formatBytes(p.availableBytes)} free</option>
               {/each}
             </select>
             {#if isBlockPool}
@@ -785,12 +887,12 @@
       <dt>{t('Type')}</dt><dd>{kind === 'container' ? t('System Container (LXC)') : t('Virtual Machine (KVM)')}</dd>
       <dt>{t('Name')}</dt><dd>{name || '—'}</dd>
       {#if kind === 'container'}
-      <dt>{t('System')}</dt><dd>{ctImages.find((i) => i.key === ctImage)?.label ?? '—'}</dd>
+      <dt>{t('System')}</dt><dd>{ctApp ? app.image || '—' : (ctImages.find((i) => i.key === ctImage)?.label ?? '—')}</dd>
       <dt>{t('CPU / RAM')}</dt><dd>{t('{vcpus} vCPU · {memGiB} GiB', { vcpus: vcpus, memGiB: memGiB })}</dd>
       <dt>{t('Network')}</dt><dd>{netLabel}</dd>
       {:else}
       <dt>{t('System')}</dt><dd>{OSES.find((o) => o.key === os)?.label}</dd>
-      <dt>{t('Source')}</dt><dd class="mono small">{(source === 'iso' ? iso : source === 'cloud' ? baseImage : existingDisk).split('/').pop() || (source === 'iso' && withDisk ? 'Empty disk' : '—')}</dd>
+      <dt>{t('Source')}</dt><dd class="mono small">{(source === 'iso' ? iso : source === 'cloud' ? (fromCatalog?.name ?? baseImage) : existingDisk).split('/').pop() || (source === 'iso' && withDisk ? 'Empty disk' : '—')}</dd>
       <dt>{t('CPU / RAM')}</dt><dd>{t('{vcpus} vCPU · {memGiB} GiB', { vcpus: vcpus, memGiB: memGiB })}</dd>
       <dt>{t('Disk')}</dt><dd>{source === 'disk' ? t('Existing image') : source === 'cloud' ? t('{v} GiB copy in {pool}', { v: Math.max(diskGiB, baseCapGiB), pool: pool }) : withDisk ? t('{diskGiB} GiB in {pool}', { diskGiB, pool }) : t('None')}</dd>
       {#if source === 'cloud'}<dt>{t('Sign-in')}</dt><dd class="mono small">{ciUser}{ciPassword ? ' · password' : ''}{keys.length ? ` · ${keys.length} key${keys.length > 1 ? 's' : ''}` : ''}</dd>{/if}

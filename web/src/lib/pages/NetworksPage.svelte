@@ -4,8 +4,12 @@
   import { allFailed, list } from '../reply'
   import { t } from '../i18n.svelte'
   import ObjectXmlDialog from '../components/ObjectXmlDialog.svelte'
+  import KeyRound from '@lucide/svelte/icons/key-round'
+  import PermissionsPanel from '../components/PermissionsPanel.svelte'
   import FileCode from '@lucide/svelte/icons/file-code'
   let xmlNet = $state<string | null>(null)
+  /** Whose permissions are shown. */
+  let permNet = $state('')
   import { session } from '../session.svelte'
   import Network from '@lucide/svelte/icons/network'
   import Plus from '@lucide/svelte/icons/plus'
@@ -22,6 +26,9 @@
   import ConfirmButton from '../components/ConfirmButton.svelte'
   import Radio from '@lucide/svelte/icons/radio'
   import SdnTopologyDiagram from '../components/SdnTopologyDiagram.svelte'
+  import PortForwards from '../components/PortForwards.svelte'
+  import NetworkAcls from '../components/NetworkAcls.svelte'
+  import DnsZone from '../components/DnsZone.svelte'
   import PcapSnifferModal from '../components/PcapSnifferModal.svelte'
   import { ent, type HostInterface } from '../enterprise'
   import { clash, freeV4, parseV4 } from '../netcalc'
@@ -101,7 +108,7 @@
     hostdev: { label: t('SR-IOV'), hint: t('Each machine gets its own virtual function of an SR-IOV network card, passed through (Physical network page).') },
   })
 
-  // VXLAN carries guest frames between hosts as plain UDP (#33 tracks encrypting it); say so where it is chosen and shown.
+  // Unless it is encrypted (WireGuard, cluster overlays), VXLAN carries guest frames between hosts as plain UDP: say so.
   const VXLAN_PLAIN = "Guest traffic crosses the hosts' network unencrypted. Use it on a network you trust, or run the hosts over a VPN."
   const modeLabel = (m: string) => MODE[m]?.label ?? m
   const netLine = (n: VNetwork) =>
@@ -155,11 +162,17 @@
     nets = ns
   }
 
+  /** The first overlay number no network here has. */
+  function freeVNI() {
+    let v = 100
+    while ((nets ?? []).some((n) => n.vni === v)) v++
+    return v
+  }
   async function openNew() {
     await refreshHost()
     // Suggest a free 192.168.X.0/24 that clashes with nothing on the host.
     const free = freeV4(usedNets.map((u) => u.cidr)) ?? '10.200.0.0/24'
-    spec = { name: '', mode: 'nat', subnet: free, dhcp: true, bridge: '', subnet6: randomULA(), dhcp6: false, vni: 100 }
+    spec = { name: '', mode: 'nat', subnet: free, dhcp: true, bridge: '', subnet6: randomULA(), dhcp6: false, vni: freeVNI(), encrypted: true }
     peersText = ''
     withV4 = true
     withV6 = false
@@ -228,6 +241,7 @@
                 name: spec.name,
                 mode: 'vxlan',
                 vni: Number(spec.vni),
+                encrypted: cluster.clustered && everywhere && spec.encrypted ? true : undefined,
                 peers: peersText.split(/[\s,]+/).filter(Boolean),
                 subnet: withV4 ? spec.subnet : undefined,
                 dhcp: withV4 && spec.dhcp,
@@ -346,7 +360,7 @@
         <button class="head" aria-expanded={open === n.name} onclick={() => toggle(n)}>
           <span class="icon" class:on={n.active}><Network size={17} /></span>
           <span class="titles">
-            <span class="name">{n.name} <span class="mode" title={MODE[n.mode]?.hint}>{modeLabel(n.mode)}</span>{#if n.mode === 'vxlan'} <span class="mode unenc" title={t(VXLAN_PLAIN)}>{t('unencrypted')}</span>{/if}</span>
+            <span class="name">{n.name} <span class="mode" title={MODE[n.mode]?.hint}>{modeLabel(n.mode)}</span>{#if n.mode === 'vxlan'} {#if n.encrypted}<span class="mode" title={t('Traffic between the hosts goes through WireGuard.')}>{t('encrypted')}</span>{:else}<span class="mode unenc" title={t(VXLAN_PLAIN)}>{t('unencrypted')}</span>{/if}{/if}</span>
             <span class="sub mono">{netLine(n)}</span>
           </span>
           <span class="state"><StatusBadge tone={n.active ? 'ok' : 'idle'}>{n.active ? t('active') : t('stopped')}</StatusBadge></span>
@@ -375,6 +389,7 @@
               </label>
               <span class="spacer"></span>
               <button class="ui-btn sm ghost" onclick={() => (xmlNet = n.name)}><FileCode size={14} /> {t('XML')}</button>
+              {#if session.can('admin')}<button class="ui-btn sm ghost" onclick={() => (permNet = n.name)}><KeyRound size={14} /> {t('Permissions')}</button>{/if}
               {#if n.active}
                 <ConfirmButton
                   label={t('Stop')}
@@ -406,6 +421,10 @@
                 <h3>{t('Connected machines')}</h3>
                 <div class="chips">{#each n.usedBy as m (m)}<span class="chip">{m}</span>{/each}</div>
               </div>
+            {/if}
+
+            {#if n.mode === 'nat' || n.mode === 'route' || n.mode === 'open'}
+              <PortForwards network={n.name} machines={n.usedBy} />
             {/if}
 
             {#if n.dhcpStart}
@@ -475,6 +494,15 @@
     {/each}
   </div>
 {/if}
+
+<details class="wiring">
+  <summary>{t('Shared firewall rules')}</summary>
+  <NetworkAcls />
+</details>
+<details class="wiring">
+  <summary>{t('DNS names of the machines')}</summary>
+  <DnsZone />
+</details>
 
 <!-- How the host's own ports and bridges are wired: needed once, for a LAN bridge. -->
 <details class="wiring">
@@ -564,11 +592,15 @@
         <span class="hint">{t('VLANs on a plain Linux bridge: create a bridge on the VLAN interface (e.g. br0.10) and use that.')}</span>
       {/if}
     {:else if spec.mode === 'vxlan'}
-      <p class="warn-note">{t(VXLAN_PLAIN)}</p>
+      {#if cluster.clustered && everywhere}
+        <label class="ui-switch"><input type="checkbox" bind:checked={spec.encrypted} /> {t('Encrypt the traffic between the hosts (WireGuard)')}</label>
+        {#if spec.encrypted}<span class="hint">{t('VirtoMir makes and exchanges the keys. The hosts\' firewalls must let UDP port 51890 through. The machines\' MTU becomes 1350.')}</span>{/if}
+      {/if}
+      {#if !spec.encrypted || !everywhere}<p class="warn-note">{t(VXLAN_PLAIN)}</p>{/if}
       <label class="ui-field">
         <span class="label">{t('VXLAN network identifier (VNI)')}</span>
         <input class="ui-input mono" type="number" min="1" max="16777215" bind:value={spec.vni} placeholder="100" required />
-        <span class="hint">{t('The same number on every host of this overlay. Its bridge is vxbr{vni}, with an MTU of 1450 to leave room for the tunnel header.', { vni: spec.vni || 'N' })}</span>
+        <span class="hint">{t('The same number on every host of this overlay. Its bridge is vxbr{vni}, with a smaller MTU to leave room for the tunnel header.', { vni: spec.vni || 'N' })}</span>
       </label>
       {#if cluster.clustered && everywhere}
         <span class="hint">{t('Every cluster member joins: each gets the others as peers, and this host ({host}) is the gateway if you give a subnet.', { host: cluster.current?.name ?? '' })}</span>
@@ -621,6 +653,10 @@
     <button class="ui-btn ghost" onclick={() => (dlg = false)}>{t('Cancel')}</button>
     <button class="ui-btn primary" form="net-form" disabled={busy || noIP || subnetBad}>{busy ? t('Creating…') : t('Create network')}</button>
   {/snippet}
+</Dialog>
+
+<Dialog open={!!permNet} title={permNet} width={820} onclose={() => (permNet = '')}>
+  {#if permNet}<PermissionsPanel object={{ kind: 'network', id: permNet, name: permNet }} />{/if}
 </Dialog>
 
 <style>

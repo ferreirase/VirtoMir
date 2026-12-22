@@ -3,7 +3,9 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,9 +17,13 @@ import (
 	"github.com/onurbaydas/virtomir/internal/cluster"
 	"github.com/onurbaydas/virtomir/internal/drs"
 	"github.com/onurbaydas/virtomir/internal/gpool"
+	"github.com/onurbaydas/virtomir/internal/netacl"
+	"github.com/onurbaydas/virtomir/internal/perm"
 	"github.com/onurbaydas/virtomir/internal/physnet"
 	"github.com/onurbaydas/virtomir/internal/placement"
+	"github.com/onurbaydas/virtomir/internal/profile"
 	"github.com/onurbaydas/virtomir/internal/sdn"
+	"github.com/onurbaydas/virtomir/internal/sharedstore"
 	"github.com/onurbaydas/virtomir/internal/storageeff"
 	"github.com/onurbaydas/virtomir/internal/virt"
 )
@@ -30,20 +36,27 @@ import (
 
 // SharedState is what /api/v1/cluster/peer/shared answers.
 type SharedState struct {
-	DRS       *drs.Config             `json:"drs,omitempty"`
-	Placement *placement.Shared       `json:"placement,omitempty"`
-	GPUPools  *gpool.Shared           `json:"gpuPools,omitempty"`
-	SDN       *sdn.Shared             `json:"sdn,omitempty"`
-	Policies  *ceph.PoliciesShared    `json:"storagePolicies,omitempty"`
-	Tiers     *storageeff.TiersShared `json:"storageTiers,omitempty"`
-	Physnet   *physnet.Shared         `json:"physnet,omitempty"`
-	Overlays  []Overlay               `json:"overlays"`
+	DRS         *drs.Config                          `json:"drs,omitempty"`
+	Placement   *placement.Shared                    `json:"placement,omitempty"`
+	GPUPools    *gpool.Shared                        `json:"gpuPools,omitempty"`
+	Profiles    *sharedstore.Shared[profile.Profile] `json:"profiles,omitempty"`
+	Permissions *sharedstore.Shared[perm.Grant]      `json:"permissions,omitempty"`
+	ACLs        *sharedstore.Shared[netacl.ACL]      `json:"networkAcls,omitempty"`
+	SDN         *sdn.Shared                          `json:"sdn,omitempty"`
+	Buckets     sharedBuckets                        `json:"s3"`
+	Policies    *ceph.PoliciesShared                 `json:"storagePolicies,omitempty"`
+	Tiers       *storageeff.TiersShared              `json:"storageTiers,omitempty"`
+	Physnet     *physnet.Shared                      `json:"physnet,omitempty"`
+	Overlays    []Overlay                            `json:"overlays"`
+	// OverlayKey is this host's public key for encrypted overlays.
+	OverlayKey string `json:"overlayKey,omitempty"`
 }
 
 // Overlay is a cluster-wide VXLAN network.
 type Overlay struct {
-	Name string `json:"name"`
-	VNI  uint   `json:"vni"`
+	Name      string `json:"name"`
+	VNI       uint   `json:"vni"`
+	Encrypted bool   `json:"encrypted,omitempty"`
 }
 
 // VXLANPeerSetter is the backend side of keeping a cluster overlay's peers current.
@@ -60,6 +73,9 @@ func (s *Server) peerShared(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) sharedState() SharedState {
 	st := SharedState{Overlays: []Overlay{}}
+	if s.secureOverlay != nil {
+		st.OverlayKey = s.secureOverlay.PublicKey()
+	}
 	if s.drs != nil {
 		c := s.drs.GetConfig()
 		st.DRS = &c
@@ -72,6 +88,10 @@ func (s *Server) sharedState() SharedState {
 		g := s.gpools.Shared()
 		st.GPUPools = &g
 	}
+	st.Profiles = sharedOf(s.profiles)
+	st.ACLs = sharedOf(s.netacls)
+	st.Permissions = sharedOf(s.perms)
+	st.Buckets = s.sharedBuckets()
 	if s.sdn != nil {
 		n := s.sdn.Shared()
 		st.SDN = &n
@@ -91,16 +111,37 @@ func (s *Server) sharedState() SharedState {
 	if nets, err := s.backend.ListNetworks(); err == nil {
 		for _, n := range nets {
 			if n.Mode == "vxlan" && n.ClusterWide {
-				st.Overlays = append(st.Overlays, Overlay{Name: n.Name, VNI: n.VNI})
+				st.Overlays = append(st.Overlays, Overlay{Name: n.Name, VNI: n.VNI, Encrypted: n.Encrypted})
 			}
 		}
 	}
 	return st
 }
 
+// sharedOf is a shared list as members exchange it (nil when this host has none).
+func sharedOf[T sharedstore.Item](st *sharedstore.Store[T]) *sharedstore.Shared[T] {
+	if st == nil {
+		return nil
+	}
+	sh := st.Shared()
+	return &sh
+}
+
+func adoptShared[T sharedstore.Item](s *Server, what, member string, st *sharedstore.Store[T], theirs *sharedstore.Shared[T]) {
+	if st == nil || theirs == nil {
+		return
+	}
+	if ok, err := st.Adopt(*theirs); ok {
+		s.log.Info(what+" taken over from a member", "member", member, "version", theirs.Version)
+	} else if err != nil {
+		s.log.Warn(what+" of a member", "member", member, "err", err)
+	}
+}
+
 // syncShared catches up with the members' shared state.
 func (s *Server) syncShared(ctx context.Context, members []cluster.Node) {
 	var remote []Overlay
+	keys := map[netip.Addr]string{}
 	for _, n := range members {
 		if n.ID == s.cluster.SelfID() {
 			continue
@@ -111,6 +152,11 @@ func (s *Server) syncShared(ctx context.Context, members []cluster.Node) {
 		cancel()
 		if err != nil {
 			continue // down, or a version without this endpoint
+		}
+		if a, err := memberIP(ctx, n.Address); err == nil && st.OverlayKey != "" {
+			if ip, err := netip.ParseAddr(a); err == nil {
+				keys[ip] = st.OverlayKey
+			}
 		}
 		if st.DRS != nil && s.drs != nil {
 			if ok, err := s.drs.Adopt(*st.DRS); ok {
@@ -131,6 +177,15 @@ func (s *Server) syncShared(ctx context.Context, members []cluster.Node) {
 				s.log.Info("GPU pools taken over from a member", "member", n.Name, "version", st.GPUPools.Version)
 			} else if err != nil {
 				s.log.Warn("GPU pools of a member", "member", n.Name, "err", err)
+			}
+		}
+		adoptShared(s, "profiles", n.Name, s.profiles, st.Profiles)
+		adoptShared(s, "permissions", n.Name, s.perms, st.Permissions)
+		s.adoptBuckets(n.Name, st.Buckets)
+		if s.netacls != nil && st.ACLs != nil && st.ACLs.Version > s.netacls.Shared().Version {
+			adoptShared(s, "rule sets", n.Name, s.netacls, st.ACLs)
+			if err := s.defineACLs(nil); err != nil {
+				s.log.Warn("rule sets", "err", err)
 			}
 		}
 		if st.SDN != nil && s.sdn != nil {
@@ -163,7 +218,90 @@ func (s *Server) syncShared(ctx context.Context, members []cluster.Node) {
 		}
 		remote = append(remote, st.Overlays...)
 	}
+	s.setOverlayKeys(keys, members)
 	s.syncOverlays(ctx, members, remote)
+}
+
+// setOverlayKeys gives the encrypted overlays the keys the members answered with; a member
+// that did not answer keeps the one it had, and one that left loses it.
+func (s *Server) setOverlayKeys(keys map[netip.Addr]string, members []cluster.Node) {
+	if s.secureOverlay == nil {
+		return
+	}
+	here := map[netip.Addr]string{}
+	for _, n := range members {
+		if n.ID == s.cluster.SelfID() {
+			continue
+		}
+		a, err := memberIP(context.Background(), n.Address)
+		if err != nil {
+			continue
+		}
+		ip, err := netip.ParseAddr(a)
+		if err != nil {
+			continue
+		}
+		s.overlayMu.Lock()
+		if keys[ip] == "" {
+			keys[ip] = s.overlayKeys[ip]
+		}
+		s.overlayMu.Unlock()
+		if keys[ip] != "" {
+			here[ip] = keys[ip]
+		}
+	}
+	s.overlayMu.Lock()
+	s.overlayKeys = here
+	s.overlayMu.Unlock()
+	if _, err := s.secureOverlay.SetPeers(here); err != nil {
+		s.log.Warn("encrypted overlays", "err", err)
+	}
+}
+
+// checkEncryption asks every member whether it can encrypt overlays, before one is made.
+func (s *Server) checkEncryption(ctx context.Context, members []cluster.Node) error {
+	keys := map[netip.Addr]string{}
+	for _, n := range members {
+		var err error
+		if n.ID == s.cluster.SelfID() {
+			if s.secureOverlay == nil {
+				err = errors.New("encrypted networks are not available on this host")
+			} else {
+				err = s.secureOverlay.Check(ctx)
+			}
+		} else {
+			var v struct{ Key string }
+			err = s.peer(n).Call(ctx, http.MethodGet, "/api/v1/cluster/peer/overlay", nil, &v)
+			if cluster.IsStatus(err, http.StatusNotFound) {
+				err = errors.New("its VirtoMir is too old for encrypted networks: update it first")
+			}
+			if a, e := memberIP(ctx, n.Address); e == nil {
+				if ip, e := netip.ParseAddr(a); e == nil {
+					keys[ip] = v.Key
+				}
+			}
+		}
+		if err != nil {
+			return &httpError{http.StatusConflict, n.Name + ": " + err.Error()}
+		}
+	}
+	s.setOverlayKeys(keys, members)
+	return nil
+}
+
+func (s *Server) peerOverlay(w http.ResponseWriter, r *http.Request) {
+	if s.notPeer(w, r) {
+		return
+	}
+	if s.secureOverlay == nil {
+		s.writeJSON(w, http.StatusConflict, map[string]string{"error": "encrypted networks are not available on this host"})
+		return
+	}
+	if err := s.secureOverlay.Check(r.Context()); err != nil {
+		s.writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		return
+	}
+	s.writeJSON(w, http.StatusOK, map[string]string{"key": s.secureOverlay.PublicKey()})
 }
 
 // syncOverlays creates the cluster overlays the other members have and this host never
@@ -201,7 +339,7 @@ func (s *Server) syncOverlays(ctx context.Context, members []cluster.Node, remot
 			s.log.Warn("cluster overlay not created: a network of that name exists", "network", o.Name)
 			continue
 		}
-		spec := virt.NetworkSpec{Name: o.Name, Mode: "vxlan", VNI: o.VNI, Peers: others, Cluster: true}
+		spec := virt.NetworkSpec{Name: o.Name, Mode: "vxlan", VNI: o.VNI, Peers: others, Cluster: true, Encrypted: o.Encrypted}
 		if err := s.backend.CreateNetwork(spec); err != nil {
 			s.log.Warn("cluster overlay not created here", "network", o.Name, "err", err)
 			continue

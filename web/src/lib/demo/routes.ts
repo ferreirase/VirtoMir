@@ -28,6 +28,10 @@ import type {
 import type { DRSHostMetric, DRSMode, DRSRecommendation, DRSStatus, PlacementRule, PlacementViolation } from '../enterprise'
 import type { K8sCluster, K8sNode } from '../k8s'
 import type { BMHost } from '../baremetal'
+import { containersDemo, engineInstalled, enginesDemo, enginesOf } from './containers'
+import { archivesDemo } from './archives'
+import { cloudOf, cloudsDemo, importsDemo } from './imports'
+import { copyToHvDemo, hypervisorsDemo, hypervisorsOf } from './hypervisors'
 import * as w from './world'
 
 export interface Reply {
@@ -35,6 +39,11 @@ export interface Reply {
   body?: string
   type?: string
 }
+
+import { machineProfiles, profilesDemo } from './profiles'
+import { permissionsDemo } from './permissions'
+import { backendsDemo, bucketsDemo } from './buckets'
+import { aclsDemo, forwardsDemo, zoneDemo } from './netextras'
 
 const json = (v: unknown, status = 200): Reply => ({ status, body: JSON.stringify(v), type: 'application/json' })
 const xml = (s: string): Reply => ({ status: 200, body: s, type: 'application/xml; charset=utf-8' })
@@ -221,6 +230,13 @@ const oidcCallback = () => `${typeof location === 'undefined' ? 'https://demo.vi
 
 // ---- Settings the demo keeps while the page is open ----------------------------------------
 
+/** Backup software reading a machine right now. */
+const demoSessions = [
+  {
+    id: 'demo-session', machine: 'web-01', uuid: '4f1c2a7e-9b3d-4c21-8e5f-0a1b2c3d4e01', client: 'bareos', started: ago(4 * 60e3), expires: ago(-26 * 60e3), live: true,
+    consistency: 'frozen', incremental: true, from: 'client-bareos-20261221-010000.000', checkpoint: 'client-bareos-20261222-010000.000', disks: [{ target: 'vda', sizeBytes: 42949672960 }],
+  },
+]
 const settings = {
   quotas: [
     { kind: 'group', name: 'ml-team', machines: 6, vcpus: 48, memoryMiB: 196608, diskGiB: 2000 },
@@ -241,6 +257,15 @@ function addPool(spec?: { name?: string; type?: string; path?: string; source?: 
   if (w.pools.some((p) => p.name === name)) return json({ error: `a pool named ${name} already exists` }, 409)
   const type = spec?.type ?? 'dir'
   const cap = type === 'dir' ? 3.6e12 : 8e12
+  if (type === 'btrfs' || type === 'cephfs' || type === 'linstor') {
+    w.pools.push({
+      name, uuid: newUUID(), type: type === 'linstor' ? 'linstor' : 'dir', active: true, autostart: true, volumes: 0,
+      path: type === 'btrfs' ? spec?.path : type === 'cephfs' ? `/srv/virtomir/${name}` : `/dev/virtomir/${name}`,
+      source: type === 'linstor' ? `virtomir-${name}` : undefined, fileSystem: type === 'linstor' ? undefined : type,
+      capacityBytes: cap, allocationBytes: 0, availableBytes: cap,
+    })
+    return undefined
+  }
   w.pools.push({
     name, uuid: newUUID(), type, active: true, autostart: true, volumes: 0,
     path: type === 'dir' || type === 'netfs' ? spec?.path || `/var/lib/libvirt/${name}` : undefined,
@@ -250,14 +275,15 @@ function addPool(spec?: { name?: string; type?: string; path?: string; source?: 
   return undefined
 }
 
-function addNetwork(spec?: { name?: string; mode?: string; subnet?: string; bridge?: string; dhcp?: boolean }): Reply | undefined {
+function addNetwork(spec?: { name?: string; mode?: string; subnet?: string; bridge?: string; dhcp?: boolean; vni?: number; encrypted?: boolean }): Reply | undefined {
   const name = spec?.name?.trim() ?? ''
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(name)) return json({ error: 'give the network a name: letters, digits, ".", "_" or "-"' }, 422)
   if (w.networks.some((n) => n.name === name)) return json({ error: `a network named ${name} already exists` }, 409)
   const n = w.networks.length
   w.networks.push({
     name, uuid: newUUID(), active: true, autostart: true, persistent: true, mode: spec?.mode ?? 'nat',
-    bridge: spec?.bridge || `virbr${n}`, subnet: spec?.subnet,
+    bridge: spec?.bridge || (spec?.mode === 'vxlan' ? `vxbr${spec.vni}` : `virbr${n}`), subnet: spec?.subnet, vni: spec?.vni, encrypted: spec?.encrypted,
+    ...(spec?.mode === 'vxlan' ? { peers: w.HOSTS.slice(1).map((_, i) => `10.20.0.1${i + 2}`) } : {}),
     usedBy: [],
     dhcpHosts: [],
   } satisfies VNetwork)
@@ -269,18 +295,24 @@ function addNetwork(spec?: { name?: string; mode?: string; subnet?: string; brid
 const setup = {
   features: {
     offsite: { title: 'Off-site copies (restic)', installed: true },
+    borg: { title: 'Off-site copies (BorgBackup)', installed: true },
+    rclone: { title: 'Off-site copies (rclone)', installed: true },
     physnet: { title: 'BGP / EVPN routing (FRR)', installed: true },
     baremetal: { title: 'Network installs (dnsmasq + iPXE)', installed: false },
     ceph: { title: 'Ceph (cephadm + podman)', installed: true },
+    docker: { title: 'Docker', installed: true },
+    podman: { title: 'Podman', installed: true },
+    snmp: { title: 'SNMP (Net-SNMP)', installed: false },
   } as Record<string, { title: string; installed: boolean }>,
   watchdog: false,
 }
 
-function installFeature(name: string): Reply {
+function installFeature(name: string, host: w.DemoHost): Reply {
   const f = setup.features[name]
   if (!f) return json({ error: `VirtoMir does not know how to set up ${name}` }, 404)
   return json(job('setup', `Install ${f.title}`, 3000, () => {
     f.installed = true
+    if (name === 'docker' || name === 'podman') engineInstalled(enginesOf(host.id, host.id === w.SELF.id), name)
     return name
   }), 202)
 }
@@ -441,6 +473,18 @@ function applyDRS(id: string): Reply {
 // ---- Background jobs ------------------------------------------------------------------------
 
 const jobs = new Map<string, Job>()
+let siem: Record<string, unknown> = { enabled: false, target: '', facility: 1, tag: 'virtomir', hostname: '' }
+const zfsReplicas = [
+  {
+    uuid: '7d2e4c10-3b5a-4f6e-9c81-5a6b7c8d9e10', name: 'intranet-01', sourceId: w.HOSTS[1].id, sourceName: w.HOSTS[1].name,
+    disks: [{ dev: 'vda', path: '/dev/zvol/tank/vms/intranet-01', dataset: 'tank/dr/intranet-01', task: 'rep-demo00000002', snapshot: 'virtomir-rep-demo', synced: new Date(Date.now() - 9 * 60e3).toISOString() }],
+    missing: [], updated: new Date(Date.now() - 9 * 60e3).toISOString(), source: 'running', here: false, reversed: false,
+  },
+]
+let snmp = { enabled: false, community: '', from: '' }
+const snmpReply = () => ({ ...snmp, installed: setup.features.snmp.installed, connected: snmp.enabled, engineId: '0x80001f8804766972746f6d69722d68762d3031', root: '.1.3.6.1.4.1.8072.9999.9999.8420', ...(snmp.enabled && snmp.community ? { listen: '10.20.0.11' } : {}) })
+let heartbeat: Record<string, unknown> = { enabled: false, url: '' }
+
 let jobSeq = 0
 let reqSeq = 0
 
@@ -449,8 +493,12 @@ function job(kind: string, title: string, ms: number, done?: () => string | void
   const j: Job = { id: `job-${++jobSeq}`, kind, title, state: 'running', message: 'Working…', started: new Date().toISOString() }
   jobs.set(j.id, j)
   setTimeout(() => {
-    const result = done?.()
-    Object.assign(j, { state: 'succeeded', message: 'Done', finished: new Date().toISOString(), result: result || undefined })
+    try {
+      const result = done?.()
+      Object.assign(j, { state: 'succeeded', message: 'Done', finished: new Date().toISOString(), result: result || undefined })
+    } catch (e) {
+      Object.assign(j, { state: 'failed', message: e instanceof Error ? e.message : String(e), finished: new Date().toISOString() })
+    }
   }, ms)
   return j
 }
@@ -650,6 +698,10 @@ let demoConnection: VMwareConnection = {
   insecure: true,
 }
 
+const demoLibrary: import('../api').VMwareLibraryItem[] = [
+  { id: 'lib-1', name: 'ubuntu-24.04-golden', library: 'Company images', sizeBytes: 3.2 * 1024 ** 3 },
+  { id: 'lib-2', name: 'win2022-base', library: 'Company images', sizeBytes: 11 * 1024 ** 3, blocked: 'It is a VM template: import it from the list of machines.' },
+]
 const demoInventory: VMwareInventory = {
   datacenters: [{ name: 'Datacenter-Frankfurt' }, { name: 'Datacenter-Dublin' }],
   hosts: [
@@ -692,6 +744,32 @@ const demoInventory: VMwareInventory = {
       guestOs: 'Red Hat Enterprise Linux 9 (64-bit)',
       disks: [{ datastore: 'datastore2', capacityBytes: 100 * 1024 ** 3 }],
       nics: [{ network: 'prod-web', mac: '00:50:56:01:01:03' }],
+    },
+    {
+      id: 'vm-105',
+      name: 'legacy-erp',
+      datacenter: 'Datacenter-Frankfurt',
+      host: 'esx-fra-01.corp',
+      powerState: 'on',
+      vcpus: 4,
+      memoryMiB: 8192,
+      guestOs: 'Microsoft Windows Server 2016 (64-bit)',
+      disks: [{ datastore: 'datastore2', capacityBytes: 80 * 1024 ** 3 }],
+      nics: [{ network: 'prod-web', mac: '00:50:56:01:01:05' }],
+      whyOff: 'it has snapshots, which change tracking cannot start with (delete them to migrate it while it runs)',
+    },
+    {
+      id: 'vm-106',
+      name: 'tpl-debian-12',
+      datacenter: 'Datacenter-Frankfurt',
+      host: 'esx-fra-01.corp',
+      powerState: 'off',
+      template: true,
+      vcpus: 2,
+      memoryMiB: 2048,
+      guestOs: 'Debian GNU/Linux 12 (64-bit)',
+      disks: [{ datastore: 'datastore1', capacityBytes: 10 * 1024 ** 3 }],
+      nics: [{ network: 'prod-web', mac: '00:50:56:01:01:06' }],
     },
     {
       id: 'vm-104',
@@ -813,6 +891,10 @@ function domainRoute(host: w.DemoHost, method: string, rest: string[], q: URLSea
       )
     case op === 'POST guest/password':
       return none()
+    case op === 'POST guest/exec':
+    case op === 'GET guest/files':
+    case op === 'PUT guest/files':
+      return json({ error: 'The demo has no real machine inside: running programs and copying files needs a real host.' }, 422)
     case op === 'POST settings/preview': {
       const before = w.domainXML(m)
       const after = before
@@ -830,6 +912,17 @@ function domainRoute(host: w.DemoHost, method: string, rest: string[], q: URLSea
       if (body?.memoryMiB && body.memoryMiB !== m.memoryMiB) (m.memoryMiB = body.memoryMiB), changed.push('memory')
       return json({ appliesOnNextBoot: false, appliedLive: live ? changed : [], liveErrors: [] })
     }
+    case op === 'GET container':
+      return m.container ? json(m.container) : json({ error: `${m.name} is a virtual machine, not a container.` }, 409)
+    case op === 'PUT container': {
+      if (!m.container) return json({ error: `${m.name} is a virtual machine, not a container.` }, 409)
+      const later = m.container.nesting !== body.nesting || JSON.stringify(m.container.app) !== JSON.stringify(body.app)
+      m.container = { ...m.container, ...body }
+      ;[m.vcpus, m.memoryMiB] = [body.cpus, body.memoryMiB]
+      return json({ appliesOnNextBoot: later && m.state === 'running' })
+    }
+    case op === 'GET container/log':
+      return { status: 200, type: 'text/plain; charset=utf-8', body: m.state === 'running' ? `[notice] 1#1: ${m.container?.image ?? 'app'} started\n[notice] 1#1: ready for connections\n` : '' }
     case op === 'GET snapshots':
       return json({ snapshots: m.snapshots })
     case op === 'POST snapshots': {
@@ -889,7 +982,7 @@ function domainRoute(host: w.DemoHost, method: string, rest: string[], q: URLSea
     case op === 'POST backup':
       return json(job('backup', `Back up ${m.name}`, 4000, () => {
         const created = new Date().toISOString()
-        w.backups.unshift({ id: `${created.slice(0, 10)}-${m.name}-${Date.now()}`, domain: m.name, domainUuid: m.uuid, created, live: m.state === 'running', automatic: false, disks: [{ target: 'vda', file: 'vda.qcow2', source: `/var/lib/libvirt/images/${m.name}.qcow2`, sizeBytes: m.diskGiB * 2 ** 30 * 0.4 }], sizeBytes: m.diskGiB * 2 ** 30 * 0.4, durationSec: 4 })
+        w.backups.unshift({ id: `${created.slice(0, 10)}-${m.name}-${Date.now()}`, domain: m.name, domainUuid: m.uuid, created, live: m.state === 'running', ...(m.state === 'running' ? { consistency: 'frozen' as const } : {}), automatic: false, disks: [{ target: 'vda', file: 'vda.qcow2', source: `/var/lib/libvirt/images/${m.name}.qcow2`, sizeBytes: m.diskGiB * 2 ** 30 * 0.4 }], sizeBytes: m.diskGiB * 2 ** 30 * 0.4, durationSec: 4 })
       }))
     case op === 'POST move': {
       const target = w.HOSTS.find((h) => h.id === body?.host)
@@ -907,6 +1000,9 @@ function domainRoute(host: w.DemoHost, method: string, rest: string[], q: URLSea
       return json({ xml: w.configVersionXML(m, rest[2]) })
     case method === 'POST' && rest[1] === 'config-history':
       return json({ appliesOnNextBoot: m.state === 'running' })
+    case op === 'POST profiles/preview':
+    case op === 'PUT profiles':
+      return machineProfiles(m, method, body?.profiles ?? [])
     case op === 'GET firewall':
       return json(m.firewall)
     case op === 'PUT firewall':
@@ -991,11 +1087,34 @@ function unplugSDN(vmUuid: string) {
   for (const g of w.sdnGroups) g.memberPorts = g.memberPorts.filter((id) => !gone.has(id))
 }
 
+const CATALOG_IMAGES = [
+  { id: 'debian-13', name: 'Debian 13 (trixie)' },
+  { id: 'debian-12', name: 'Debian 12 (bookworm)' },
+  { id: 'ubuntu-26.04', name: 'Ubuntu 26.04 LTS' },
+  { id: 'ubuntu-24.04', name: 'Ubuntu 24.04 LTS' },
+  { id: 'fedora-45', name: 'Fedora Cloud 45' },
+  { id: 'almalinux-10', name: 'AlmaLinux 10' },
+  { id: 'rocky-10', name: 'Rocky Linux 10' },
+  { id: 'alpine-3.24', name: 'Alpine Linux 3.24' },
+  { id: 'arch', name: 'Arch Linux' },
+  { id: 'opensuse-leap-16.1', name: 'openSUSE Leap 16.1' },
+]
+
+/** Pools that hold a build of a catalogue image already. */
+const keptImages: Record<string, string[]> = { 'debian-13': ['default'] }
+function keepImage(ref: string | undefined, pool: string) {
+  if (!ref?.startsWith('catalog:')) return
+  const have = (keptImages[ref.slice(8)] ??= [])
+  if (!have.includes(pool)) have.push(pool)
+}
+
 function createMachine(host: w.DemoHost, spec: CreateSpec): Reply {
   if (w.machines.some((m) => m.host === host.id && m.name === spec.name)) return json({ error: `A machine named ${spec.name} already exists.` }, 409)
   const hostMiB = host.info.memoryKiB / 1024
   if (spec.memoryMiB > hostMiB) return json({ error: `The host has ${hostMiB / 1024} GiB of memory; give the machine at most that much.` }, 422)
+  if (spec.baseImage?.startsWith('catalog:') && !CATALOG_IMAGES.some((i) => 'catalog:' + i.id === spec.baseImage)) return json({ error: 'The image catalogue has no such image for this host.' }, 422)
   return json(job('create', `Create machine ${spec.name}`, 2500, () => {
+    keepImage(spec.baseImage, spec.pool)
     const m = addMachine(host.id, {
       name: spec.name,
       os: spec.os === 'windows' ? 'windows' : 'ubuntu',
@@ -1009,6 +1128,9 @@ function createMachine(host: w.DemoHost, spec: CreateSpec): Reply {
       project: spec.project,
       state: 'shutoff',
       profile: 'web',
+      container: spec.kind === 'container'
+        ? { cpus: spec.vcpus, memoryMiB: spec.memoryMiB, nesting: !!spec.nesting, gpus: [], hostGpus: [], hostCpus: host.info.cpus ?? 8, hostMemoryMiB: hostMiB, ...(spec.app ? { app: spec.app, image: spec.image, digest: 'sha256:' + 'd3'.repeat(32), ports: ['80/tcp'] } : {}) }
+        : undefined,
     })
     plugSDN(m.uuid, spec.network)
     if (spec.start) setTimeout(() => (m.state = 'running'), 1500)
@@ -1095,6 +1217,14 @@ function sdnDemo(method: string, parts: string[], q: URLSearchParams, body: any)
   const byVPC = <T extends { vpcId: string }>(list: T[]) => (q.get('vpc') ? list.filter((x) => x.vpcId === q.get('vpc')) : list)
   const now = new Date().toISOString()
   const projectOf = (vpcId: string) => w.sdnVPCs.find((v) => v.id === vpcId)?.projectId
+  // The daemon picks the IPv6 networks: a private /48 per VPC, a /64 of it per subnet.
+  const ipv6 = (b: any) => {
+    if (b?.ipv6Cidr !== 'auto') return b
+    if (!b.vpcId) return { ...b, ipv6Cidr: 'fd4e:21b7:90c3::/48' }
+    const outer = String(w.sdnVPCs.find((v) => v.id === b.vpcId)?.ipv6Cidr ?? 'fd4e:21b7:90c3::/48').split('::')[0]
+    const n = w.sdnSubnets.filter((s) => s.vpcId === b.vpcId && s.ipv6Cidr && s.ipv6Cidr !== 'auto').length + 1
+    return { ...b, ipv6Cidr: `${outer}:${n.toString(16)}::/64`, gatewayIpv6: `${outer}:${n.toString(16)}::1` }
+  }
   switch (`${method} ${kind}${id ? '/:id' : ''}${sub ? '/' + sub : ''}${subId ? '/:sub' : ''}`) {
     case 'GET status':
       return json(w.sdnStatus)
@@ -1104,7 +1234,7 @@ function sdnDemo(method: string, parts: string[], q: URLSearchParams, body: any)
       return json({ vpcs: w.sdnVPCs.filter((v) => !q.get('project') || v.projectId === q.get('project')).map(({ router: _r, gateway: _g, ...v }) => v) })
     case 'POST vpcs': {
       if (w.sdnVPCs.some((v) => v.id === body?.id)) return json({ error: `exists: a VPC ${body.id} exists already` }, 409)
-      const v = { defaultDeny: false, ...body, created: now, updated: now, router: { id: 'rtr-' + body.id, vpcId: body.id, name: body.name + ' router', logicalRouter: 'lr-' + body.id, routes: [] } }
+      const v = { defaultDeny: false, ...ipv6(body), created: now, updated: now, router: { id: 'rtr-' + body.id, vpcId: body.id, name: body.name + ' router', logicalRouter: 'lr-' + body.id, routes: [] } }
       w.sdnVPCs.push(v)
       return json(v, 201)
     }
@@ -1119,7 +1249,7 @@ function sdnDemo(method: string, parts: string[], q: URLSearchParams, body: any)
         w.sdnVPCs.splice(i, 1)
         return none()
       }
-      w.sdnVPCs[i] = { ...w.sdnVPCs[i], ...body, id, projectId: w.sdnVPCs[i].projectId, updated: now }
+      w.sdnVPCs[i] = { ...w.sdnVPCs[i], ...ipv6(body), id, projectId: w.sdnVPCs[i].projectId, updated: now }
       return json(w.sdnVPCs[i])
     }
     case 'PUT vpcs/:id/routes': {
@@ -1139,7 +1269,7 @@ function sdnDemo(method: string, parts: string[], q: URLSearchParams, body: any)
     case 'POST subnets': {
       if (w.sdnSubnets.some((s) => s.id === body?.id)) return json({ error: `exists: a subnet ${body.id} exists already` }, 409)
       const base = String(body?.cidr ?? '').split('/')[0].split('.')
-      const s = { ...body, gatewayIp: body?.gatewayIp || `${base[0]}.${base[1]}.${base[2]}.${Number(base[3]) + 1}`, logicalSwitch: 'ls-' + body.id }
+      const s = { ...ipv6(body), gatewayIp: body?.gatewayIp || `${base[0]}.${base[1]}.${base[2]}.${Number(base[3]) + 1}`, logicalSwitch: 'ls-' + body.id }
       w.sdnSubnets.push(s)
       return json(s, 201)
     }
@@ -1153,7 +1283,7 @@ function sdnDemo(method: string, parts: string[], q: URLSearchParams, body: any)
         w.sdnSubnets.splice(i, 1)
         return none()
       }
-      w.sdnSubnets[i] = { ...w.sdnSubnets[i], ...body, id, vpcId: w.sdnSubnets[i].vpcId }
+      w.sdnSubnets[i] = { ...w.sdnSubnets[i], ...ipv6(body), id, vpcId: w.sdnSubnets[i].vpcId }
       return json(w.sdnSubnets[i])
     }
     case 'GET ports':
@@ -1456,24 +1586,31 @@ function k8sDemo(method: string, parts: string[], body: any): Reply {
   return notFound()
 }
 
+let demoUbuntuReady = false
 /** /api/v1/baremetal/<parts…> in the demo (ADR-0077): installs do not really happen. */
 function baremetalDemo(method: string, parts: string[], body: any): Reply {
   const now = () => new Date().toISOString()
   const pub = (h: BMHost) => ({ ...h, bmc: { ...h.bmc, password: undefined } })
   if (parts.length === 0 && method === 'GET') {
-    return json({ enabled: true, settings: w.netboot, hosts: w.bmHosts.map(pub), status: { installerReady: true, listening: w.netboot.enabled, error: '', ipmitool: true } })
+    return json({ enabled: true, settings: w.netboot, hosts: w.bmHosts.map(pub), status: { installerReady: true, ubuntuReady: demoUbuntuReady, listening: w.netboot.enabled, error: '', ipmitool: true } })
   }
   if (parts[0] === 'settings' && method === 'PUT') {
     if (body?.enabled && !/^\d+\.\d+\.\d+\.\d+$/.test(body.address ?? '')) return json({ error: "invalid: give this host's IPv4 address on the boot network" }, 422)
     Object.assign(w.netboot, body)
     return none()
   }
-  if (parts[0] === 'installer' && method === 'POST') return none()
+  if (parts[0] === 'installer' && method === 'POST') {
+    const ubuntu = body?.os === 'ubuntu2404'
+    return json(job('installer', `Download the installer of ${ubuntu ? 'Ubuntu 24.04 LTS' : 'Debian 13'}`, 3000, () => {
+      if (ubuntu) demoUbuntuReady = true
+      return ''
+    }), 202)
+  }
   if (parts[0] !== 'hosts') return notFound()
   if (parts.length === 1 && method === 'POST') {
     if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(body?.name ?? '')) return json({ error: 'invalid: a host name is up to 63 lower-case letters, digits and dashes' }, 422)
     if (w.bmHosts.some((h) => h.name === body.name || h.mac === body.mac?.toLowerCase())) return json({ error: `exists: ${body.name} is registered already` }, 409)
-    const h: BMHost = { id: crypto.randomUUID().replace(/-/g, '').slice(0, 16), name: body.name, mac: body.mac.toLowerCase(), bmc: body.bmc ?? { driver: '' }, disk: body.disk, static: body.static,
+    const h: BMHost = { id: crypto.randomUUID().replace(/-/g, '').slice(0, 16), name: body.name, mac: body.mac.toLowerCase(), os: body.os ?? 'debian13', bmc: body.bmc ?? { driver: '' }, disk: body.disk, static: body.static,
       sshKeys: body.sshKeys, state: 'registered', created: now(), updated: now(), events: [{ at: now(), message: 'registered' }] }
     w.bmHosts.push(h)
     return json(pub(h), 201)
@@ -1489,6 +1626,7 @@ function baremetalDemo(method: string, parts: string[], body: any): Reply {
       w.bmHosts.splice(w.bmHosts.indexOf(h), 1)
       return none()
     case 'POST install':
+      if (h.os === 'ubuntu2404' && !demoUbuntuReady) return json({ error: 'download the installer of Ubuntu 24.04 LTS first' }, 409)
       if (h.state === 'joined') return json({ error: `busy: ${h.name} is a member already; remove it from the cluster before installing it again` }, 409)
       h.state = 'installing'
       log('installation started by demo; its disk will be erased')
@@ -1521,6 +1659,9 @@ function storageEffDemo(method: string, parts: string[], body: any): Reply | und
     if (p.type === 'zfs') return json({ pool: p.name, kind: 'zfs', zfs: w.zfsEfficiency[p.name] })
     if (p.type === 'rbd') return json({ pool: p.name, kind: 'ceph', ceph: w.cephPools.find((c) => c.name === p.source) })
     return json({ pool: p.name, kind: 'none' })
+  }
+  if (parts[1] === 'zfs' && parts[2] === 'replicas' && parts[3] && method === 'POST') {
+    return json({ error: 'intranet-01 still runs on ' + w.HOSTS[1].name + ': shut it down there first, or migrate it' }, 409)
   }
   if (parts[1] === 'pools' && parts[3] === 'zfs' && method === 'PUT') {
     const z = w.zfsEfficiency[parts[2]]
@@ -1590,6 +1731,76 @@ export function handle(method: string, url: URL, body: any): Reply {
   const q = url.searchParams
   const op = `${method} ${path}`
   const parts = path.split('/').slice(3).map(decodeURIComponent) // after /api/v1
+  if (parts[0] === 'containers' || parts[0] === 'engines') {
+    const e = enginesOf(host.id, host.id === w.SELF.id)
+    const a = parts[0] === 'engines' ? enginesDemo(e, method, parts.slice(1), body) : containersDemo(e, method, parts.slice(1), q, body, { memoryMiB: Math.floor((host.info.memoryKiB ?? 0) / 1024), cpus: host.info.cpus ?? 0 })
+    if (!a) return notFound()
+    if (a.job) return json(job('container', a.job.title, a.job.ms, a.job.run), a.status)
+    if (a.text !== undefined) return { status: a.status, body: a.text, type: 'text/plain; charset=utf-8' }
+    return a.json === undefined ? none() : json(a.json, a.status)
+  }
+  const arch = archivesDemo(
+    method, '/' + parts.join('/'), q, body,
+    {
+      host: host.id, networks: w.networks.map((n) => `network:${n.name}`), machines: w.machines.filter((x) => x.host === host.id).map((x) => x.name),
+      pools: w.pools.map((p) => ({ name: p.name, availableBytes: p.availableBytes, files: p.type === 'dir' || p.type === 'netfs' })),
+      archives: [{ pool: w.pools[0].name, volume: 'wiki-20261201-090000.vm.tar.zst', sizeBytes: 3.8 * 2 ** 30 }],
+    },
+    (uuid) => w.machines.find((x) => x.uuid === uuid)?.name,
+  )
+  if (arch) {
+    const { job: j, machine: m } = arch
+    if (j) return json(job(j.kind, j.title, 5000, () => (m ? addMachine(host.id, m).uuid : j.result)), arch.status)
+    return arch.json === undefined ? none() : json(arch.json, arch.status)
+  }
+  if (parts[0] === 'imports' && method === 'POST') {
+    const a = importsDemo(parts[1], body)
+    if (!a.machine) return json(a.json, a.status)
+    const m = a.machine
+    if (w.machines.some((x) => x.host === host.id && x.name === m.name)) return json({ error: `A machine named ${m.name} already exists.` }, 409)
+    return json(job('import', `Import ${m.name}`, 4000, () => addMachine(host.id, m).uuid), a.status)
+  }
+  if (parts[0] === 'clouds') {
+    const a = cloudsDemo(method, parts[1] === undefined ? undefined : decodeURIComponent(parts[1]), body)
+    return a ? json(a.json, a.status) : notFound()
+  }
+  if (parts[0] === 'domains' && parts[2] === 'copy-to-cloud') {
+    const from = w.machines.find((x) => x.uuid === parts[1])
+    if (!from) return notFound()
+    const to = cloudOf(body?.account)
+    if (!to) return json({ error: 'Choose a cloud account.' }, 422)
+    return json(job('copy', `Copy ${from.name} to ${to.name}`, 6000, () => `Image ${from.name}-20261222`), 202)
+  }
+  if (parts[0] === 'domains' && parts[2] === 'copy-to-hypervisor') {
+    const from = w.machines.find((x) => x.uuid === parts[1])
+    if (!from) return notFound()
+    const a = copyToHvDemo(hypervisorsOf(host.id, host.id === w.SELF.id), from, body)
+    return a.job ? json(job('copy', a.job.title, a.job.ms, a.job.run), a.status) : json(a.json, a.status)
+  }
+  if (parts[0] === 'hypervisors') {
+    const a = hypervisorsDemo(hypervisorsOf(host.id, host.id === w.SELF.id), method, parts.slice(1), body, { memoryMiB: Math.floor((host.info.memoryKiB ?? 0) / 1024), cpus: host.info.cpus ?? 0 })
+    if (!a) return notFound()
+    if (a.job) return json(job('create', a.job.title, a.job.ms, a.job.run), a.status)
+    return a.json === undefined ? none() : json(a.json, a.status)
+  }
+  if (parts[0] === 'permissions') return permissionsDemo(method, parts[1], q, body)
+  if (parts[0] === 'backup-sessions') return json({ sessions: demoSessions })
+  if (parts[0] === 'restore-sessions') return method === 'GET' ? json({ sessions: [] }) : json({ error: DEMO_ONLY }, 422)
+  if (parts[0] === 'domains' && parts[2] === 'backup-sessions') {
+    if (method === 'DELETE') {
+      demoSessions.splice(0, demoSessions.length, ...demoSessions.filter((x) => x.id !== parts[3]))
+      return { status: 204, body: '', type: 'application/json' }
+    }
+    if (method === 'GET' && !parts[3]) return json({ sessions: demoSessions.filter((x) => x.uuid === parts[1]) })
+    return json({ error: DEMO_ONLY }, 422)
+  }
+  if (parts[0] === 'domains' && parts[2] === 'checkpoints') return method === 'GET' ? json({ checkpoints: [] }) : json({ error: DEMO_ONLY }, 422)
+  if (parts[0] === 's3') return bucketsDemo(method, parts.slice(1), body)
+  if (parts[0] === 'storage' && parts[1] === 'backends') return backendsDemo()
+  if (parts[0] === 'port-forwards') return forwardsDemo(host.id, method, parts[1], body)
+  if (parts[0] === 'dns-zone') return zoneDemo(method, parts[1], body)
+  if (parts[0] === 'network-acls') return aclsDemo(host.id, method, parts.slice(1), body)
+  if (parts[0] === 'profiles') return profilesDemo(method, parts.slice(1), body)
   if (parts[0] === 'sdn') return sdnDemo(method, parts.slice(1), q, body)
   if (parts[0] === 'ceph') return cephDemo(method, parts.slice(1), host, body)
   if (parts[0] === 'physnet') return physnetDemo(method, parts.slice(1), body)
@@ -1619,15 +1830,18 @@ export function handle(method: string, url: URL, body: any): Reply {
       return json({ available: true, enabled: true, since: ago(60 * 86400e3), recoveryLeft: 8 })
     case 'GET /api/v1/twofactor/users':
       return json({ users: ['onur', 'deniz'] })
+    case 'GET /api/v1/account/access':
+      return json({ role: 'admin', rules: [], machines: {} })
     case 'GET /api/v1/tokens':
       return json({
+        fingerprint: '3fa91d5c0b7e42d6a8840f1b6cc2e57d914ab03f68de7715c2094be1a6f3d870',
         tokens: [
           { id: 'tok-1', name: 'ci-bot', owner: 'onur', role: 'operator', created: ago(30 * 86400e3), expires: new Date(Date.now() + 60 * 86400e3).toISOString(), lastUsed: ago(6 * 3600e3) },
           { id: 'tok-2', name: 'terraform', owner: 'onur', role: 'admin', created: ago(12 * 86400e3), lastUsed: ago(2 * 86400e3) },
         ],
       })
     case 'POST /api/v1/tokens':
-      return json({ token: { id: 'tok-new', name: body?.name ?? 'token', owner: 'demo', role: body?.role ?? 'viewer', created: new Date().toISOString() }, secret: 'vmt_demo_0000000000000000000000000000' })
+      return json({ token: { id: 'tok-new', name: body?.name ?? 'token', owner: 'demo', role: body?.scope || body?.role === 'backup' ? 'member' : (body?.role ?? 'viewer'), scope: body?.scope ?? (body?.role === 'backup' ? [{ object: { kind: 'cluster' }, relations: ['can_backup'] }] : undefined), created: new Date().toISOString() }, secret: 'vmt_demo_0000000000000000000000000000' })
     case 'GET /api/v1/quotas/mine':
       return json({ unlimited: true })
     case 'GET /api/v1/quotas':
@@ -1721,6 +1935,8 @@ export function handle(method: string, url: URL, body: any): Reply {
       return json({ code: 'VMJ1-DEMO-7Q4K-PX2M-9WTE', address: 'https://10.20.0.11:8420', expires: new Date(Date.now() + 15 * 60e3).toISOString() })
     case 'POST /api/v1/cluster/join':
       return json({ error: DEMO_ONLY }, 422)
+    case 'GET /api/v1/images':
+      return json({ images: CATALOG_IMAGES.map((i) => ({ ...i, pools: keptImages[i.id] ?? [] })) })
     case 'GET /api/v1/containers/images':
       return json({
         available: true,
@@ -1737,9 +1953,30 @@ export function handle(method: string, url: URL, body: any): Reply {
     case 'PUT /api/v1/host/ksm':
       return json({ supported: true, active: !!body?.active, pagesShared: 81234, pagesSharing: 412870, pagesUnshared: 96120, pagesVolatile: 2210, savedBytes: body?.active ? 412870 * 4096 : 0, sleepMillisecs: 20, pagesToScan: 100 })
     case 'GET /api/v1/activity/siem':
-      return json({ enabled: false, target: '', facility: 1, tag: 'virtomir', hostname: '' })
+      return json(siem)
+    case 'PUT /api/v1/activity/siem': {
+      const { secret, ...rest } = body as Record<string, unknown>
+      if (rest.enabled && !/^(udp|tcp|tls|https?):\/\/[^/]+/.test(String(rest.target))) return json({ error: 'target must look like udp://host:514, tcp://host:514 or tls://host:6514' }, 422)
+      siem = { ...rest, hasSecret: !!secret || !!rest.hasSecret }
+      return json(siem)
+    }
+    case 'GET /api/v1/host/snmp':
+      return json(snmpReply())
+    case 'PUT /api/v1/host/snmp':
+      if (body?.enabled && body.community && !body.from) return json({ error: 'invalid: say which address or network may ask, like 10.0.0.0/24' }, 422)
+      snmp = { enabled: !!body?.enabled, community: String(body?.community ?? ''), from: String(body?.from ?? '') }
+      return json(snmpReply())
+    case 'GET /api/v1/heartbeat':
+      return json(heartbeat)
+    case 'PUT /api/v1/heartbeat':
+      if (body?.enabled && !/^https?:\/\/[^/]+/.test(String(body.url))) return json({ error: 'the address must look like https://hc-ping.com/your-check' }, 422)
+      heartbeat = { enabled: !!body?.enabled, url: String(body?.url ?? ''), ...(body?.enabled ? { lastPing: new Date().toISOString() } : {}) }
+      return json(heartbeat)
+    case 'GET /api/v1/storage/zfs/replicas':
+      return json({ replicas: zfsReplicas })
     case 'GET /api/v1/storage/zfs/replications':
       return json({
+        datasets: ['tank/vms', 'tank/vms/db-01-disk0', 'tank/vms/erp-disk0', 'tank/backup'],
         replications: [
           {
             spec: { id: 'rep-demo00000001', sourcePool: 'tank/vms', sourceVolume: 'db-01-disk0', targetHost: 'root@10.20.0.12', targetPool: 'dr', intervalMinutes: 15, enabled: true, keep: 3 },
@@ -1971,10 +2208,10 @@ export function handle(method: string, url: URL, body: any): Reply {
       settings.backupDir = body.backupDir
       return json({ backupDir: settings.backupDir })
     case 'GET /api/v1/offsite':
-      return json({ config: settings.offsite, status: { restic: 'restic 0.18.1', configured: !!settings.offsite.repository } })
+      return json({ config: settings.offsite, status: { tool: settings.offsite.tool ?? 'restic', version: `${settings.offsite.tool ?? 'restic'} 0.18.1`, configured: !!settings.offsite.repository, key: settings.offsite.tool === 'pbs' } })
     case 'PUT /api/v1/offsite':
       settings.offsite = { ...settings.offsite, ...body }
-      return json({ config: settings.offsite, status: { restic: 'restic 0.18.1', configured: !!settings.offsite.repository } })
+      return json({ config: settings.offsite, status: { tool: settings.offsite.tool ?? 'restic', version: `${settings.offsite.tool ?? 'restic'} 0.18.1`, configured: !!settings.offsite.repository, key: settings.offsite.tool === 'pbs' } })
     case 'GET /api/v1/offsite/snapshots':
       return json({
         snapshots: w.backups.slice(0, 4).map((b, i) => ({ id: `${i}a1f9c2e7d4b3`.padEnd(64, '0'), shortId: `${i}a1f9c2e`, time: b.created, host: 'hv-01', machine: b.domain, domainUuid: b.domainUuid, backup: b.id, path: `/var/lib/virtomir/backups/${b.id}`, sizeBytes: b.sizeBytes * 0.6 })),
@@ -2155,7 +2392,7 @@ export function handle(method: string, url: URL, body: any): Reply {
           iss.push(`VM "${id}" not found in VMware inventory`)
         } else {
           if (vm.powerState === 'on') {
-            iss.push('Machine is powered on; shut down before migrating.')
+            if (vm.whyOff) iss.push(`${vm.name} runs in VMware, and ${vm.whyOff}. Shut it down there first.`)
           }
           if (id === 'vm-104') {
             iss.push('Warning: Windows guest detected without custom VirtIO ISO; virt-v2v will attempt automatic driver injection.')
@@ -2219,6 +2456,17 @@ export function handle(method: string, url: URL, body: any): Reply {
         return wave.id
       })
       return json(j, 202)
+    }
+    case 'GET /api/v1/vmware/library':
+      return json({ items: demoLibrary })
+    case 'POST /api/v1/vmware/library/import': {
+      const item = demoLibrary.find((i) => i.id === body?.item)
+      if (!item || !w.pools.some((p) => p.name === body?.pool)) return json({ error: 'choose the item and the storage pool' }, 422)
+      return json(job('vmware-import', `Import ${body.name} from the content library`, 4000, () => {
+        const m = addMachine(host.id, { name: body.name })
+        if (body.template) m.template = true
+        return m.uuid
+      }), 202)
     }
     case 'GET /api/v1/vmware/waves':
       return json({ waves: demoWaves })
@@ -2374,8 +2622,13 @@ export function handle(method: string, url: URL, body: any): Reply {
     const p = w.pools.find((x) => x.name === parts[2])
     if (!p) return notFound('no such pool')
     if (method === 'GET' && parts[3] === 'volumes') return json({ volumes: w.volumes(p.name) })
+    if (parts[3] === 'thin') {
+      if (method === 'GET') return json({ thinPools: p.thin ? [p.thin] : [] })
+      p.thin = body?.name ? { name: body.name, sizeBytes: p.capacityBytes, dataPercent: (100 * p.allocationBytes) / p.capacityBytes, metaPercent: 6, virtualBytes: p.allocationBytes * 3 } : undefined
+      return none()
+    }
     if (method === 'GET' && parts[3] === 'xml') return xml(w.poolXML(p))
-    if (method === 'POST' && parts[3] === 'download') return json(job('download', `Download ${body?.name ?? 'image'} into ${p.name}`, 6000))
+    if (method === 'POST' && parts[3] === 'download') return json(job('download', `Download ${body?.name ?? 'image'} into ${p.name}`, 6000, () => keepImage(body?.url, p.name)))
     if (method === 'POST' && (parts[3] === 'upload' || parts[3] === 'import-ova')) return json({ error: DEMO_ONLY }, 422)
     return method === 'GET' ? notFound() : json({ restartNeeded: false })
   }
@@ -2524,7 +2777,7 @@ export function handle(method: string, url: URL, body: any): Reply {
       return json({ labels: demoHostLabels[id] })
     }
   }
-  if (parts[0] === 'host' && parts[1] === 'setup' && parts[2] === 'packages' && parts.length === 4 && method === 'POST') return installFeature(parts[3])
+  if (parts[0] === 'host' && parts[1] === 'setup' && parts[2] === 'packages' && parts.length === 4 && method === 'POST') return installFeature(parts[3], host)
   if (parts[0] === 'cluster' && parts[1] === 'drs' && parts[2] === 'recommendations' && parts[4] === 'apply' && method === 'POST') return applyDRS(parts[3])
   if (parts[0] === 'cluster' && parts[1] === 'drs' && parts[2] === 'rules' && parts.length === 4 && method === 'DELETE') {
     const id = parts[3]

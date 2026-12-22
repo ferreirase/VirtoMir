@@ -15,12 +15,16 @@ import (
 	"github.com/onurbaydas/virtomir/internal/activity"
 	"github.com/onurbaydas/virtomir/internal/auth"
 	"github.com/onurbaydas/virtomir/internal/cluster"
+	"github.com/onurbaydas/virtomir/internal/perm"
 	"github.com/onurbaydas/virtomir/internal/project"
 )
 
 type ctxKey int
 
-const identityKey ctxKey = 0
+const (
+	identityKey ctxKey = iota
+	detailKey          // *string: noteDetail
+)
 
 // identity is who made the request (always set behind guard; Admin "dev" without sign-in).
 func identity(r *http.Request) auth.Identity {
@@ -30,16 +34,22 @@ func identity(r *http.Request) auth.Identity {
 
 // RoleOfWithProjects builds a roleOf function that falls back to auth.Member if the normal
 // role is NoAccess and the user belongs to at least one project.
-func RoleOfWithProjects(normal func(string) auth.Role, pj *project.Store, groupsOf func(string) []string) func(string) auth.Role {
+func RoleOfWithProjects(normal func(string) auth.Role, pj *project.Store, perms *perm.Store, groupsOf func(string) []string) func(string) auth.Role {
 	return func(user string) auth.Role {
 		var r auth.Role
 		if normal != nil {
 			r = normal(user)
 		}
-		if r == auth.NoAccess && pj != nil {
+		if r == auth.NoAccess && (pj != nil || perms != nil) {
 			var groups []string
 			if groupsOf != nil {
 				groups = groupsOf(user)
+			}
+			if hasGrants(perms, user, groups) {
+				return auth.Member
+			}
+			if pj == nil {
+				return r
 			}
 			if len(pj.ProjectsFor(user, groups)) > 0 {
 				return auth.Member
@@ -55,11 +65,18 @@ func RoleOfWithProjects(normal func(string) auth.Role, pj *project.Store, groups
 	}
 }
 
+func hasGrants(perms *perm.Store, user string, groups []string) bool {
+	return perms != nil && len(perm.For(perms.List(), user, groups)) > 0
+}
+
 // ExternalRoleFallback returns a roleFallback func for LDAP/OIDC external auth.
 // When an external user or their directory groups belong to at least one project,
 // they are granted auth.Member role. pj is a concrete *project.Store (safe when nil).
-func ExternalRoleFallback(pj *project.Store) func(user string, groups []string) auth.Role {
+func ExternalRoleFallback(pj *project.Store, perms *perm.Store) func(user string, groups []string) auth.Role {
 	return func(user string, groups []string) auth.Role {
+		if hasGrants(perms, user, groups) {
+			return auth.Member
+		}
 		if pj == nil {
 			return auth.NoAccess
 		}
@@ -85,6 +102,10 @@ func (s *Server) memberAllowed(id auth.Identity, method, path string) bool {
 	case http.MethodGet, http.MethodHead:
 		if path == "/api/v1/domains" || path == "/api/v1/projects" || path == "/api/v1/catalog/blueprints" ||
 			path == "/api/v1/catalog/requests" || path == "/api/v1/catalog/showback" {
+			return true
+		}
+		// The buckets of their projects; the handlers check which those are.
+		if path == "/api/v1/s3/buckets" || strings.HasPrefix(path, "/api/v1/s3/buckets/") {
 			return true
 		}
 		if rest, ok := strings.CutPrefix(path, "/api/v1/projects/"); ok {
@@ -128,14 +149,27 @@ func requiredRole(method, path string) auth.Role {
 		return auth.Viewer // everyone manages their own tokens and second factor (handlers check ownership)
 	case path == "/api/v1/activity/verify", path == "/api/v1/compliance/checks/run":
 		return auth.Operator
-	case strings.HasPrefix(path, "/api/v1/activity"), path == "/api/v1/signin-config", path == "/api/v1/quotas",
+	case strings.HasPrefix(path, "/api/v1/activity"), path == "/api/v1/signin-config", path == "/api/v1/quotas", path == "/api/v1/s3/endpoint",
+		strings.HasPrefix(path, "/api/v1/permissions"), // who may do what
+		path == "/api/v1/host/snmp",                    // the community
+		path == "/api/v1/heartbeat",                    // the address is the check's key
 		strings.HasPrefix(path, "/api/v1/twofactor/"),
 		path == "/api/v1/host/capture", // other people's network traffic
 		strings.HasPrefix(path, "/api/v1/vmware"),
+		strings.HasPrefix(path, "/api/v1/domains/") && (strings.Contains(path, "/backup-sessions") || strings.Contains(path, "/checkpoints")),
+		path == "/api/v1/backup-sessions", strings.HasPrefix(path, "/api/v1/restore-sessions"),
+		path == "/api/v1/offsite/key", path == "/api/v1/archives", strings.HasPrefix(path, "/api/v1/remotes"), strings.HasPrefix(path, "/api/v1/clouds"),
+		strings.HasPrefix(path, "/api/v1/domains/") && strings.HasSuffix(path, "/export"), // the contents of its disks
+		strings.HasSuffix(path, "/guest/files"),                                           // any file of the machine, read as root
 		strings.HasSuffix(path, "/files/download"),                                        // the contents of disk images
 		strings.HasPrefix(path, "/api/v1/k8s/") && strings.HasSuffix(path, "/kubeconfig"): // cluster-admin of a Kubernetes cluster
 		return auth.Admin // who may sign in and who may create what is the admins' business
-	case strings.Contains(path, "/console/"):
+	case strings.HasPrefix(path, "/api/v1/containers/") && strings.HasSuffix(path, "/shell"):
+		return auth.Admin // root in a container that mounts host folders is root on the host
+	case strings.HasPrefix(path, "/api/v1/containers/") && strings.HasSuffix(path, "/logs"),
+		strings.HasPrefix(path, "/api/v1/domains/") && strings.HasSuffix(path, "/container/log"):
+		return auth.Operator // applications write their users' data and tokens there
+	case strings.Contains(path, "/console/"), strings.HasPrefix(path, "/api/v1/hypervisors/") && strings.HasSuffix(path, "/console"):
 		return auth.Operator // a console is control over the machine
 	// Self-service catalog (ADR-0065): ordering a machine, approving it, extending its
 	// lease and cancelling an order is tenant work; the handlers decide who may do
@@ -161,6 +195,15 @@ func contentDownloadPath(path string) bool {
 }
 
 func operatorWrite(method, path string) bool {
+	if rest, ok := strings.CutPrefix(path, "/api/v1/containers/"); ok {
+		parts := strings.Split(rest, "/") // engine, id, actions, start
+		return len(parts) == 4 && parts[2] == "actions" && method == http.MethodPost
+	}
+	if rest, ok := strings.CutPrefix(path, "/api/v1/hypervisors/"); ok && method == http.MethodPost {
+		parts := strings.Split(rest, "/") // incus, machines, id, …
+		return len(parts) > 3 && parts[1] == "machines" && (len(parts) == 5 && parts[3] == "actions" ||
+			parts[3] == "snapshots" && (len(parts) == 4 || len(parts) == 6 && parts[5] == "revert"))
+	}
 	rest, ok := strings.CutPrefix(path, "/api/v1/domains/")
 	if !ok {
 		if strings.HasPrefix(path, "/api/v1/content/items/") && (strings.HasSuffix(path, "/sync") || strings.HasSuffix(path, "/deploy")) && method == http.MethodPost {
@@ -263,7 +306,8 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		// ADR-0060: on machine-scoped routes the effective role is the global one raised to
 		// the caller's role in the machine's project. selfService keeps using the global
 		// role, so quotas behave exactly as before.
-		if s.effectiveRole(id, path) < need && !s.selfService(id, r.Method, path) && !s.memberAllowed(id, r.Method, path) {
+		id = s.raise(id)
+		if !s.allowed(id, r.Method, path, need) && !(member.ID != "" && perObject(id, r.Method, path)) {
 			s.writeJSON(w, http.StatusForbidden, map[string]string{
 				"error": "your role (" + id.Role.String() + ") may not do this; it needs " + need.String(),
 			})
@@ -292,6 +336,8 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		// Anything changed outside VirtoMir since the last look is recorded as such first,
 		// so this user's version shows only this user's change.
 		s.captureConfig(path, "")
+		var detail string
+		r = r.WithContext(context.WithValue(r.Context(), detailKey, &detail))
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(rec, r)
 		if rec.Header().Get("Idempotent-Replayed") != "" {
@@ -302,9 +348,19 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		}
 		s.record(activity.Entry{
 			User: id.Name, Token: id.Token, Remote: r.RemoteAddr, Method: r.Method, Path: path,
-			Status: rec.status, Error: rec.errorMessage(),
+			Status: rec.status, Error: rec.errorMessage(), Detail: detail,
 		})
 	})
+}
+
+// noteDetail adds to this request's activity entry what its path does not say.
+func noteDetail(r *http.Request, detail string) {
+	if d, ok := r.Context().Value(detailKey).(*string); ok {
+		if len(detail) > 500 {
+			detail = strings.ToValidUTF8(detail[:500], "") + "…"
+		}
+		*d = detail
+	}
 }
 
 // peerProtocol reports whether p, cleaned, is in the node-to-node namespace
@@ -317,7 +373,9 @@ func peerProtocol(p string) bool {
 // chatter is member-to-member traffic every few seconds (HA heartbeats and definitions):
 // not a change anybody made, so it stays out of the activity log.
 func chatter(path string) bool {
-	return path == "/api/v1/cluster/peer/ha/heartbeat" || path == "/api/v1/cluster/peer/ha/replicas"
+	return path == "/api/v1/cluster/peer/ha/heartbeat" || path == "/api/v1/cluster/peer/ha/replicas" ||
+		// Thousands of pieces of one restore; its start and end are recorded.
+		strings.HasPrefix(path, "/api/v1/restore-sessions/") && (strings.HasSuffix(path, "/data") || strings.HasSuffix(path, "/zero"))
 }
 
 // authenticate resolves an API token or the session cookie. A token's role is capped by
@@ -335,7 +393,12 @@ func (s *Server) authenticate(r *http.Request, bearer string, hasBearer bool) (a
 		if role == auth.NoAccess {
 			return auth.Identity{}, false
 		}
-		return auth.Identity{Name: tok.Owner, Role: role, Token: tok.Name}, true
+		id := auth.Identity{Name: tok.Owner, Role: role, Token: tok.Name}
+		if len(tok.Scope) > 0 {
+			owner := s.raise(auth.Identity{Name: tok.Owner, Role: s.auth.RoleOf(tok.Owner)})
+			id.Role, id.Scope = auth.Member, &auth.Scope{OwnerRole: owner.Role, Rules: tok.Scope}
+		}
+		return id, true
 	}
 	return s.auth.User(auth.SessionToken(r))
 }
@@ -347,6 +410,7 @@ func (s *Server) record(e activity.Entry) {
 			s.log.Warn("activity log", "err", err)
 		}
 	}
+	s.traceChange(e)
 }
 
 // statusRecorder keeps the status and (for failures) the JSON error message.
@@ -406,7 +470,7 @@ func (s *Server) listTokens(w http.ResponseWriter, r *http.Request) {
 	if id.Role == auth.Admin && r.URL.Query().Get("all") == "true" {
 		owner = ""
 	}
-	s.writeJSON(w, http.StatusOK, map[string]any{"tokens": s.tokens.List(owner)})
+	s.writeJSON(w, http.StatusOK, map[string]any{"tokens": s.tokens.List(owner), "fingerprint": s.fingerprint})
 }
 
 func (s *Server) createToken(w http.ResponseWriter, r *http.Request) {
@@ -415,9 +479,11 @@ func (s *Server) createToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var b struct {
-		Name    string    `json:"name"`
-		Role    auth.Role `json:"role"`
-		TTLDays int       `json:"ttlDays"` // 0: no expiry
+		Name    string `json:"name"`
+		Role    string `json:"role"`    // viewer, operator, admin or backup
+		TTLDays int    `json:"ttlDays"` // 0: no expiry
+		// Scope narrows the token to these objects; the role does not count then.
+		Scope []perm.Rule `json:"scope"`
 	}
 	if !s.decode(w, r, &b) {
 		return
@@ -427,7 +493,19 @@ func (s *Server) createToken(w http.ResponseWriter, r *http.Request) {
 		s.writeJSON(w, http.StatusForbidden, map[string]string{"error": "tokens cannot create tokens; sign in to the web UI"})
 		return
 	}
-	secret, tok, err := s.tokens.Create(id, b.Name, b.Role, time.Duration(b.TTLDays)*24*time.Hour)
+	var role auth.Role
+	if b.Role == "backup" {
+		if len(b.Scope) == 0 { // every machine, their disks and nothing else
+			b.Scope = []perm.Rule{{Object: perm.Object{Kind: perm.Cluster}, Relations: []string{perm.Backup}}}
+		}
+	} else if len(b.Scope) == 0 {
+		var err error
+		if role, err = auth.ParseRole(b.Role); err != nil {
+			s.writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+	}
+	secret, tok, err := s.tokens.Create(id, b.Name, role, time.Duration(b.TTLDays)*24*time.Hour, b.Scope...)
 	if err != nil {
 		s.writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
 		return
@@ -484,7 +562,7 @@ func (s *Server) getSIEMConfig(w http.ResponseWriter, r *http.Request) {
 		s.writeJSON(w, http.StatusOK, activity.SIEMConfig{})
 		return
 	}
-	s.writeJSON(w, http.StatusOK, s.activity.SIEM().Config())
+	s.writeJSON(w, http.StatusOK, s.activity.SIEM().Config().Public())
 }
 
 func (s *Server) saveSIEMConfig(w http.ResponseWriter, r *http.Request) {
@@ -500,6 +578,19 @@ func (s *Server) saveSIEMConfig(w http.ResponseWriter, r *http.Request) {
 		s.writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
 		return
 	}
+	// The secret is never sent to the browser, so "unchanged" comes back as hasSecret. It
+	// stays only for the server it was entered for.
+	if cfg.HasSecret && cfg.Secret == "" {
+		if f := s.activity.SIEM(); f != nil {
+			old := f.Config()
+			if old.Target != cfg.Target || old.Username != cfg.Username {
+				s.writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "enter the password or token again: the address or the user name changed"})
+				return
+			}
+			cfg.Secret = old.Secret
+		}
+	}
+	cfg.HasSecret = false
 	if s.stateDir != "" {
 		if err := activity.SaveSIEMConfig(filepath.Join(s.stateDir, SIEMConfigFile), cfg); err != nil {
 			s.writeError(w, err)
@@ -513,7 +604,7 @@ func (s *Server) saveSIEMConfig(w http.ResponseWriter, r *http.Request) {
 	} else {
 		f.SetConfig(cfg)
 	}
-	s.writeJSON(w, http.StatusOK, f.Config())
+	s.writeJSON(w, http.StatusOK, f.Config().Public())
 }
 
 // SIEMConfigFile holds the audit forwarding settings in -state-dir.

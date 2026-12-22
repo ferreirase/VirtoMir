@@ -50,6 +50,7 @@ README.md            ← public-facing project README
 scripts/             ← build/release/install scripts, dev-run.ps1
 dev/hyperv/          ← one-command Hyper-V dev host (Debian 13 + KVM/libvirt)
 cmd/virtomird/       ← daemon entry point (Go, ADR-0006)
+cmd/virtomir/        ← the command-line client of the REST API (docs/cli.md); a static binary without cgo, also for macOS and Windows
 internal/virt/       ← libvirt gateway: connection, reconnect, libvirt → VirtoMir types
                        detail.go: domain XML (libvirtxml) → machine page model, fixtures in testdata/
                        manage/devices/snapshots/storage/networks/create.go: the management operations (ADR-0011)
@@ -58,8 +59,36 @@ internal/virt/       ← libvirt gateway: connection, reconnect, libvirt → Vir
                        tuning.go: pinning/hugepages/NUMA, hostdev.go: PCI/USB passthrough + IOMMU safety checks,
                        extradevs.go: watchdog/TPM/RNG/virtiofs/mdev/clipboard/video + QEMU args, mdev.go: host vGPU slices (ADR-0025)
                        selinux.go: pool/backup folders labelled virt_image_t on SELinux hosts (semanage + restorecon, ADR-0082)
+internal/engines/    ← application containers (ADR-0083): Docker and Podman through their API on the UNIX socket (socket.go), containerd
+                       through nerdctl, read-only through ctr (nerdctl.go); nothing is stored. API: internal/api/containers.go;
+                       TestLive runs one container's whole life on this machine's real engines (see its comment)
+internal/hypervisors/ ← machines of other hypervisors (ADR-0084): libvirt.go (ch, Xen, bhyve; local or over SSH), incus.go (REST on its socket),
+                       microvm.go (Firecracker, crosvm: kept in /var/lib/virtomir-microvm, one systemd unit each), kubevirt.go (kubeconfig),
+                       incusremote.go (Incus of another host, trust token), move.go (copies to and from Incus and KubeVirt).
+                       API: internal/api/hypervisors.go; TestLive runs one machine's whole life on a real hypervisor (see its comment)
+internal/imports/    ← machines from other platforms (ADR-0085), one file each: proxmox.go (SSH + qemu-nbd), xapi.go (XCP-ng, XenServer), hyperv.go
+                       (PowerShell + SFTP over SSH), libvirt.go, ovirt.go, nutanix.go, openstack.go, vmx.go and desktop.go (folders), backupfiles.go
+                       (vzdump, .xva, Hyper-V exports), cloud*.go (AWS, Azure, Google, Oracle: both ways; accounts.go keeps the accounts);
+                       layers.go reads chains of deltas, bundle.go unpacks what a browser sends; internal/virt/importmachine.go writes the disks
+                       and defines the machine. API: internal/api/platformimports.go, clouds.go; TestLive needs an SSH server (see its comment)
+internal/vmware/     ← the VMware import: inventory, virt-v2v, waves; warm.go copies running machines with changed block tracking, library.go content
+                       libraries; tests run against govmomi's simulator
+internal/archive/    ← a whole machine as one file (docs/machine-archive.md); internal/remotes/ are other VirtoMir installations it can be sent to
+internal/offsite/    ← off-site copies, one file per tool (restic, borg, kopia, pbs, rclone), lock.go: S3 Object Lock; TestRealTools runs what is installed
+internal/nbd/        ← NBD client and server behind the backup API (docs/backup-api.md; internal/virt/backupsession.go, readmachine.go)
+internal/oci/        ← containers from registry images without Docker: pull, check, unpack; internal/ctinit/ is PID 1 in them (static, no cgo);
+                       VIRTOMIR_LIVE_OCI=<image> pulls a real one
+internal/sharedstore/ ← a list every cluster member keeps the same copy of; used by profile/ (settings many machines share), perm/ (rights on single
+                       objects), netfwd/ (port forwards), netacl/ (shared firewall rules), objstore/ (S3 endpoint and buckets), dnszone/ (DNS server)
+internal/s3/         ← a small signed S3 client; internal/linstor/ and virt/blockpool.go: pools on LINSTOR devices; ceph/ makes CephFS and RGW users
+internal/overlay/    ← VXLAN overlays; secure.go: WireGuard between the hosts. internal/zfsrep/failover.go: machines that start from their ZFS replica
+internal/snmp/       ← AgentX sub-agent of snmpd, the MIB (contrib/snmp) and traps
+internal/baremetal/  ← hosts installed over the network: Debian preseed, ubuntu.go autoinstall
+internal/images/      ← the image catalogue: catalog.json (official cloud images and where their checksums are), resolving the newest build;
+                       downloads and caching in internal/api/images.go; `VIRTOMIR_LIVE_IMAGES=1 go test -run Live ./internal/images` asks every site
 internal/live/       ← 1 s sampling hub + 60 s backlog, per-VM bulk stats, host /proc I/O (SSE)
 internal/api/        ← HTTP/JSON API (/api/v1), sign-in guard, SSE stream, serves the embedded UI
+                       permissions.go: rights on single objects and narrowed tokens; openapi_types.go describes bodies and replies from the Go types
 internal/auth/       ← PAM (build tag `pam`), sessions, lockout, self-signed TLS (ADR-0010), roles + API tokens (ADR-0015),
                        external.go: LDAP + OIDC users and signin.json (ADR-0023; OIDC flow in internal/api/oidc.go)
 internal/confighist/ ← every version of each machine's definition, diff + revert (ADR-0021)
@@ -82,6 +111,7 @@ packaging/           ← /etc/pam.d/virtomir, systemd unit
 scripts/install.sh   ← installer shipped in release tarballs; build-release.sh builds them
 sdk/                 ← API client libraries (TypeScript, Java, .NET, Ruby) published to GitHub Packages with the CSI and
                        operator images by .github/workflows/packages.yml on v* tags
+docs/platforms.md    ← VirtoMir under Morpheus, ManageIQ, Foreman, CloudStack …; clouds.md, backup-api.md, backup-products.md, machine-archive.md: one topic each
 docs/features.md     ← the full feature list (the README keeps the short version and links here)
 docs/i18n/           ← README.<lang>.md: the README front page in 15 languages, generated: edit the template and
                        texts in scripts/readme-i18n/ (gen.py, <lang>.py, extra.py) and run `python3 scripts/readme-i18n/gen.py`;
@@ -101,8 +131,8 @@ web/                 ← Svelte 5 + Vite + TS UI (ADR-0007); `web/dist` is embed
   src/lib/           ← api client, live/session stores, router, components (Dialog, ConfirmButton, …)
   src/lib/reply.ts   ← read every list in a reply with list() (null or a missing field is []), show every
                        error with errorText() (never String(e)), judge per-host results with allFailed()
-  src/lib/pages/     ← Overview, MachinePage (#console|#settings|#hardware|#snapshots|#backups, and #advanced with
-                       #changes|#timeline|#firewall|#xml), NewMachine, Import, Storage, Networks, Hardware (host PCI/USB), Backups,
+  src/lib/pages/     ← Overview, ContainersPage + ContainerPage (Docker, Podman, containerd), HypervisorsPage + HypervisorMachinePage, MachinePage (#console|#settings|#hardware|#snapshots|#backups, and #advanced with
+                       #changes|#timeline|#firewall|#xml), NewMachine, Import, PlatformImportPage, Storage, Networks, Hardware (host PCI/USB), Backups,
                        Alerts, Account (own role, 2FA, API tokens), HostSettings (/settings: updates, sign-in, quotas,
                        integrations, setup), Setup, Console (full-screen /console/<uuid>), Login; the grouped pages
                        (Operations, Datacenter, Self-service in components/Sidebar.svelte) are the rest

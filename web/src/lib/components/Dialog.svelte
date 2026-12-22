@@ -120,6 +120,9 @@
     padding: var(--space-3) var(--card-pad);
     border-top: var(--border-w) solid var(--border);
   }
+  footer :global(.ui-btn.ghost:not(:hover)) {
+    color: var(--text);
+  }
   @keyframes pop {
     from {
       opacity: 0;
