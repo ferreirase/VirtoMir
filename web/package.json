@@ -24,8 +24,8 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.1",
-    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "@lucide/svelte": "^1.92.0",
     "@novnc/novnc": "^1.7.0",
     "@spice-project/spice-html5": "0.2.1",

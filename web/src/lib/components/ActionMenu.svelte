@@ -191,7 +191,7 @@
   }
   .item.armed {
     background: var(--danger);
-    color: #fff;
+    color: var(--on-status);
     font-weight: 600;
   }
   @keyframes pop {

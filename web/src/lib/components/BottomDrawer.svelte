@@ -259,7 +259,7 @@
   }
   .st.succeeded {
     background: var(--ok);
-    color: #fff;
+    color: var(--on-status);
   }
   .st.failed {
     background: var(--cadmium);

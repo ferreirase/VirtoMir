@@ -670,8 +670,8 @@
     min-width: 20px;
     padding: 0 5px;
     border: 1px solid var(--ink);
-    background: var(--ochre);
-    color: var(--ink);
+    background: var(--warn-soft);
+    color: var(--warn);
     font-family: var(--font-mono);
     font-size: 11px;
     text-align: center;

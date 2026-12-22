@@ -232,7 +232,7 @@
   }
   .danger-confirm {
     background: var(--danger);
-    color: #fff;
+    color: var(--on-status);
     border: 1px solid var(--ink);
     box-shadow: 2px 2px 0 var(--ink);
     display: inline-flex;

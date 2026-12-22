@@ -1,8 +1,8 @@
-// Archivo (OFL, variable width) for headlines and controls, IBM Plex Mono (OFL) for numbers
-// and code; body text uses the system's Arial/Helvetica on purpose (ADR-0038).
-import '@fontsource-variable/archivo/standard.css'
-import '@fontsource/ibm-plex-mono/400.css'
-import '@fontsource/ibm-plex-mono/500.css'
+// Geist (OFL) for the interface, Geist Mono (OFL) for numbers, addresses and logs. Served by
+// virtomird itself: the content security policy allows no font CDN.
+import '@fontsource-variable/geist'
+import '@fontsource-variable/geist-mono'
+import './tokens.css'
 import './app.css'
 import { mount } from 'svelte'
 import App from './App.svelte'

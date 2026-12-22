@@ -107,7 +107,7 @@
   }
   .x:hover {
     background: var(--danger);
-    color: #fff;
+    color: var(--on-status);
   }
   .body {
     display: flex;

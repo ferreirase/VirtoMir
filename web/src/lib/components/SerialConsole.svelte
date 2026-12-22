@@ -24,10 +24,26 @@
   function colors() {
     const css = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
     return {
-      background: css('--bg-elev'),
-      foreground: css('--text'),
-      cursor: css('--accent'),
-      selectionBackground: css('--accent-soft'),
+      background: css('--term-bg'),
+      foreground: css('--term-fg'),
+      cursor: css('--term-cursor'),
+      selectionBackground: css('--term-selection'),
+      black: css('--term-black'),
+      red: css('--term-red'),
+      green: css('--term-green'),
+      yellow: css('--term-yellow'),
+      blue: css('--term-blue'),
+      magenta: css('--term-magenta'),
+      cyan: css('--term-cyan'),
+      white: css('--term-white'),
+      brightBlack: css('--term-bright-black'),
+      brightRed: css('--term-bright-red'),
+      brightGreen: css('--term-bright-green'),
+      brightYellow: css('--term-bright-yellow'),
+      brightBlue: css('--term-bright-blue'),
+      brightMagenta: css('--term-bright-magenta'),
+      brightCyan: css('--term-bright-cyan'),
+      brightWhite: css('--term-bright-white'),
     }
   }
 
@@ -198,7 +214,7 @@
     flex: 1;
     min-height: 460px;
     padding: 8px;
-    background: var(--bg-elev);
+    background: var(--term-bg);
   }
   .standalone .term {
     min-height: 0;

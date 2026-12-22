@@ -361,7 +361,7 @@
   .menu-item.armed {
     background: var(--danger);
     border-color: var(--ink);
-    color: #fff;
+    color: var(--on-status);
   }
   .menu-item.armed .sub {
     color: #fff;

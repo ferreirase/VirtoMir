@@ -471,7 +471,7 @@
   }
   .tb.icon.recording {
     background: var(--danger);
-    color: #fff;
+    color: var(--on-status);
     border-color: var(--danger);
     animation: blink 1s infinite;
   }

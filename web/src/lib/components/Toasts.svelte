@@ -119,7 +119,7 @@
   .act.danger {
     background: var(--danger);
     border-color: transparent;
-    color: #fff;
+    color: var(--on-status);
   }
   .close {
     align-self: flex-start;

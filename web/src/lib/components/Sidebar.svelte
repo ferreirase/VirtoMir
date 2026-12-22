@@ -325,19 +325,6 @@
     isolation: isolate;
     overflow: hidden;
   }
-  /* A painted stroke behind the wordmark (Kline). */
-  .brand::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    right: -30px;
-    bottom: 4px;
-    width: 150px;
-    height: 16px;
-    background: var(--cadmium);
-    -webkit-mask: var(--brush-stroke) no-repeat center / 100% 100%;
-    mask: var(--brush-stroke) no-repeat center / 100% 100%;
-  }
   .brand img {
     border: 2px solid #f4f1e8;
   }

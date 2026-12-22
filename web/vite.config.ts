@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { writeFileSync } from 'node:fs'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig, type Plugin } from 'vite'
@@ -20,6 +21,8 @@ const api = process.env.VIRTOMIR_API ?? 'https://192.168.77.10:8420'
 export default defineConfig(({ mode }) => ({
   base: mode === 'demo' ? (process.env.DEMO_BASE ?? '/') : '/',
   plugins: [svelte(), keepGitkeep],
+  // tokens.test.ts reads the stylesheets; without this Vitest hands them over empty.
+  test: { css: true },
   server: {
     // secure: false — the dev host serves a self-signed certificate.
     proxy: { '/api': { target: api, changeOrigin: true, secure: false } },

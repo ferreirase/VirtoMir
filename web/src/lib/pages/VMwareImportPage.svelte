@@ -1191,7 +1191,7 @@
   }
   .step-pill.completed .num {
     background: var(--ok);
-    color: #fff;
+    color: var(--on-status);
   }
 
   /* Cards */

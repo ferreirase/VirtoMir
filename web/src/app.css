@@ -1,166 +1,5 @@
-/* VirtoMir design tokens + base styles. Components use only these variables.
- *
- * Visual language (ADR-0038): brutalism × abstract expressionism.
- *  - Brutalism: raw concrete and paper, ink-black 2 px frames, square corners, heavy condensed
- *    headlines over a plain system body face, structure shown not hidden. Controls borrow the
- *    honesty of the 90s desktop — raised buttons, sunken fields — without its costume (no
- *    blue title bars, no system grey).
- *  - Abstract expressionism: colour arrives as painted fields with torn, brushed edges
- *    (Rothko) and black gestural strokes (Kline). Each page has its own field colour; charts
- *    draw from the same pigments: cobalt, cadmium red, ochre, viridian.
- */
-
-:root {
-  --font-sans: Arial, 'Helvetica Neue', Helvetica, 'Liberation Sans', sans-serif;
-  --font-display: 'Archivo Variable', 'Arial Narrow', Arial, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
-
-  --radius-sm: 0;
-  --radius: 0;
-  --radius-lg: 0;
-
-  --ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
-  --dur-fast: 60ms;
-  --dur: 120ms;
-
-  --sidebar-w: 236px;
-  --frame: 2px;
-  --hazard: #e0b015;
-
-  /* Pigments (same in both themes; the paper underneath changes). */
-  --cobalt: #2343b8;
-  --cadmium: #c62a1f;
-  --ochre: #d9a514;
-  --viridian: #1e7d57;
-
-  /* Brushed-edge shapes, used as masks so their colour can follow the theme. */
-  --brush-field: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cfilter id='r' x='-5%25' y='-20%25' width='110%25' height='140%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035 0.22' numOctaves='3' seed='7'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='16'/%3E%3C/filter%3E%3Crect x='10' y='14' width='380' height='72' fill='white' filter='url(%23r)'/%3E%3C/svg%3E");
-  --brush-stroke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'%3E%3Cfilter id='s' x='-5%25' y='-50%25' width='110%25' height='200%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.06 0.6' numOctaves='2' seed='3'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='10'/%3E%3C/filter%3E%3Cpath d='M8 24 C 90 12, 220 30, 392 14' stroke='white' stroke-width='14' fill='none' stroke-linecap='square' filter='url(%23s)'/%3E%3C/svg%3E");
-}
-
-:root,
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #1b1a18; /* night concrete */
-  --bg-elev: #0f0e0d; /* sunken wells and fields */
-  --surface: #262421;
-  --surface-2: #2e2b27;
-  --surface-hover: #37332e;
-  --border: #45403a;
-  --border-strong: #000;
-  --border-active: #ece6d8;
-  --text: #ece6d8; /* raw paper */
-  --text-2: #b4ac9c;
-  --text-3: #80786a;
-  --accent: #4d6bff; /* cobalt, lifted for the dark */
-  --accent-strong: #7088ff;
-  --accent-soft: rgba(77, 107, 255, 0.18);
-  --accent-contrast: #fff;
-  --accent-2: #e3b22c; /* ochre */
-  --primary: #e3b22c;
-  --primary-text: #000;
-  --ok: #3fae7c;
-  --warn: #e3b22c;
-  --danger: #e2483c;
-  --danger-soft: rgba(226, 72, 60, 0.16);
-  --info: #4d6bff;
-  --idle: #6e675b;
-  --skeleton: #37332e;
-  --field: var(--cobalt);
-  --invert-bg: #ece6d8; /* selection: paper on night concrete */
-  --invert-fg: #000;
-
-  --ink: #000;
-  --hi: #4f4a42; /* lit bevel edge */
-  --lo: #000; /* shadowed bevel edge */
-  --metal: var(--surface-2);
-  --metal-hover: var(--surface-hover);
-  --metal-pressed: var(--bg-elev);
-  --metal-head: #000;
-  --metal-accent: var(--primary);
-  --bevel: inset 1px 1px 0 var(--hi), inset -1px -1px 0 var(--lo);
-  --bevel-in: inset 1px 1px 0 var(--lo), inset -1px -1px 0 var(--hi);
-  --shadow-hard: 4px 4px 0 var(--ink);
-  --shadow-pop: 6px 6px 0 var(--ink);
-  --shadow: 6px 6px 0 var(--ink);
-  --brushed: none;
-}
-
-:root[data-theme='light'] {
-  color-scheme: light;
-  --bg: #c9c4b8; /* concrete */
-  --bg-elev: #f4f1e8; /* paper: fields and wells */
-  --surface: #dcd7cb;
-  --surface-2: #e6e1d6;
-  --surface-hover: #eeeae0;
-  --border: #8f897d;
-  --border-strong: #111;
-  --border-active: #111;
-  --text: #111;
-  --text-2: #3e3a33;
-  --text-3: #6b665c;
-  --accent: #2343b8; /* cobalt */
-  --accent-strong: #172f8a;
-  --accent-soft: rgba(35, 67, 184, 0.13);
-  --accent-contrast: #fff;
-  --accent-2: #c62a1f; /* cadmium */
-  --primary: #111;
-  --primary-text: #f4f1e8;
-  --ok: #1e7d57;
-  --warn: #a8780a;
-  --danger: #c62a1f;
-  --danger-soft: rgba(198, 42, 31, 0.12);
-  --info: #2343b8;
-  --idle: #8f897d;
-  --skeleton: #e6e1d6;
-  --field: var(--cobalt);
-  --invert-bg: #111; /* selection: ink on concrete */
-  --invert-fg: #f4f1e8;
-
-  --ink: #111;
-  --hi: #fbf8f0;
-  --lo: #6b665c;
-  --metal: var(--surface);
-  --metal-hover: var(--surface-hover);
-  --metal-pressed: var(--surface-2);
-  --metal-head: #111;
-  --metal-accent: var(--primary);
-  --bevel: inset 1px 1px 0 var(--hi), inset -1px -1px 0 var(--lo);
-  --bevel-in: inset 1px 1px 0 var(--lo), inset -1px -1px 0 var(--hi);
-  --shadow-hard: 4px 4px 0 var(--ink);
-  --shadow-pop: 6px 6px 0 var(--ink);
-  --shadow: 6px 6px 0 var(--ink);
-  --brushed: none;
-}
-
-/* Each page paints its own field colour (Rothko). */
-[data-page='overview'],
-[data-page='machine'] {
-  --field: var(--cobalt);
-}
-[data-page='machines'],
-[data-page='new'],
-[data-page='import'],
-[data-page='vmware-import'] {
-  --field: var(--ochre);
-}
-[data-page='storage'],
-[data-page='backups'] {
-  --field: var(--viridian);
-}
-[data-page='networks'],
-[data-page='hardware'] {
-  --field: var(--cadmium);
-}
-[data-page='alerts'],
-[data-page='activity'],
-[data-page='reports'] {
-  --field: var(--ochre);
-}
-[data-page='cluster'],
-[data-page='account'] {
-  --field: var(--cadmium);
-}
+/* VirtoMir base styles and shared classes. Tokens live in tokens.css.
+ * The shared controls below keep their old shapes until they are redesigned. */
 
 *,
 *::before,
@@ -175,47 +14,42 @@ body {
 }
 
 body {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    var(--bg);
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  /* Live numbers must not shift while they update. */
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
 h3 {
-  font-family: var(--font-display);
-  font-stretch: 75%;
-  letter-spacing: -0.01em;
-}
-h2 {
-  font-weight: 800;
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-tight);
+  line-height: var(--lh-snug);
 }
 
-button {
-  font: inherit;
-  color: inherit;
-}
-
+button,
 input,
 select,
 textarea {
   font: inherit;
+  font-variant-numeric: inherit;
   color: inherit;
 }
 
 :focus-visible {
-  outline: 2px dashed var(--text);
+  outline: var(--focus-w) solid var(--border-focus);
   outline-offset: 2px;
 }
 
 a {
   color: var(--accent);
   text-decoration: underline;
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: 1px;
   text-underline-offset: 2px;
 }
 a.ui-btn,
@@ -233,54 +67,69 @@ a.chip {
 }
 
 ::selection {
-  background: var(--ochre);
-  color: #000;
+  background: var(--accent-soft);
+  color: var(--text);
 }
 
 * {
-  scrollbar-color: var(--text-3) var(--bg-elev);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
-/* Page header: a heavy condensed title on a brushed colour field. */
+/* Type scale */
+.t-page-title {
+  font-size: var(--fs-page-title);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-tight);
+}
+.t-card-title {
+  font-size: var(--fs-card-title);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-snug);
+}
+.t-kpi {
+  font-family: var(--font-mono);
+  font-size: var(--fs-kpi);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-tight);
+}
+.t-body {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.t-table-label {
+  color: var(--text-3);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-snug);
+}
+.t-micro {
+  color: var(--text-3);
+  font-size: var(--fs-micro);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--ls-wide);
+}
+
+/* Page header */
 
 .page-head {
-  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 28px;
-  padding: 6px 0 16px;
-  border-bottom: var(--frame) solid var(--ink);
-  isolation: isolate;
-}
-.page-head::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  top: -10px;
-  left: -18px;
-  width: min(420px, 70%);
-  height: 74px;
-  background: var(--field);
-  opacity: 0.9;
-  -webkit-mask: var(--brush-field) no-repeat center / 100% 100%;
-  mask: var(--brush-field) no-repeat center / 100% 100%;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
 }
 .page-head h1 {
-  margin: 0 0 10px;
-  color: #fff;
-  font-size: 40px;
-  font-weight: 900;
-  font-stretch: 62%;
-  line-height: 1;
-  letter-spacing: -0.01em;
-  text-shadow: 2px 2px 0 #000;
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-page-title);
+  line-height: var(--lh-tight);
   overflow-wrap: anywhere;
 }
 .page-head .lead {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   max-width: 720px;
   color: var(--text-2);
 }
@@ -376,7 +225,7 @@ a.chip:hover {
 }
 .ui-btn.danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--on-status);
 }
 .ui-btn.danger-soft {
   background: var(--danger-soft);
@@ -577,7 +426,7 @@ input[type='radio'] {
 }
 .badge-brutal.ok {
   background: var(--ok);
-  color: #fff;
+  color: var(--on-status);
 }
 .badge-brutal.warn {
   background: var(--ochre);
@@ -585,7 +434,7 @@ input[type='radio'] {
 }
 .badge-brutal.danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--on-status);
 }
 .badge-brutal.accent {
   background: var(--accent);
@@ -602,22 +451,9 @@ input[type='radio'] {
   color: #fff;
 }
 
-/* A black gestural stroke (Kline) under a section title: <h2 class="stroke">. */
-.stroke {
-  position: relative;
-  isolation: isolate;
-}
-.stroke::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  left: -4px;
-  bottom: -6px;
-  width: min(220px, 100%);
-  height: 12px;
-  background: var(--accent-2);
-  -webkit-mask: var(--brush-stroke) no-repeat center / 100% 100%;
-  mask: var(--brush-stroke) no-repeat center / 100% 100%;
+/* Segmented choices have a fixed height: a long label moves to the next row instead of spilling. */
+.seg button {
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

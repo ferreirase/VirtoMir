@@ -511,9 +511,9 @@
     color: var(--text);
   }
   .pill.active {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--surface);
+    background: var(--invert-bg);
+    border-color: var(--invert-bg);
+    color: var(--invert-fg);
   }
   .search-wrap {
     position: relative;
@@ -611,7 +611,7 @@
   .type-badge.iso {
     background: color-mix(in srgb, var(--ochre) 14%, var(--surface));
     border-color: color-mix(in srgb, var(--ochre) 35%, transparent);
-    color: var(--ochre);
+    color: var(--warn);
   }
   .type-badge.image {
     background: color-mix(in srgb, var(--blue, #3b82f6) 12%, var(--surface));
