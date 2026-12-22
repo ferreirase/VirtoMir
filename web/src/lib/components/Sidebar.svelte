@@ -144,6 +144,26 @@
   // Lists grow and shrink with the panel. Script transitions ignore the stylesheet's reduced-motion rule.
   const unfold = { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280, easing: cubicOut }
 
+  // The rail hides the sub-lists, so the browser clamps the scroll position: remember it and put it
+  // back on reopening, frame by frame while the lists grow to their full height again.
+  let list = $state<HTMLElement>()
+  let kept = 0
+  let restoring = false
+  $effect(() => {
+    if (nav.mode !== 'full' || !list) return
+    const el = list
+    const until = performance.now() + unfold.duration + 100
+    let frame = 0
+    restoring = true
+    const step = () => {
+      el.scrollTop = kept
+      if (performance.now() < until) frame = requestAnimationFrame(step)
+      else restoring = false
+    }
+    step()
+    return () => cancelAnimationFrame(frame)
+  })
+
   // The phone drawer takes the focus while open and gives it back to its button.
   let drawer = $state<HTMLElement>()
   let wasOpen = false
@@ -255,7 +275,7 @@
     </div>
   {/if}
 
-  <nav aria-label={t('Main')}>
+  <nav aria-label={t('Main')} bind:this={list} onscroll={() => nav.mode === 'full' && !restoring && (kept = list!.scrollTop)}>
     {#each sections as section (section.label)}
     <p class="section">{section.label}</p>
     {#each section.items as n (n.name)}
