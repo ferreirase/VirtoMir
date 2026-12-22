@@ -4,7 +4,7 @@
   // what the host reports is shown: no sensors, no sensor rows.
   import Server from '@lucide/svelte/icons/server'
   import Thermometer from '@lucide/svelte/icons/thermometer'
-  import Fan from '@lucide/svelte/icons/fan'
+  import LoaderPinwheel from '@lucide/svelte/icons/loader-pinwheel'
   import Zap from '@lucide/svelte/icons/zap'
   import ExternalLink from '@lucide/svelte/icons/external-link'
   import Wrench from '@lucide/svelte/icons/wrench'
@@ -90,10 +90,16 @@
     </div>
     <div class="readings">
       {#if hottest}
-        <span class="r {level(hottest)}" title="{hottest.chip}: {hottest.label}"><Thermometer size={14} /> {hottest.value.toFixed(0)} °C <span class="muted">{t('max of {n}', { n: temps.length })}</span></span>
+        <span class="r {level(hottest)}" title="{hottest.chip}: {hottest.label}">
+          <Thermometer size={16}>
+            <circle cx="12" cy="18" r="3" stroke="none" fill="var(--danger)" />
+            <path class="mercury" d="M12 18V4" stroke="var(--danger)" />
+          </Thermometer>
+          {hottest.value.toFixed(0)}°C <span class="muted">{t('max of {n}', { n: temps.length })}</span>
+        </span>
       {/if}
-      {#if fans.length}<span class="r"><Fan size={14} /> {fans.map((f) => f.value.toFixed(0)).join(' / ')} RPM</span>{/if}
-      {#if power.length}<span class="r"><Zap size={14} /> {power.reduce((n, p) => n + p.value, 0).toFixed(0)} W</span>{/if}
+      {#if fans.length}<span class="r"><LoaderPinwheel size={16} class={fans.some((f) => f.value > 0) ? 'spinning' : ''} /> {fans.map((f) => f.value.toFixed(0)).join(' / ')} RPM</span>{/if}
+      {#if power.length}<span class="r"><Zap size={16} class="power-bolt" /> {power.reduce((n, p) => n + p.value, 0).toFixed(0)} W</span>{/if}
       {#if c && !c.sensors.length}<span class="muted small">{t('No sensors reported (install lm-sensors drivers, or this is a VM)')}</span>{/if}
     </div>
     <div class="acts">
@@ -172,6 +178,35 @@
     font-size: var(--fs-small);
     font-weight: var(--fw-medium);
     white-space: nowrap;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .r :global(.spinning) {
+      animation: rotate 0.8s linear infinite;
+    }
+    .r :global(.power-bolt) {
+      stroke: var(--term-black);
+      stroke-width: 1.5;
+      animation: power-pulse 2.5s ease-in-out infinite;
+    }
+    .mercury {
+      transform-origin: 12px 18px;
+      animation: rise 1.8s ease-in-out infinite alternate;
+    }
+  }
+  @keyframes rotate {
+    to { transform: rotate(1turn); }
+  }
+  @keyframes power-pulse {
+    0%, 8%, 24%, 32%, 48%, 100% { fill: var(--term-bright-yellow); }
+    16%, 40% {
+      fill: var(--term-bright-white);
+      transform: scale(1.2);
+      filter: drop-shadow(0 0 3px var(--term-yellow));
+    }
+  }
+  @keyframes rise {
+    from { transform: scaleY(0.2); }
+    to { transform: scaleY(1); }
   }
   .r.warn,
   .sensors .warn {

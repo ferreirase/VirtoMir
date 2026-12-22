@@ -187,6 +187,12 @@
 </div>
 
 <style>
+  .live {
+    min-height: var(--control-h);
+    padding-inline: var(--space-4);
+    gap: var(--space-3);
+    justify-content: center;
+  }
   .ov {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

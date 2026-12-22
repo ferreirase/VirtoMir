@@ -19,6 +19,6 @@
   let look = $derived(LOOK[state] ?? LOOK.unknown)
 </script>
 
-<StatusBadge tone={look.tone} busy={!!progress} pulse={look.tone === 'ok'} title={t('libvirt state: {state}', { state: state })}>
+<StatusBadge tone={look.tone} busy={!!progress} title={t('libvirt state: {state}', { state: state })}>
   {progress ?? look.label}
 </StatusBadge>
