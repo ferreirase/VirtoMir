@@ -5,6 +5,7 @@
   import { untrack } from 'svelte'
   import { XS } from '../live.svelte'
   import { theme } from '../theme.svelte'
+  import { cssVar } from '../ui/chart'
 
   interface Props {
     data: (number | null)[]
@@ -15,7 +16,7 @@
     height?: number
     max?: number
   }
-  let { data, tick, color = '--accent', height = 32, max = 100 }: Props = $props()
+  let { data, tick, color = '--chart-2', height = 32, max = 100 }: Props = $props()
 
   let el: HTMLDivElement
   let plot: uPlot | undefined
@@ -28,7 +29,7 @@
 
   $effect(() => {
     void theme.resolved // re-create with the new palette when the theme changes
-    const stroke = getComputedStyle(el).getPropertyValue(color).trim() || '#3ad1b6'
+    const stroke = cssVar(el, color)
     const opts: uPlot.Options = {
       width: el.clientWidth || 120,
       height,

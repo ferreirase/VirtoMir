@@ -82,15 +82,15 @@
       <Server size={22} />
       <div class="txt">
         <strong>{hostname}</strong>
-        <span class="muted">{model}{c?.chassisType ? ` · ${c.chassisType}` : ''}{c?.virtual ? ' · virtual machine (nested)' : ''}</span>
+        <span class="muted">{model}{c?.chassisType ? ` · ${c.chassisType}` : ''}{c?.virtual ? ` · ${t('virtual machine (nested)')}` : ''}</span>
         <span class="muted mono small">
-          {#if c?.serial}S/N {c.serial} · {/if}{#if c?.biosVersion}BIOS {c.biosVersion}{c.biosDate ? ` (${c.biosDate})` : ''} · {/if}{c?.os ?? ''}{c?.kernel ? ` · kernel ${c.kernel}` : ''}{c?.uptimeSec ? ` · up ${uptime(c.uptimeSec)}` : ''}
+          {#if c?.serial}S/N {c.serial} · {/if}{#if c?.biosVersion}BIOS {c.biosVersion}{c.biosDate ? ` (${c.biosDate})` : ''} · {/if}{c?.os ?? ''}{c?.kernel ? ` · kernel ${c.kernel}` : ''}{c?.uptimeSec ? ` · ${t('up {time}', { time: uptime(c.uptimeSec) })}` : ''}
         </span>
       </div>
     </div>
     <div class="readings">
       {#if hottest}
-        <span class="r {level(hottest)}" title="{hottest.chip}: {hottest.label}"><Thermometer size={14} /> {hottest.value.toFixed(0)} °C <span class="muted">max of {temps.length}</span></span>
+        <span class="r {level(hottest)}" title="{hottest.chip}: {hottest.label}"><Thermometer size={14} /> {hottest.value.toFixed(0)} °C <span class="muted">{t('max of {n}', { n: temps.length })}</span></span>
       {/if}
       {#if fans.length}<span class="r"><Fan size={14} /> {fans.map((f) => f.value.toFixed(0)).join(' / ')} RPM</span>{/if}
       {#if power.length}<span class="r"><Zap size={14} /> {power.reduce((n, p) => n + p.value, 0).toFixed(0)} W</span>{/if}
@@ -110,7 +110,7 @@
           {ksm.active ? t('KSM: {saved} saved', { saved: formatBytes(ksm.savedBytes) }) : t('KSM: Off')}
         </button>
       {/if}
-      {#if c?.sensors.length}<button class="ui-btn sm ghost" onclick={() => (showAll = !showAll)}>{showAll ? 'Hide sensors' : t('All sensors')}</button>{/if}
+      {#if c?.sensors.length}<button class="ui-btn sm ghost" onclick={() => (showAll = !showAll)}>{showAll ? t('Hide sensors') : t('All sensors')}</button>{/if}
       {#if cluster.clustered && session.can('admin')}<button class="ui-btn sm" onclick={() => (evacuating = true)}><Wrench size={13} /> {t('Maintenance…')}</button>{/if}
     </div>
 
@@ -127,18 +127,86 @@
 <EvacuateDialog bind:open={evacuating} />
 
 <style>
-  .chassis { display: grid; grid-template-columns: 1fr auto auto; gap: 12px 20px; align-items: center; padding: 12px 16px; margin-bottom: 14px; }
-  .id { display: flex; gap: 12px; align-items: center; min-width: 0; }
-  .txt { display: flex; flex-direction: column; min-width: 0; }
-  .txt span { overflow: hidden; text-overflow: ellipsis; }
-  .readings { display: flex; gap: 14px; flex-wrap: wrap; }
-  .r { display: inline-flex; gap: 5px; align-items: center; font: 600 13px var(--font-mono); }
-  .r.warn, .sensors .warn { color: var(--warn); }
-  .r.danger, .sensors .danger { color: var(--danger); }
-  .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-  .acts .active { color: var(--accent); border-color: var(--accent); }
-  .sensors { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px 16px; font-size: 12px; border-top: 1px solid var(--border); padding-top: 8px; }
-  .muted { color: var(--text-2); }
-  .small { font-size: 11px; }
-  @media (max-width: 900px) { .chassis { grid-template-columns: 1fr; } .acts { justify-content: flex-start; } }
+  .chassis {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+    margin-bottom: var(--grid-gap);
+    padding: var(--space-4) var(--card-pad);
+  }
+  .id {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    color: var(--text-3);
+  }
+  .txt {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    color: var(--text);
+  }
+  .txt span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .readings,
+  .acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .readings {
+    gap: var(--space-4);
+  }
+  .acts {
+    justify-content: flex-end;
+  }
+  .r {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-medium);
+    white-space: nowrap;
+  }
+  .r.warn,
+  .sensors .warn {
+    color: var(--warn);
+  }
+  .r.danger,
+  .sensors .danger {
+    color: var(--danger);
+  }
+  .acts .active {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .sensors {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+    gap: var(--space-1) var(--space-4);
+    padding-top: var(--space-2);
+    border-top: var(--border-w) solid var(--border);
+    font-size: var(--fs-label);
+  }
+  .muted {
+    color: var(--text-2);
+    font-size: var(--fs-small);
+  }
+  .small {
+    font-size: var(--fs-micro);
+  }
+  @media (max-width: 1200px) {
+    .chassis {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .acts {
+      justify-content: flex-start;
+    }
+  }
 </style>

@@ -7,6 +7,7 @@
   import { api, errorText, type HistoryRange, type HistoryResult } from '../api'
   import { theme } from '../theme.svelte'
   import { formatBps, formatPercent } from '../format'
+  import { axisFont, cssVar, valueAxis } from '../ui/chart'
 
   interface Line {
     key: string
@@ -29,7 +30,7 @@
   let el = $state<HTMLDivElement>()
   let data = $state.raw<HistoryResult | null>(null)
   let error = $state('')
-  let hover = $state<{ t: number; vals: (number | null)[] } | null>(null)
+  let hover = $state<{ t: number; vals: (number | null)[]; x: number; flip: boolean } | null>(null)
 
   const fmt = (v: number | null | undefined) =>
     v === null || v === undefined ? '—' : unit === 'percent' ? `${formatPercent(v)} %` : formatBps(v)
@@ -82,24 +83,20 @@
   )
   let empty = $derived(!!data && stats.every((s) => !s.any))
 
-  function css(name: string) {
-    return el ? getComputedStyle(el).getPropertyValue(name).trim() : ''
-  }
-
   $effect(() => {
     void theme.resolved
     if (!el || !data) return
     const d = data
     const xs = Array.from({ length: d.series[id(lines[0])]?.length ?? 0 }, (_, i) => d.start + i * d.step)
     const ys = lines.map((l) => d.series[id(l)] ?? xs.map(() => null))
-    const [grid, text] = [css('--border'), css('--text-3')]
-    const font = '10.5px ' + css('--font-mono')
+    const [grid, text, font] = [cssVar(el, '--chart-grid'), cssVar(el, '--text-3'), axisFont(el)]
+    const host = el
     const opts: uPlot.Options = {
       width: el.clientWidth || 400,
       height,
-      padding: [8, 8, 0, 0],
+      padding: [8, 24, 0, 0],
       legend: { show: false },
-      cursor: { points: { show: false }, drag: { x: false, y: false } },
+      cursor: { y: false, points: { show: false }, drag: { x: false, y: false } },
       select: { show: false, left: 0, top: 0, width: 0, height: 0 },
       scales: {
         x: { time: true },
@@ -121,24 +118,12 @@
               ),
             ),
         },
-        {
-          stroke: text,
-          font,
-          size: 64,
-          gap: 4,
-          ticks: { show: false },
-          grid: { stroke: grid, width: 1 },
-          splits: (u) => {
-            const top = u.scales.y.max ?? 100
-            return [0, top / 2, top]
-          },
-          values: (_u, splits) => splits.map((v) => (v === 0 ? '0' : unit === 'percent' ? `${Math.round(v)}%` : formatBps(v))),
-        },
+        valueAxis(host, (v) => (unit === 'percent' ? `${Math.round(v)}%` : formatBps(v)), 100),
       ],
       series: [
         {},
         ...lines.map((l, i) => {
-          const c = css(l.color)
+          const c = cssVar(host, l.color)
           return {
             stroke: c,
             width: 1.5,
@@ -153,12 +138,13 @@
         setCursor: [
           (u) => {
             const i = u.cursor.idx
-            hover = i === null || i === undefined ? null : { t: xs[i], vals: ys.map((s) => s[i] ?? null) }
+            const x = u.over.offsetLeft + (u.cursor.left ?? 0)
+            hover = i === null || i === undefined ? null : { t: xs[i], vals: ys.map((s) => s[i] ?? null), x, flip: x > u.width / 2 }
           },
         ],
       },
     }
-    const plot = new uPlot(opts, [xs, ...ys] as uPlot.AlignedData, el)
+    const plot = new uPlot(opts, [xs, ...ys] as uPlot.AlignedData, host)
     const ro = new ResizeObserver(() => el && plot.setSize({ width: el.clientWidth, height }))
     ro.observe(el)
     return () => {
@@ -172,16 +158,15 @@
 </script>
 
 <div class="hist">
-  <header>
-    <span class="title">{title}</span>
-    <span class="legend">
+  <header class="chart-head">
+    <span class="chart-title">{title}</span>
+    <span class="chart-legend">
       {#each lines as l, i (id(l))}
-        <span class="key" class:dashed={l.dashed} style:--c="var({l.color})">
+        <span class="chart-key" class:dashed={l.dashed} style:--c="var({l.color})">
           <i></i>{l.label}
-          <b class="mono">{hover ? fmt(hover.vals[i]) : stats[i]?.any ? t('avg {avg} · max {max}', { avg: fmt(stats[i].avg), max: fmt(stats[i].max) }) : '—'}</b>
+          <b>{stats[i]?.any ? t('avg {avg} · max {max}', { avg: fmt(stats[i].avg), max: fmt(stats[i].max) }) : '—'}</b>
         </span>
       {/each}
-      {#if hover}<span class="when mono">{when(hover.t)}</span>{/if}
     </span>
   </header>
   {#if error}
@@ -189,6 +174,14 @@
   {:else}
     <div class="wrap">
       <div class="plot" bind:this={el} style:height="{height}px"></div>
+      {#if hover}
+        <div class="tip" class:flip={hover.flip} style:left="{hover.x}px">
+          <span class="when">{when(hover.t)}</span>
+          {#each lines as l, i (id(l))}
+            <span class="chart-key" class:dashed={l.dashed} style:--c="var({l.color})"><i></i>{l.label} <b>{fmt(hover.vals[i])}</b></span>
+          {/each}
+        </div>
+      {/if}
       {#if !data}<div class="msg">{t('Loading…')}</div>{:else if empty}<div class="msg">{t('No data for this period yet — history starts when VirtoMir sees the machine running.')}</div>{/if}
     </div>
   {/if}
@@ -198,46 +191,6 @@
   .hist {
     min-width: 0;
   }
-  header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 6px;
-  }
-  .title {
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .legend {
-    display: flex;
-    gap: 14px;
-    flex-wrap: wrap;
-    align-items: baseline;
-  }
-  .key {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--text-3);
-    font-size: 12px;
-  }
-  .key i {
-    width: 12px;
-    border-top: 2px solid var(--c);
-  }
-  .key.dashed i {
-    border-top-style: dashed;
-  }
-  .key b {
-    color: var(--text);
-    font-weight: 500;
-  }
-  .when {
-    color: var(--text-3);
-    font-size: 11.5px;
-  }
   .wrap {
     position: relative;
   }
@@ -245,17 +198,45 @@
     width: 100%;
     overflow: hidden;
   }
+  .plot :global(.u-cursor-x) {
+    border-color: var(--border-strong);
+  }
+  .tip {
+    position: absolute;
+    top: var(--space-2);
+    z-index: var(--z-sticky);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-left: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .tip.flip {
+    margin-left: calc(-1 * var(--space-3));
+    translate: -100%;
+  }
+  .when {
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: var(--fs-micro);
+  }
   .msg {
     position: absolute;
-    inset: 0 0 18px 68px;
+    inset: 0 0 18px 64px;
     display: grid;
     place-items: center;
-    padding: 0 16px;
-    border: 1px dashed var(--border);
+    padding: 0 var(--space-4);
+    border: var(--border-w) dashed var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface);
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-label);
     text-align: center;
   }
   .msg.err {

@@ -3,7 +3,8 @@
   // "Would N more machines fit?" from real numbers: every reachable member's CPUs and memory,
   // what its running machines are given, and the free space of the storage pools. The N+1
   // check asks whether everything still fits when the biggest host is down.
-  import Calculator from '@lucide/svelte/icons/calculator'
+  import Card from '../ui/Card.svelte'
+  import Input from '../ui/Input.svelte'
   import { api, onHost, type HostInfo, type Pool } from '../api'
   import { cluster } from '../cluster.svelte'
   import { live } from '../live.svelte'
@@ -13,10 +14,10 @@
   let storageFree = $state(0)
   let loaded = $state(false)
 
-  let newVms = $state(4)
-  let vcpuEach = $state(2)
-  let ramEachGiB = $state(4)
-  let diskEachGiB = $state(40)
+  let newVms = $state<number>(4)
+  let vcpuEach = $state<number>(2)
+  let ramEachGiB = $state<number>(4)
+  let diskEachGiB = $state<number>(40)
 
   async function load() {
     const members = cluster.clustered ? cluster.members.filter((m) => m.reachable) : [{ id: '', name: live.host?.hostname ?? 'this host' }]
@@ -69,14 +70,15 @@
   let nPlusOne = $derived(hosts.length > 1 && alloc + addMem <= totMem - biggest)
 </script>
 
-<section class="ui-panel cap">
-  <header><h2><Calculator size={16} /> {t('Would more machines fit?')}</h2>
-    <span class="muted">{t('{length} host{v} · from live numbers', { length: hosts.length, v: hosts.length === 1 ? '' : 's' })}</span></header>
+<Card
+  title={t('Would more machines fit?')}
+  subtitle={t('{length} host{v} · from live numbers', { length: hosts.length, v: hosts.length === 1 ? '' : 's' })}
+>
   <div class="inputs">
-    <label class="ui-field"><span class="label">{t('Machines')}</span><input class="ui-input" type="number" min="1" bind:value={newVms} /></label>
-    <label class="ui-field"><span class="label">{t('vCPUs each')}</span><input class="ui-input" type="number" min="1" bind:value={vcpuEach} /></label>
-    <label class="ui-field"><span class="label">{t('Memory each (GiB)')}</span><input class="ui-input" type="number" min="1" bind:value={ramEachGiB} /></label>
-    <label class="ui-field"><span class="label">{t('Disk each (GiB)')}</span><input class="ui-input" type="number" min="0" bind:value={diskEachGiB} /></label>
+    <Input label={t('Machines')} type="number" min="1" bind:value={newVms} />
+    <Input label={t('vCPUs each')} type="number" min="1" bind:value={vcpuEach} />
+    <Input label={t('Memory each (GiB)')} type="number" min="1" bind:value={ramEachGiB} />
+    <Input label={t('Disk each (GiB)')} type="number" min="0" bind:value={diskEachGiB} />
   </div>
   {#if loaded}
     <div class="out">
@@ -106,18 +108,39 @@
   {:else}
     <p class="muted">{t('Asking the hosts…')}</p>
   {/if}
-</section>
+</Card>
 
 <style>
-  .cap { padding: 14px 16px; margin: 14px 0; }
-  header { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 10px; }
-  h2 { display: flex; gap: 8px; align-items: center; margin: 0; font-size: 15px; }
-  .inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
-  .out { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
-  .out > div { display: flex; flex-direction: column; gap: 2px; border-left: 3px solid var(--border); padding-left: 10px; }
-  .out .ok { border-left-color: var(--ok); }
-  .out .warn { border-left-color: var(--warn); }
-  .out .bad { border-left-color: var(--danger); color: var(--danger); }
-  .lbl { font: 500 12px var(--font-sans); color: var(--text-2); }
-  .muted { color: var(--text-2); font-size: 12px; }
+  .inputs,
+  .out {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+    gap: var(--space-3);
+  }
+  .out {
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    margin-top: var(--space-4);
+  }
+  .out > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-left: var(--space-3);
+    border-left: 3px solid var(--border);
+  }
+  .out .ok {
+    border-left-color: var(--ok);
+  }
+  .out .warn {
+    border-left-color: var(--warn);
+  }
+  .out .bad {
+    border-left-color: var(--danger);
+    color: var(--danger);
+  }
+  .lbl,
+  .muted {
+    color: var(--text-2);
+    font-size: var(--fs-label);
+  }
 </style>

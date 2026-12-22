@@ -1,7 +1,7 @@
 <script lang="ts">
   // The last changes on this host (who did what, how long ago), for the overview.
   import { onMount } from 'svelte'
-  import History from '@lucide/svelte/icons/history'
+  import Card from '../ui/Card.svelte'
   import { api, type ActivityEntry } from '../api'
   import { describe } from '../activity'
   import { ago } from '../format'
@@ -29,11 +29,8 @@
   })
 </script>
 
-<section class="ui-panel recent">
-  <header>
-    <h2><History size={15} /> {t('Recent changes')}</h2>
-    <a href="/activity" onclick={router.link}>{t('All activity')}</a>
-  </header>
+<Card title={t('Recent changes')}>
+  {#snippet actions()}<a class="all" href="/activity" onclick={router.link}>{t('All activity')}</a>{/snippet}
   {#if entries && entries.length === 0}
     <p class="muted">{t('Nothing changed lately.')}</p>
   {:else}
@@ -49,45 +46,29 @@
       {/each}
     </ul>
   {/if}
-</section>
+</Card>
 
 <style>
-  .recent {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 14px 16px;
-  }
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    font-size: 15px;
-  }
-  header a {
-    font-size: 12.5px;
+  .all {
+    font-size: var(--fs-label);
   }
   ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
     display: flex;
     flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
   li {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 8px;
-    padding: 6px 0;
-    border-bottom: 1px solid var(--border);
-    font-size: 13px;
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
+    border-bottom: var(--border-w) solid var(--border-subtle);
+    font-size: var(--fs-small);
+  }
+  li:last-child {
+    border-bottom: 0;
   }
   li.failed .what,
   .why {
@@ -95,19 +76,20 @@
   }
   .why {
     grid-column: 2 / -1;
-    font-size: 12px;
+    font-size: var(--fs-label);
     overflow-wrap: anywhere;
   }
   .who {
-    font-weight: 600;
+    font-weight: var(--fw-semibold);
   }
   .what {
     overflow-wrap: anywhere;
   }
   .when,
   .muted {
+    margin: 0;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--fs-label);
     white-space: nowrap;
   }
 </style>

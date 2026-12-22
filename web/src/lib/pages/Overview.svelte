@@ -20,6 +20,8 @@
   import DrsRecommendationDeck from '../components/DrsRecommendationDeck.svelte'
   import RecentActivity from '../components/RecentActivity.svelte'
   import { cluster } from '../cluster.svelte'
+  import Card from '../ui/Card.svelte'
+  import { tooltip } from '../ui/tooltip'
 
   let histRange = $state<Range>('24h')
   let snap = $derived(live.snapshot)
@@ -82,7 +84,7 @@
     sub={t('{memPct} % in use · {memAllocated} assigned to running machines', { memPct: formatPercent(memPct), memAllocated: formatKiB(memAllocated) })}
     {loading}
   >
-    {#snippet chart()}<Sparkline data={live.hostMem} tick={live.tick} height={72} color="--accent-2" />{/snippet}
+    {#snippet chart()}<Sparkline data={live.hostMem} tick={live.tick} height={72} color="--chart-4" />{/snippet}
   </StatCard>
 
   <StatCard
@@ -101,7 +103,7 @@
             class:on={isActive(d.state)}
             class:paused={d.state === 'paused'}
             class:crashed={d.state === 'crashed'}
-            title="{d.name}: {d.state}"
+            use:tooltip={`${d.name}: ${d.state}`}
           ></span>
         {/each}
       </div>
@@ -110,39 +112,40 @@
 </section>
 
 {#if snap?.host.io || live.hostIO.diskRead.some((v) => v !== null)}
-  <section class="ui-panel hostio">
+  <section class="grid-dash hostio">
+    <div class="ui-panel chart-card col-6">
     <IOChart
       title={t('Host disks')}
-      a={{ label: t('Read'), data: live.hostIO.diskRead, color: '--accent' }}
-      b={{ label: t('Write'), data: live.hostIO.diskWrite, color: '--accent-2' }}
+      a={{ label: t('Read'), data: live.hostIO.diskRead, color: '--chart-2' }}
+      b={{ label: t('Write'), data: live.hostIO.diskWrite, color: '--chart-4' }}
       tick={live.tick}
       height={90}
       floor={1024 * 1024}
     />
+    </div>
+    <div class="ui-panel chart-card col-6">
     <IOChart
       title={t('Host network')}
-      a={{ label: t('Receive'), data: live.hostIO.netRx, color: '--accent' }}
-      b={{ label: t('Send'), data: live.hostIO.netTx, color: '--accent-2' }}
+      a={{ label: t('Receive'), data: live.hostIO.netRx, color: '--chart-2' }}
+      b={{ label: t('Send'), data: live.hostIO.netTx, color: '--chart-4' }}
       tick={live.tick}
       height={90}
       floor={128 * 1024}
     />
+    </div>
   </section>
 {/if}
 
-<section class="ui-panel history">
-  <header class="h-head">
-    <h2>{t('Host history')}</h2>
-    <RangeTabs bind:value={histRange} live={false} />
-  </header>
+<Card title={t('Host history')}>
+  {#snippet actions()}<RangeTabs bind:value={histRange} live={false} />{/snippet}
   <div class="h-grid">
     <HistoryChart
       title={t('CPU and memory')}
       unit="percent"
       range={histRange as HistoryRange}
       lines={[
-        { key: 'host.cpu', label: t('CPU'), color: '--accent' },
-        { key: 'host.mem', label: t('Memory'), color: '--accent-2', dashed: true },
+        { key: 'host.cpu', label: t('CPU'), color: '--chart-2' },
+        { key: 'host.mem', label: t('Memory'), color: '--chart-4', dashed: true },
       ]}
     />
     <HistoryChart
@@ -150,8 +153,8 @@
       unit="bps"
       range={histRange as HistoryRange}
       lines={[
-        { key: 'host.disk.read', label: t('Read'), color: '--accent' },
-        { key: 'host.disk.write', label: t('Write'), color: '--accent-2', dashed: true },
+        { key: 'host.disk.read', label: t('Read'), color: '--chart-2' },
+        { key: 'host.disk.write', label: t('Write'), color: '--chart-4', dashed: true },
       ]}
     />
     <HistoryChart
@@ -159,12 +162,12 @@
       unit="bps"
       range={histRange as HistoryRange}
       lines={[
-        { key: 'host.net.rx', label: t('Receive'), color: '--accent' },
-        { key: 'host.net.tx', label: t('Send'), color: '--accent-2', dashed: true },
+        { key: 'host.net.rx', label: t('Receive'), color: '--chart-2' },
+        { key: 'host.net.tx', label: t('Send'), color: '--chart-4', dashed: true },
       ]}
     />
   </div>
-</section>
+</Card>
 </div>
 
 <aside class="ov-side">
@@ -179,15 +182,17 @@
   .ov {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 0 24px;
     align-items: start;
+    gap: var(--grid-gap);
+  }
+  .ov-main,
+  .ov-side {
+    min-width: 0;
   }
   .ov-side {
     display: flex;
     flex-direction: column;
-    gap: 20px;
-    margin-top: 20px;
-    min-width: 0;
+    gap: var(--grid-gap);
   }
   @media (min-width: 1700px) {
     .ov {
@@ -196,89 +201,44 @@
     .ov-side {
       position: sticky;
       top: calc(var(--topbar-h) + var(--space-4));
-      margin-top: 0;
     }
   }
-  .head-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+  .stats,
+  .hostio {
+    margin-bottom: var(--grid-gap);
   }
-  .history {
-    margin-top: 20px;
-    padding: 14px 18px 18px;
-  }
-  .h-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
-  .h-head h2 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 600;
+  .chart-card {
+    padding: var(--space-4) var(--card-pad);
   }
   .h-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px;
-  }
-  @media (max-width: 1100px) {
-    .h-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-  .hostio {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
-    padding: 14px 18px;
-    margin-bottom: 20px;
-  }
-  @media (max-width: 900px) {
-    .hostio {
-      grid-template-columns: 1fr;
-    }
-  }
-  .stats {
-    margin-bottom: var(--space-5);
+    grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+    gap: var(--space-6);
   }
   .fleet {
     display: flex;
     flex-wrap: wrap;
-    gap: 5px;
-    padding: 0 18px 18px;
+    gap: var(--space-1);
+    padding: 0 var(--card-pad) var(--space-4);
   }
   .cell {
-    width: 14px;
-    height: 14px;
-    border-radius: var(--radius-sm);
+    width: var(--space-3);
+    height: var(--space-3);
+    border: var(--border-w) solid var(--border-strong);
+    border-radius: var(--radius-xs);
     background: var(--surface-2);
-    border: 1px solid var(--border-strong);
     transition: background var(--dur);
   }
   .cell.on {
-    background: var(--ok);
     border-color: transparent;
+    background: var(--ok);
   }
   .cell.paused {
-    background: var(--warn);
     border-color: transparent;
+    background: var(--warn);
   }
   .cell.crashed {
-    background: var(--danger);
     border-color: transparent;
-  }
-  @media (max-width: 1100px) {
-    .stats {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-  @media (max-width: 700px) {
-    .stats {
-      grid-template-columns: 1fr;
-    }
+    background: var(--danger);
   }
 </style>

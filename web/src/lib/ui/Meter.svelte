@@ -9,15 +9,17 @@
     text?: string
     warnAt?: number
     critAt?: number
+    /** The bar alone; label still names it and the caller prints the figure. */
+    compact?: boolean
   }
-  let { value, max = 100, label, text, warnAt, critAt }: Props = $props()
+  let { value, max = 100, label, text, warnAt, critAt, compact = false }: Props = $props()
 
   let pct = $derived(percent(value, max))
   let shown = $derived(text ?? `${Math.round(pct)}%`)
 </script>
 
-<div class="meter">
-  <div class="head"><span>{label}</span><span class="figure">{shown}</span></div>
+<div class="meter" class:compact>
+  {#if !compact}<div class="head"><span>{label}</span><span class="figure">{shown}</span></div>{/if}
   <div class="track" role="meter" aria-label={label} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(pct)} aria-valuetext={shown}>
     <div class={['fill', usageTone(pct, warnAt, critAt)]} style:width="{pct}%"></div>
   </div>
@@ -29,6 +31,14 @@
     flex-direction: column;
     gap: var(--space-1);
     min-width: 0;
+  }
+  .compact {
+    display: inline-flex;
+    width: var(--space-8);
+    vertical-align: middle;
+  }
+  .compact .track {
+    width: 100%;
   }
   .head {
     display: flex;

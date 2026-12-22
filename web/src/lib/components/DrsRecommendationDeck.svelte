@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import X from '@lucide/svelte/icons/x'
   import { ent, type DRSStatus, type DRSRecommendation, type AffinityRule, type DRSMode, type ClusterDomainSummary } from '../enterprise'
   import { errorText } from '../api'
   import { plural } from '../format'
@@ -7,6 +8,11 @@
   import { track } from '../jobs'
   import { t } from '../i18n.svelte'
   import Dialog from './Dialog.svelte'
+  import Card from '../ui/Card.svelte'
+  import Button from '../ui/Button.svelte'
+  import Select from '../ui/Select.svelte'
+  import StatusBadge from '../ui/StatusBadge.svelte'
+  import ConfirmDialog from '../ui/ConfirmDialog.svelte'
 
   const MODE_HINTS: Record<DRSMode, string> = {
     manual: t('DRS only recommends; you apply each move.'),
@@ -153,14 +159,13 @@
     }
   }
 
-  async function handleDeleteRule(id: string) {
-    try {
-      await ent.deleteDRSRule(id)
-      toasts.push({ kind: 'info', title: t('Rule deleted') })
-      await load()
-    } catch (e) {
-      toasts.push({ kind: 'error', title: t('That did not work'), detail: errorText(e) })
-    }
+  // Deleting a rule asks first; a failure stays in that dialog.
+  let doomed = $state<AffinityRule | null>(null)
+  async function deleteRule() {
+    if (!doomed) return
+    await ent.deleteDRSRule(doomed.id)
+    toasts.push({ kind: 'info', title: t('Rule deleted') })
+    await load()
   }
 
   onMount(() => {
@@ -172,137 +177,87 @@
 </script>
 
 {#if status && status.enabled}
-  <div class="drs-deck" data-testid="drs-deck">
-    <div class="deck-header">
-      <div class="title-cluster">
-        <span class="drs-icon">⚡</span>
-        <div>
-          <h3>{t('DRS (Distributed Resource Scheduler)')}</h3>
-          <p class="subtitle">{t('Cluster workload balancing & affinity governance')}</p>
-        </div>
+  <div data-testid="drs-deck">
+    <Card title={t('DRS (Distributed Resource Scheduler)')} subtitle={t('Cluster workload balancing & affinity governance')}>
+      {#snippet actions()}<Button size="sm" onclick={openRuleDialog}>+ {t('Add Rule')}</Button>{/snippet}
+
+      <div class="mode">
+      <Select
+        label={t('Automation:')}
+        value={status!.mode}
+        hint={MODE_HINTS[status!.mode]}
+        options={[
+          { value: 'manual', label: t('Manual (Recommendations Only)') },
+          { value: 'partially_automated', label: t('Partially Automated') },
+          { value: 'fully_automated', label: t('Fully Automated') },
+        ]}
+        onchange={(e) => updateMode(e.currentTarget.value as DRSMode)}
+      />
       </div>
 
-      <div class="controls-cluster">
-        <div class="mode-selector">
-          <label for="drs-mode-select">{t('Automation:')}</label>
-          <select
-            id="drs-mode-select"
-            value={status.mode}
-            onchange={(e) => updateMode(e.currentTarget.value as DRSMode)}
-          >
-            <option value="manual">{t('Manual (Recommendations Only)')}</option>
-            <option value="partially_automated">{t('Partially Automated')}</option>
-            <option value="fully_automated">{t('Fully Automated')}</option>
-          </select>
-          <span class="mode-hint">{MODE_HINTS[status.mode]}</span>
+      <dl class="balance">
+        <div class="score">
+          <dt>{t('Cluster Balance Score')}</dt>
+          <dd class:optimal={(status!.balanceScore ?? 0) >= 80} class:poor={(status!.balanceScore ?? 0) < 60}>{(status!.balanceScore ?? 0).toFixed(0)}%</dd>
         </div>
+        <div><dt>{t('CPU Skew (StdDev):')}</dt><dd>±{(status!.cpuStdDev ?? 0).toFixed(1)}%</dd></div>
+        <div><dt>{t('RAM Skew (StdDev):')}</dt><dd>±{(status!.memStdDev ?? 0).toFixed(1)}%</dd></div>
+        <div><dt>{t('Threshold:')}</dt><dd>±{(status!.thresholdStdDev ?? 0).toFixed(1)}%</dd></div>
+      </dl>
 
-        <button class="btn btn-sm" onclick={openRuleDialog}>
-          + {t('Add Rule')}
-        </button>
-      </div>
-    </div>
-
-    <!-- Balance Meter -->
-    <div class="balance-strip">
-      <div class="gauge-card">
-        <div class="gauge-val" class:optimal={(status.balanceScore ?? 0) >= 80} class:warning={(status.balanceScore ?? 0) < 60}>
-          {(status.balanceScore ?? 0).toFixed(0)}%
-        </div>
-        <div class="gauge-label">{t('Cluster Balance Score')}</div>
-      </div>
-
-      <div class="metric-skew">
-        <div class="skew-item">
-          <span class="lbl">{t('CPU Skew (StdDev):')}</span>
-          <span class="val font-mono">±{(status.cpuStdDev ?? 0).toFixed(1)}%</span>
-        </div>
-        <div class="skew-item">
-          <span class="lbl">{t('RAM Skew (StdDev):')}</span>
-          <span class="val font-mono">±{(status.memStdDev ?? 0).toFixed(1)}%</span>
-        </div>
-        <div class="skew-item">
-          <span class="lbl">{t('Threshold:')}</span>
-          <span class="val font-mono">±{(status.thresholdStdDev ?? 0).toFixed(1)}%</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Recommendations -->
-    <div class="recommendations-section">
-      <h4>
+      <h3>
         {t('Optimization Recommendations')}
-        {#if shownRecs.length > 0}
-          <span class="count-badge">{shownRecs.length}</span>
-        {/if}
-      </h4>
-
+        {#if shownRecs.length > 0}<StatusBadge tone="info" dot={false}>{shownRecs.length}</StatusBadge>{/if}
+      </h3>
       {#if shownRecs.length === 0}
-        <div class="empty-recs">
-          <span class="check-icon">✓</span>
-          {t('Cluster is optimally balanced. No migrations recommended.')}
-        </div>
+        <p class="muted">{t('Cluster is optimally balanced. No migrations recommended.')}</p>
       {:else}
-        <div class="rec-list">
+        <ul>
           {#each shownRecs as rec (rec.id)}
-            <div class="rec-row" class:priority-high={rec.priority >= 4}>
-              <div class="rec-stars" title="{rec.priority} of 5 priority">
-                {'★'.repeat(rec.priority)}{'☆'.repeat(5 - rec.priority)}
+            <li class="rec-row">
+              <div class="info">
+                <span><strong>{rec.domainName}</strong> {rec.sourceName} → {rec.targetName}</span>
+                <span class="muted">{rec.reason}</span>
+                <span class="meta">
+                  <span class="stars" title={t('{n} of 5 priority', { n: rec.priority })}>{'★'.repeat(rec.priority)}{'☆'.repeat(5 - rec.priority)}</span>
+                  <span class="gain">+{rec.expectedGain}% {t('balance')}</span>
+                </span>
               </div>
-              <div class="rec-info">
-                <div class="rec-action">
-                  <strong>{rec.domainName}</strong>
-                  <span class="arrow">➔</span>
-                  <span class="host-from">{rec.sourceName}</span>
-                  <span class="arrow">➔</span>
-                  <span class="host-to">{rec.targetName}</span>
-                </div>
-                <div class="rec-reason">{rec.reason}</div>
-              </div>
-
-              <div class="rec-gain font-mono">
-                +{rec.expectedGain}% {t('balance')}
-              </div>
-
-              <button
-                class="btn btn-sm btn-primary"
-                disabled={applying === rec.id}
-                onclick={() => applyRecommendation(rec)}
-              >
+              <Button size="sm" variant="primary" loading={applying === rec.id} onclick={() => applyRecommendation(rec)}>
                 {applying === rec.id ? t('Migrating…') : t('1-Click Apply')}
-              </button>
-            </div>
+              </Button>
+            </li>
           {/each}
-        </div>
+        </ul>
       {/if}
-    </div>
 
-    <!-- Active Rules -->
-    {#if status.rules.length > 0}
-      <div class="rules-section">
-        <h4>{t('Affinity & Anti-Affinity Rules')}</h4>
-        <div class="rules-chips">
-          {#each status.rules as rule (rule.id)}
-            <div class="rule-chip">
-              <span class="kind-tag" class:anti={rule.kind === 'vm_anti_affinity'}>
+      {#if status!.rules.length > 0}
+        <h3>{t('Affinity & Anti-Affinity Rules')}</h3>
+        <ul>
+          {#each status!.rules as rule (rule.id)}
+            <li class="rec-row">
+              <StatusBadge tone={rule.kind === 'vm_anti_affinity' ? 'warn' : 'info'} dot={false}>
                 {rule.kind === 'vm_anti_affinity' ? t('Keep apart') : rule.kind === 'vm_affinity' ? t('Keep together') : t('Host')}
-              </span>
-              <span class="name">{rule.name}</span>
-              <span class="count">({plural(rule.domains.length, 'machine')})</span>
-              <button
-                class="del-btn"
-                title={t('Delete rule')}
-                onclick={() => handleDeleteRule(rule.id)}
-              >
-                ×
-              </button>
-            </div>
+              </StatusBadge>
+              <span class="info"><strong>{rule.name}</strong> <span class="muted">({plural(rule.domains.length, 'machine')})</span></span>
+              <Button size="sm" variant="ghost" label={t('Delete rule')} onclick={() => (doomed = rule)}><X size={14} /></Button>
+            </li>
           {/each}
-        </div>
-      </div>
-    {/if}
+        </ul>
+      {/if}
+    </Card>
   </div>
 {/if}
+
+<ConfirmDialog
+  bind:open={() => doomed !== null, (open) => { if (!open) doomed = null }}
+  title={t('Delete rule')}
+  confirm={t('Delete rule')}
+  danger
+  run={deleteRule}
+>
+  <strong>{doomed?.name}</strong>
+</ConfirmDialog>
 
 <!-- New Rule Dialog -->
 <Dialog
@@ -310,397 +265,147 @@
   title={t('New Affinity / Anti-Affinity Rule')}
   onclose={() => (showRuleDialog = false)}
 >
-  <div class="dialog-form">
+  <Select
+    label={t('Constraint Type')}
+    bind:value={newRuleKind}
+    options={[
+      { value: 'vm_anti_affinity', label: t('VM-VM Anti-Affinity (Separate Hosts)') },
+      { value: 'vm_affinity', label: t('VM-VM Affinity (Collocate on Same Host)') },
+      { value: 'vm_host_affinity', label: t('VM-Host Affinity (Pin to Specific Host)') },
+    ]}
+  />
 
-    <label>
-      {t('Constraint Type')}
-      <select bind:value={newRuleKind}>
-        <option value="vm_anti_affinity">{t('VM-VM Anti-Affinity (Separate Hosts)')}</option>
-        <option value="vm_affinity">{t('VM-VM Affinity (Collocate on Same Host)')}</option>
-        <option value="vm_host_affinity">{t('VM-Host Affinity (Pin to Specific Host)')}</option>
-      </select>
-    </label>
+  {#if newRuleKind === 'vm_host_affinity'}
+    <Select label={t('Host')} bind:value={newRuleTargetHost} options={(status?.hosts ?? []).map((h) => ({ value: h.id, label: h.name }))} />
+  {/if}
 
-    {#if newRuleKind === 'vm_host_affinity'}
-      <label>
-        {t('Host')}
-        <select bind:value={newRuleTargetHost}>
-          {#each status?.hosts ?? [] as h (h.id)}<option value={h.id}>{h.name}</option>{/each}
-        </select>
-      </label>
-    {/if}
-
-    <div class="vm-pick">
-      <span class="pick-head">{t('Machines')} <span class="muted">{t('{n} selected', { n: newRuleDomains.length })}</span></span>
-      {#if inventory.length > 8}<input type="search" placeholder={t('Filter machines…')} bind:value={vmFilter} />{/if}
-      <div class="pick-list">
-        {#each pickable as vm (vm.uuid)}
-          <label class="pick-item">
-            <input type="checkbox" checked={newRuleDomains.includes(vm.uuid)} onchange={() => toggleDomain(vm.uuid)} />
-            <span>{vm.name}</span>
-            <span class="muted">{vm.hostName}</span>
-          </label>
-        {:else}
-          <p class="muted">{t('No machines found.')}</p>
-        {/each}
-      </div>
-    </div>
-
-    <label>
-      {t('Name')} <span class="muted">{t('(optional)')}</span>
-      <input type="text" bind:value={newRuleName} placeholder={suggestedName || t('Named after the machines')} />
-    </label>
-
-    <label class="checkbox-row">
-      <input type="checkbox" bind:checked={newRuleMandatory} />
-      <span>{t('Strict Mandatory Rule (Hard constraint)')}</span>
-    </label>
-
-    <div class="dialog-actions">
-      <button class="btn btn-secondary" onclick={() => (showRuleDialog = false)}>
-        {t('Cancel')}
-      </button>
-      {#if ruleProblem}<span class="muted">{ruleProblem}</span>{/if}
-      <button class="btn btn-primary" onclick={handleAddRule} disabled={!!ruleProblem}>
-        {t('Create Rule')}
-      </button>
+  <div class="vm-pick">
+    <span class="pick-head">{t('Machines')} <span class="muted">{t('{n} selected', { n: newRuleDomains.length })}</span></span>
+    {#if inventory.length > 8}<input class="ui-input" type="search" placeholder={t('Filter machines…')} bind:value={vmFilter} />{/if}
+    <div class="pick-list">
+      {#each pickable as vm (vm.uuid)}
+        <label class="pick-item">
+          <input type="checkbox" checked={newRuleDomains.includes(vm.uuid)} onchange={() => toggleDomain(vm.uuid)} />
+          <span>{vm.name}</span>
+          <span class="muted">{vm.hostName}</span>
+        </label>
+      {:else}
+        <p class="muted">{t('No machines found.')}</p>
+      {/each}
     </div>
   </div>
+
+  <label class="ui-field">
+    <span class="label">{t('Name')} {t('(optional)')}</span>
+    <input class="ui-input" type="text" bind:value={newRuleName} placeholder={suggestedName || t('Named after the machines')} />
+  </label>
+
+  <label class="pick-item">
+    <input type="checkbox" bind:checked={newRuleMandatory} />
+    <span>{t('Strict Mandatory Rule (Hard constraint)')}</span>
+  </label>
+
+  {#snippet footer()}
+    {#if ruleProblem}<span class="muted">{ruleProblem}</span>{/if}
+    <Button variant="ghost" onclick={() => (showRuleDialog = false)}>{t('Cancel')}</Button>
+    <Button variant="primary" onclick={handleAddRule} disabled={!!ruleProblem}>{t('Create Rule')}</Button>
+  {/snippet}
 </Dialog>
 
 <style>
+  .mode {
+    max-width: 360px;
+  }
+  .balance {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-6);
+    margin: var(--space-4) 0;
+  }
+  dt,
+  .muted {
+    color: var(--text-3);
+    font-size: var(--fs-label);
+  }
+  dd {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-weight: var(--fw-medium);
+  }
+  .score dd {
+    font-size: var(--fs-page-title);
+  }
+  .optimal {
+    color: var(--ok);
+  }
+  .poor {
+    color: var(--danger);
+  }
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-4) 0 var(--space-1);
+    font-size: var(--fs-small);
+  }
+  p {
+    margin: 0;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: var(--border-w) solid var(--border-subtle);
+    font-size: var(--fs-small);
+  }
+  li:last-child {
+    border-bottom: 0;
+  }
+  .info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .meta {
+    display: flex;
+    gap: var(--space-3);
+    font-size: var(--fs-label);
+  }
+  .stars {
+    color: var(--warn);
+  }
+  .gain {
+    color: var(--ok);
+    font-family: var(--font-mono);
+  }
   .vm-pick {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
   }
   .pick-head {
-    font-weight: 600;
+    font-size: var(--fs-label);
+    font-weight: var(--fw-medium);
   }
   .pick-list {
     max-height: 220px;
     overflow: auto;
-    border: 1px solid var(--border);
-    padding: 4px 8px;
+    padding: var(--space-1) var(--space-3);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius-sm);
   }
   .pick-item {
     display: flex;
-    gap: 8px;
     align-items: center;
-    padding: 3px 0;
-    font-weight: 400;
-  }
-  .muted {
-    color: var(--text-2);
-    font-weight: 400;
-  }
-  .drs-deck {
-    background: var(--surface);
-    border: 2px solid var(--border);
-    margin-bottom: 16px;
-    box-shadow: 4px 4px 0 var(--shadow);
-  }
-
-  .deck-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 16px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .title-cluster {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .drs-icon {
-    font-size: 1.5rem;
-  }
-
-  .title-cluster h3 {
-    margin: 0;
-    font-size: 1.05rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  .subtitle {
-    margin: 0;
-    font-size: 0.78rem;
-    color: var(--text-3);
-  }
-
-  .controls-cluster {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .mode-hint {
-    flex-basis: 100%;
-    font-size: 12px;
-    color: var(--text-3);
-  }
-  .mode-selector {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.82rem;
-  }
-
-  .mode-selector select {
-    padding: 3px 6px;
-    font-size: 0.82rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-  }
-
-  .balance-strip {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 12px 16px;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    flex-wrap: wrap;
-  }
-
-  .gauge-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 8px 16px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    min-width: 140px;
-  }
-
-  .gauge-val {
-    font-size: 1.8rem;
-    font-weight: 900;
-    color: var(--accent);
-  }
-
-  .gauge-val.optimal {
-    color: var(--ok);
-  }
-
-  .gauge-val.warning {
-    color: var(--danger);
-  }
-
-  .gauge-label {
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    color: var(--text-3);
-    font-weight: 600;
-  }
-
-  .metric-skew {
-    display: flex;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-
-  .skew-item {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .skew-item .lbl {
-    font-size: 0.72rem;
-    color: var(--text-3);
-    text-transform: uppercase;
-  }
-
-  .skew-item .val {
-    font-size: 0.95rem;
-    font-weight: 700;
-  }
-
-  .recommendations-section,
-  .rules-section {
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .recommendations-section h4,
-  .rules-section h4 {
-    margin: 0 0 8px 0;
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .count-badge {
-    background: var(--accent);
-    color: var(--accent-contrast);
-    font-size: 0.7rem;
-    padding: 1px 6px;
-    font-weight: 800;
-  }
-
-  .empty-recs {
-    padding: 12px;
-    font-size: 0.85rem;
-    color: var(--text-3);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .check-icon {
-    color: var(--ok);
-    font-weight: 900;
-  }
-
-  .rec-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .rec-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-  }
-
-  .rec-row.priority-high {
-    border-left: 4px solid var(--accent);
-  }
-
-  .rec-stars {
-    color: var(--warn);
-    font-size: 0.85rem;
-    letter-spacing: 1px;
-    white-space: nowrap;
-  }
-
-  .rec-info {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .rec-action {
-    font-size: 0.85rem;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .arrow {
-    color: var(--text-3);
-  }
-
-  .host-from {
-    color: var(--danger);
-  }
-
-  .host-to {
-    color: var(--ok);
-  }
-
-  .rec-reason {
-    font-size: 0.75rem;
-    color: var(--text-3);
-  }
-
-  .rec-gain {
-    font-size: 0.82rem;
-    color: var(--ok);
-    white-space: nowrap;
-  }
-
-  .rules-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .rule-chip {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    padding: 3px 8px;
-    font-size: 0.78rem;
-  }
-
-  .kind-tag {
-    font-size: 0.65rem;
-    padding: 1px 4px;
-    background: var(--info);
-    color: var(--accent-contrast);
-    font-weight: 700;
-  }
-
-  .kind-tag.anti {
-    background: var(--danger);
-  }
-
-  .rule-chip .name {
-    font-weight: 600;
-  }
-
-  .rule-chip .count {
-    color: var(--text-3);
-  }
-
-  .del-btn {
-    background: none;
-    border: none;
-    color: var(--text-3);
-    cursor: pointer;
-    font-size: 1rem;
-    padding: 0 3px;
-  }
-
-  .del-btn:hover {
-    color: var(--danger);
-  }
-
-  .dialog-form {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .dialog-form label {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-size: 0.82rem;
-  }
-
-  .dialog-form input,
-  .dialog-form select,
-  .checkbox-row {
-    flex-direction: row !important;
-    align-items: center;
-  }
-
-  .dialog-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 8px;
+    gap: var(--space-2);
+    padding: var(--space-1) 0;
+    font-size: var(--fs-small);
   }
 </style>

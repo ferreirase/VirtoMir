@@ -2,7 +2,9 @@
   import { t } from '../i18n.svelte'
   // Who is using this host right now: the machines with the most CPU, disk and network load,
   // from the live samples. When the host itself is busy, these are the ones to move.
-  import Activity from '@lucide/svelte/icons/activity'
+  import Card from '../ui/Card.svelte'
+  import Meter from '../ui/Meter.svelte'
+  import { tooltip } from '../ui/tooltip'
   import { live } from '../live.svelte'
   import { machineHref, router } from '../router.svelte'
   import { formatBps } from '../format'
@@ -36,38 +38,39 @@
 </script>
 
 {#if rows.length}
-  <section class="ui-panel nn">
-    <header>
-      <h2><Activity size={16} /> {t('Busiest machines right now')}</h2>
-      <span class="muted" class:warn={busy}>{t('host CPU {v} %{v2}', { v: hostCpu.toFixed(0), v2: busy ? ' — busy: consider moving one of these' : '' })}</span>
-    </header>
-    <table class="t">
-      <thead><tr><th>{t('Machine')}</th><th>{t('Share of host CPU')}</th><th>{t('Disk')}</th><th>{t('IOPS')}</th><th>{t('Worst latency')}</th><th>{t('Network')}</th></tr></thead>
+  <Card
+    title={t('Busiest machines right now')}
+    subtitle={t('host CPU {v} %{v2}', { v: hostCpu.toFixed(0), v2: busy ? ' — busy: consider moving one of these' : '' })}
+    flush
+  >
+    <table class="ui-table">
+      <thead><tr><th>{t('Machine')}</th><th>{t('Share of host CPU')}</th><th class="num">{t('Disk')}</th><th class="num">{t('IOPS')}</th><th class="num">{t('Worst latency')}</th><th class="num">{t('Network')}</th></tr></thead>
       <tbody>
         {#each top as r (r.uuid)}
           <tr>
-            <td><a href={machineHref(r.uuid)} onclick={router.link}>{r.name}</a></td>
-            <td class="mono"><span class="bar"><i style="width: {Math.min(100, r.cpu)}%"></i></span> {r.cpu.toFixed(1)} %</td>
-            <td class="mono">{formatBps(r.disk)}</td>
-            <td class="mono">{r.iops.toFixed(0)}</td>
-            <td class="mono" class:warn={r.lat >= 20}>{r.lat ? `${r.lat.toFixed(1)} ms` : '—'}</td>
-            <td class="mono">{formatBps(r.net)}{#if r.drops >= 1}<span class="warn"> · {r.drops.toFixed(0)} drops/s</span>{/if}</td>
+            <td><a class="truncate" href={machineHref(r.uuid)} onclick={router.link} use:tooltip={r.name}>{r.name}</a></td>
+            <td class="mono share"><Meter compact label={t('Share of host CPU')} value={r.cpu} /> <span>{r.cpu.toFixed(1)} %</span></td>
+            <td class="mono num">{formatBps(r.disk)}</td>
+            <td class="mono num">{r.iops.toFixed(0)}</td>
+            <td class="mono num" class:warn={r.lat >= 20}>{r.lat ? `${r.lat.toFixed(1)} ms` : '—'}</td>
+            <td class="mono num">{formatBps(r.net)}{#if r.drops >= 1}<span class="warn"> · {t('{n} drops/s', { n: r.drops.toFixed(0) })}</span>{/if}</td>
           </tr>
         {/each}
       </tbody>
     </table>
-  </section>
+  </Card>
 {/if}
 
 <style>
-  .nn { padding: 14px 16px; margin: 14px 0; }
-  header { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
-  h2 { display: flex; gap: 8px; align-items: center; margin: 0; font-size: 15px; }
-  .t { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .t th { text-align: left; font: 500 12px var(--font-sans); color: var(--text-2); padding: 6px 8px; border-bottom: 1px solid var(--border); }
-  .t td { padding: 6px 8px; border-bottom: 1px solid var(--border); }
-  .bar { display: inline-block; width: 60px; height: 6px; background: var(--bg-elev); vertical-align: middle; margin-right: 6px; }
-  .bar i { display: block; height: 100%; background: var(--accent); }
-  .muted { color: var(--text-2); font-size: 13px; }
-  .warn { color: var(--warn); }
+  .share {
+    white-space: nowrap;
+  }
+  .share span {
+    display: inline-block;
+    min-width: 7ch;
+    text-align: right;
+  }
+  .warn {
+    color: var(--warn);
+  }
 </style>

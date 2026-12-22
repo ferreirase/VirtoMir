@@ -8,6 +8,7 @@
   import { XS } from '../live.svelte'
   import { theme } from '../theme.svelte'
   import { formatBps } from '../format'
+  import { cssVar, valueAxis } from '../ui/chart'
 
   interface Series {
     label: string
@@ -40,18 +41,14 @@
   let bNow = $derived((void tick, last(b.data)))
   let hasData = $derived(aNow !== null || bNow !== null)
 
-  function css(name: string) {
-    return getComputedStyle(el).getPropertyValue(name).trim()
-  }
-
   $effect(() => {
     void theme.resolved
     if (!el) return
-    const [ca, cb, grid, text] = [css(a.color), css(b.color), css('--border'), css('--text-3')]
+    const [ca, cb] = [cssVar(el, a.color), cssVar(el, b.color)]
     const opts: uPlot.Options = {
       width: el.clientWidth || 300,
       height,
-      padding: [8, 4, 0, 0],
+      padding: [8, 4, 6, 0],
       legend: { show: false },
       cursor: { show: false },
       select: { show: false, left: 0, top: 0, width: 0, height: 0 },
@@ -61,19 +58,7 @@
       },
       axes: [
         { show: false },
-        {
-          stroke: text,
-          font: '10.5px ' + css('--font-mono'),
-          size: 62,
-          gap: 4,
-          ticks: { show: false },
-          grid: { stroke: grid, width: 1 },
-          splits: (u) => {
-            const top = u.scales.y.max ?? floor
-            return [0, top / 2, top]
-          },
-          values: (_u, splits) => splits.map((v) => (v === 0 ? '0' : formatBps(v))),
-        },
+        valueAxis(el, formatBps, floor),
       ],
       series: [
         {},
@@ -98,11 +83,11 @@
 </script>
 
 <div class="io">
-  <header>
-    <span class="title">{title}</span>
-    <span class="legend">
-      <span class="key" style:--c="var({a.color})"><i></i>{a.label} <b class="mono">{aNow === null ? '—' : formatBps(aNow)}</b></span>
-      <span class="key dashed" style:--c="var({b.color})"><i></i>{b.label} <b class="mono">{bNow === null ? '—' : formatBps(bNow)}</b></span>
+  <header class="chart-head">
+    <span class="chart-title">{title}</span>
+    <span class="chart-legend">
+      <span class="chart-key" style:--c="var({a.color})"><i></i>{a.label} <b>{aNow === null ? '—' : formatBps(aNow)}</b></span>
+      <span class="chart-key dashed" style:--c="var({b.color})"><i></i>{b.label} <b>{bNow === null ? '—' : formatBps(bNow)}</b></span>
     </span>
   </header>
   <div class="wrap">
@@ -115,42 +100,9 @@
   .io {
     min-width: 0;
   }
-  header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 6px;
-  }
-  .title {
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .legend {
-    display: flex;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-  .key {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--text-3);
-    font-size: 12px;
-  }
-  .key i {
-    width: 12px;
-    height: 0;
-    border-top: 2px solid var(--c);
-  }
-  .key.dashed i {
-    border-top-style: dashed;
-  }
-  .key b {
-    color: var(--text);
-    font-weight: 500;
-    font-size: 12px;
+  /* Room for the longest figure, so a changing rate does not move the legend. */
+  b {
+    min-width: 10ch;
   }
   .plot {
     width: 100%;
@@ -161,13 +113,13 @@
   }
   .empty {
     position: absolute;
-    inset: 0 0 0 66px;
+    inset: 0 0 0 64px;
     display: grid;
-    background: var(--surface);
     place-items: center;
-    border: 1px dashed var(--border);
+    border: var(--border-w) dashed var(--border);
     border-radius: var(--radius-sm);
+    background: var(--surface);
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--fs-label);
   }
 </style>
