@@ -414,7 +414,7 @@
     <div class="sk-cards">{#each [0, 1, 2, 3] as i (i)}<span class="sk card"></span>{/each}</div>
   </div>
 {:else}
-  <!-- Name, actions and headline numbers stay in view; the console needs the whole height. -->
+  <!-- Name, actions, headline numbers and tabs stay in view; the console needs the whole height. -->
   <div class="frozen lift-cards" class:pinned={tab !== 'console'}>
   {@render back()}
   {#if gone}
@@ -512,7 +512,6 @@
             : t('Addresses appear while running')}
     />
   </section>
-  </div>
 
   <div class="tabs" role="tablist" aria-label={t('Machine sections')}>
     <button role="tab" aria-selected={tab === 'overview'} class:on={tab === 'overview'} onclick={() => setTab('overview')}>
@@ -540,6 +539,7 @@
     </button>
     {/if}
     <button role="tab" aria-selected={tab === 'advanced'} class:on={tab === 'advanced'} onclick={() => setTab('advanced')}>{t('Advanced')}</button>
+  </div>
   </div>
 
   {#if tab === 'overview'}
@@ -800,7 +800,7 @@
     margin-bottom: var(--space-5);
   }
   /* Only where there is room left under it: a phone scrolls as a whole. */
-  @media (min-width: 901px) and (min-height: 500px) {
+  @media (min-width: 901px) and (min-height: 600px) {
     .frozen.pinned {
       position: sticky;
       /* Keeps the cards' bottom margin inside, so nothing shows through under them. */
@@ -826,6 +826,9 @@
     }
     .frozen.pinned .back {
       margin-bottom: var(--space-2);
+    }
+    .frozen.pinned .tabs {
+      margin-bottom: var(--space-3);
     }
   }
   .tabs {
