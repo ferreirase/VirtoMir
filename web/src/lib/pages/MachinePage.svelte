@@ -809,6 +809,9 @@
       top: var(--topbar-h);
       margin-top: calc(-1 * var(--space-3));
       padding-top: var(--space-3);
+      /* Cards cast shadows past the content's width: the backdrop covers the page padding too. */
+      margin-inline: calc(-1 * var(--page-pad));
+      padding-inline: var(--page-pad);
       background: var(--bg);
     }
   }
