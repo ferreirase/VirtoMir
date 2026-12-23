@@ -5,8 +5,8 @@ name: Edge
 # install from it (internal/update, ChannelMain); "releases/latest" ignores pre-releases, so
 # hosts on the releases channel never see it.
 on:
-  push:
-    branches: [main]
+  # Fork: automatic triggers disabled (no pipeline here).
+  workflow_dispatch:
 
 permissions:
   contents: read

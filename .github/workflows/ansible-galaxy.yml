@@ -1,9 +1,8 @@
 name: Ansible Galaxy
 
 on:
+  # Fork: automatic triggers disabled (no pipeline here).
   workflow_dispatch:
-  push:
-    tags: ['v*']
 
 permissions:
   contents: read

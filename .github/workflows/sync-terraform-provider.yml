@@ -4,8 +4,7 @@
 # Needs the secret TF_PROVIDER_DEPLOY_KEY: the private half of a deploy key with write access there.
 name: Sync Terraform provider
 on:
-  push:
-    tags: ["v*"]
+  # Fork: automatic triggers disabled (no pipeline here).
   workflow_dispatch:
     inputs:
       tag:

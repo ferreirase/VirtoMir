@@ -2,9 +2,8 @@ name: Attribution
 
 # AGENTS.md, rule zero: no AI tool or vendor named in commits. Fails a push or pull request that adds one.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  # Fork: automatic triggers disabled (no pipeline here).
+  workflow_dispatch:
 
 permissions:
   contents: read

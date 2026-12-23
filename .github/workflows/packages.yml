@@ -9,20 +9,7 @@ name: Packages
 # Pushes to main and pull requests that touch them only build and test; nothing is published.
 # New packages start private: make each one public once under the repository's Packages.
 on:
-  push:
-    branches: [main]
-    tags: ['v*']
-    paths:
-      - 'sdk/**'
-      - 'integrations/virtomir-csi/**'
-      - 'integrations/virtomir-operator/**'
-      - '.github/workflows/packages.yml'
-  pull_request:
-    paths:
-      - 'sdk/**'
-      - 'integrations/virtomir-csi/**'
-      - 'integrations/virtomir-operator/**'
-      - '.github/workflows/packages.yml'
+  # Fork: automatic triggers disabled (no pipeline here).
   workflow_dispatch:
 
 permissions:

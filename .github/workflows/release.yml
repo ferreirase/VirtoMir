@@ -4,8 +4,7 @@ name: Release
 # arm64 (each built natively, PAM needs cgo), plus an experimental .rpm for each.
 # workflow_dispatch on a tag ref does the same (publish-release.yml starts it that way).
 on:
-  push:
-    tags: ['v*']
+  # Fork: automatic triggers disabled (no pipeline here).
   workflow_dispatch:
 
 permissions:

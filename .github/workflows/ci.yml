@@ -1,9 +1,8 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  # Fork: automatic triggers disabled (no pipeline here).
+  workflow_dispatch:
 
 permissions:
   contents: read

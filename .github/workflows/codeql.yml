@@ -1,12 +1,8 @@
 # CodeQL: static analysis of the daemon (Go), the UI (TypeScript/Svelte) and the workflows.
 name: CodeQL
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-  schedule:
-    - cron: "41 4 * * 2"
+  # Fork: automatic triggers disabled (no pipeline here).
+  workflow_dispatch:
 
 permissions:
   contents: read
