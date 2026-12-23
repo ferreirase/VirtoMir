@@ -5,12 +5,7 @@ name: Online demo
 # repositories from repos.yml. Also installs scripts/pages-404.html as the site's 404 page, so
 # deep links into the demo work. GitHub Pages serves the gh-pages branch (Settings → Pages).
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'web/**'
-      - 'scripts/pages-404.html'
-      - '.github/workflows/demo.yml'
+  # Fork: automatic triggers disabled (no pipeline here).
   workflow_dispatch:
 
 permissions:

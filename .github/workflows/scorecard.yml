@@ -2,10 +2,7 @@
 # (the badge in the README). https://github.com/ossf/scorecard
 name: Scorecard
 on:
-  push:
-    branches: [main]
-  schedule:
-    - cron: "17 5 * * 1"
+  # Fork: automatic triggers disabled (no pipeline here).
   workflow_dispatch:
 
 permissions: read-all

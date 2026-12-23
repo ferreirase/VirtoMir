@@ -4,8 +4,7 @@
 # "spec" is required by the API but unused: make_srpm (.copr/Makefile) writes the spec.
 name: Copr
 on:
-  push:
-    tags: ["v*"]
+  # Fork: automatic triggers disabled (no pipeline here).
   workflow_dispatch:
     inputs:
       ref:
